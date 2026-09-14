@@ -564,6 +564,7 @@ def add_ai_alert(
     # ========================================================
 
     final_assessment = MonjedAssessment(
+        country=assessment.country,
         risk=assessment.risk,
         decision=assessment.decision,
         accessible_action=(
@@ -725,6 +726,7 @@ def flood_pipeline(
     flood_input = build_flood_risk_input(
         intelligence_dataset,
         zone_id=data.zone_id,
+        country=data.country,
     )
 
     # --------------------------------------------------------
@@ -789,6 +791,7 @@ def flood_pipeline(
     # 7. MONJED ASSESSMENT
     # --------------------------------------------------------
     assessment = MonjedAssessment(
+        country=data.country,
         risk=risk_assessment,
         decision=decision,
         accessible_action=accessible_action,
@@ -835,6 +838,7 @@ def earthquake_pipeline(
         zone_id=data.zone_id,
         zone_latitude=data.latitude,
         zone_longitude=data.longitude,
+        country=data.country,
     )
 
     # --------------------------------------------------------
@@ -908,6 +912,7 @@ def earthquake_pipeline(
     # 7. MONJED ASSESSMENT
     # --------------------------------------------------------
     assessment = MonjedAssessment(
+        country=data.country,
         risk=risk_assessment,
         decision=decision,
         accessible_action=accessible_action,

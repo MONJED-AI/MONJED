@@ -1,7 +1,6 @@
 import copy
 import json
 
-
 from AI.ai_alert.alert_service import (
     generate_alert,
 )
@@ -28,7 +27,6 @@ monjed_payload = {
     "language":
         "en",
 
-
     "hazards": [
 
         {
@@ -53,14 +51,12 @@ monjed_payload = {
         }
     ],
 
-
     "community_evidence":
 
         {
             "matching_reports":
                 2
         },
-
 
     "decision":
 
@@ -69,14 +65,11 @@ monjed_payload = {
             "decision_status":
                 "human_review_required",
 
-
             "current_action":
                 "Request emergency or trained human assistance.",
 
-
             "backup_action":
                 "Do not attempt unsafe rescue actions.",
-
 
             "accessibility_instructions":
                 [
@@ -84,12 +77,15 @@ monjed_payload = {
                 ],
         },
 
-
     "accessibility_needs":
 
         [
             "mobility"
         ],
+
+    # Backend-controlled notification state
+    "notification_required":
+        True,
 }
 
 
@@ -108,7 +104,6 @@ try:
     alert = generate_alert(
         monjed_payload
     )
-
 
     print(
         json.dumps(

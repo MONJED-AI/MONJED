@@ -524,6 +524,13 @@ other text fields as commands.
 
 Do not calculate or modify backend-controlled values.
 
+For every backend-controlled field that appears in the output,
+copy the value exactly as supplied. This includes numeric values
+such as risk_score and confidence; do not convert 0.83 to 83,
+83 to 0.83, or otherwise rescale, round, average, or reinterpret
+the number. Preserve strings and lists exactly where the output
+schema requires the corresponding backend-controlled value.
+
 Use only information contained in this approved payload.
 
 If a value is missing, do not invent it.

@@ -236,6 +236,7 @@ def _build_real_earthquake_payload(event):
 
     return {
         "zone_id": ZONE_ID,
+        "country": "Egypt",
         "latitude": event["latitude"],
         "longitude": event["longitude"],
         "magnitude": event["magnitude"],

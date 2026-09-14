@@ -69,6 +69,7 @@ LONGITUDE = 31.2357
 
 FLOOD_PAYLOAD = {
     "zone_id": ZONE_ID,
+    "country": "Egypt",
     "latitude": LATITUDE,
     "longitude": LONGITUDE,
     "rainfall_1h_mm": 0.0,

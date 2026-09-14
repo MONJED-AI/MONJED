@@ -318,6 +318,7 @@ def extract_flood_features_from_intelligence(
 def build_flood_risk_input(
     dataset: IntelligenceDataset | dict[str, Any],
     zone_id: str,
+    country: str,
 ) -> FloodRiskInput:
     """
     Convert normalized weather intelligence into
@@ -375,6 +376,7 @@ def build_flood_risk_input(
     if not observations:
         return FloodRiskInput(
             zone_id=zone_id,
+            country=country,
             rainfall_1h_mm=0.0,
             rainfall_24h_mm=0.0,
             previous_rainfall_24h_mm=None,
@@ -466,6 +468,7 @@ def build_flood_risk_input(
 
     return FloodRiskInput(
         zone_id=zone_id,
+        country=country,
 
         rainfall_1h_mm=max(
             0.0,
@@ -563,6 +566,7 @@ def build_earthquake_risk_input(
     zone_id: str,
     zone_latitude: float,
     zone_longitude: float,
+    country: str,
 ) -> EarthquakeRiskInput:
     """
     Convert normalized earthquake intelligence into
@@ -752,6 +756,7 @@ def build_earthquake_risk_input(
 
     return EarthquakeRiskInput(
         zone_id=zone_id,
+        country=country,
 
         magnitude=magnitude,
 

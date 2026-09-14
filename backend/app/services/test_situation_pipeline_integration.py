@@ -215,6 +215,7 @@ def test_situation_context_is_attached_to_flood_assessment(
 
     request = SimpleNamespace(
         zone_id="ZONE-1",
+        country="Egypt",
         latitude=30.0,
         longitude=31.0,
     )
@@ -237,6 +238,7 @@ def test_situation_context_is_attached_to_flood_assessment(
 
 def test_ai_adapter_forwards_situation_intelligence_without_recalculation():
     assessment = SimpleNamespace(
+        country="Egypt",
         risk=_risk(),
         decision=_decision(),
         accessible_action=None,

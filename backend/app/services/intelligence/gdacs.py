@@ -124,15 +124,33 @@ class GDACSSource(IntelligenceSource):
         if country:
             params["country"] = country.strip()
 
-        response = requests.get(
-            self.BASE_URL,
-            params=params,
-            timeout=self.DEFAULT_TIMEOUT_SECONDS,
-        )
+        try:
+            response = requests.get(
+                self.BASE_URL,
+                params=params,
+                timeout=self.DEFAULT_TIMEOUT_SECONDS,
+            )
+            response.raise_for_status()
+            data = response.json()
 
-        response.raise_for_status()
+        except requests.RequestException as exc:
+            # GDACS is corroborating intelligence, not the primary
+            # scientific source. A temporary GDACS outage must not
+            # invalidate an otherwise usable MONJED assessment.
+            print(
+                "MONJED GDACS warning: "
+                f"source unavailable ({type(exc).__name__}: {exc})"
+            )
+            data = {"features": []}
 
-        data = response.json()
+        except ValueError as exc:
+            # Keep malformed/empty GDACS responses non-fatal for the
+            # same secondary-source resilience reason.
+            print(
+                "MONJED GDACS warning: "
+                f"invalid response ({type(exc).__name__}: {exc})"
+            )
+            data = {"features": []}
 
         if not isinstance(data, dict):
             raise ValueError(

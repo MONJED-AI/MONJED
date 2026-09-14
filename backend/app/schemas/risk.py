@@ -31,6 +31,10 @@ class FloodRiskInput(BaseModel):
         min_length=1
     )
 
+    country: str = Field(
+        min_length=1
+    )
+
     rainfall_1h_mm: float = Field(
         ge=0
     )
@@ -77,6 +81,10 @@ class FloodRiskInput(BaseModel):
 class EarthquakeRiskInput(BaseModel):
 
     zone_id: str = Field(
+        min_length=1
+    )
+
+    country: str = Field(
         min_length=1
     )
 

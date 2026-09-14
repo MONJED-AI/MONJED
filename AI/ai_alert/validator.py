@@ -113,7 +113,6 @@ def _get_backend_hazards(
     risk = backend_payload.get("risk")
 
     if isinstance(risk, dict):
-
         hazards = risk.get("hazards")
 
         if isinstance(hazards, list):
@@ -156,7 +155,7 @@ def _validate_string_field(
     errors: List[str],
 ) -> None:
     """
-    Validate a required textual AI field.
+    Validate a required textual field.
     """
 
     if not isinstance(value, str):
@@ -187,10 +186,44 @@ def _validate_accessibility_values(
 
     for need in accessibility:
 
+        if not isinstance(need, str):
+            errors.append(
+                "accessibility_needs must contain only strings."
+            )
+            continue
+
         if need not in SUPPORTED_ACCESSIBILITY_NEEDS:
             errors.append(
                 f"Unsupported accessibility need: {need}"
             )
+
+
+def _validate_backend_required_string(
+    backend_payload: Dict[str, Any],
+    field_name: str,
+    errors: List[str],
+) -> Any:
+    """
+    Validate that a backend-controlled string exists and is non-empty.
+
+    Returns:
+        The validated backend value.
+    """
+
+    value = backend_payload.get(field_name)
+
+    if not isinstance(value, str):
+        errors.append(
+            f"Backend {field_name} must be a string."
+        )
+        return value
+
+    if not value.strip():
+        errors.append(
+            f"Backend {field_name} must not be empty."
+        )
+
+    return value
 
 
 # ============================================================
@@ -206,8 +239,11 @@ def validate_alert(
 
     The function NEVER modifies the AI output.
 
-    Returns:
+    Backend-controlled values are required to exist and match
+    exactly. Missing backend truth is treated as a validation
+    failure rather than allowing the AI to infer or invent it.
 
+    Returns:
         {
             "valid": True/False,
             "errors": [...]
@@ -262,12 +298,9 @@ def validate_alert(
     for field in required_fields:
 
         if field not in ai_alert:
-
             errors.append(
                 f"Missing required AI field: {field}"
             )
-
-    # Validate required textual fields when present.
 
     for field in [
         "title",
@@ -279,7 +312,6 @@ def validate_alert(
     ]:
 
         if field in ai_alert:
-
             _validate_string_field(
                 ai_alert.get(field),
                 field,
@@ -287,131 +319,113 @@ def validate_alert(
             )
 
     # ========================================================
-    # 3. LANGUAGE VALIDATION
+    # 3. REQUIRED BACKEND CONTROLLED IDENTITY
     # ========================================================
 
-    language = ai_alert.get(
-        "language"
+    backend_language = _validate_backend_required_string(
+        backend_payload,
+        "language",
+        errors,
     )
 
-    if language not in SUPPORTED_LANGUAGES:
+    backend_zone = _validate_backend_required_string(
+        backend_payload,
+        "zone_id",
+        errors,
+    )
 
+    backend_country = _validate_backend_required_string(
+        backend_payload,
+        "country",
+        errors,
+    )
+
+    # ========================================================
+    # 4. LANGUAGE VALIDATION
+    # ========================================================
+
+    language = ai_alert.get("language")
+
+    if language not in SUPPORTED_LANGUAGES:
         errors.append(
             f"Unsupported language: {language}"
         )
 
-    backend_language = backend_payload.get(
-        "language"
-    )
-
     if (
-        backend_language is not None
+        isinstance(backend_language, str)
         and language != backend_language
     ):
-
         errors.append(
             "AI changed the requested language."
         )
 
     # ========================================================
-    # 4. ZONE VALIDATION
+    # 5. ZONE VALIDATION
     # ========================================================
 
-    backend_zone = backend_payload.get(
-        "zone_id"
-    )
-
-    ai_zone = ai_alert.get(
-        "zone_id"
-    )
+    ai_zone = ai_alert.get("zone_id")
 
     if (
-        backend_zone is not None
-        and not _values_equal(
-            ai_zone,
-            backend_zone,
-        )
+        isinstance(backend_zone, str)
+        and ai_zone != backend_zone
     ):
-
         errors.append(
             "AI changed zone_id."
         )
 
     # ========================================================
-    # 5. COUNTRY VALIDATION
+    # 6. COUNTRY VALIDATION
     # ========================================================
 
-    backend_country = backend_payload.get(
-        "country"
-    )
-
-    ai_country = ai_alert.get(
-        "country"
-    )
+    ai_country = ai_alert.get("country")
 
     if (
-        backend_country is not None
-        and not _values_equal(
-            ai_country,
-            backend_country,
-        )
+        isinstance(backend_country, str)
+        and ai_country != backend_country
     ):
-
         errors.append(
             "AI changed country."
         )
 
     # ========================================================
-    # 6. HAZARD VALIDATION
+    # 7. HAZARD VALIDATION
     # ========================================================
 
-    ai_hazards = ai_alert.get(
-        "hazards"
-    )
+    ai_hazards = ai_alert.get("hazards")
 
     if not isinstance(
         ai_hazards,
         list,
     ):
-
         errors.append(
             "AI hazards must be a list."
         )
-
         ai_hazards = []
 
     backend_hazards = _get_backend_hazards(
         backend_payload
     )
 
-    # --------------------------------------------------------
-    # Hazard count
-    # --------------------------------------------------------
+    # Backend hazard truth must exist when AI is expected
+    # to communicate a scientific hazard.
+    if not backend_hazards:
 
-    if backend_hazards:
+        if ai_hazards:
+            errors.append(
+                "AI created hazards not present in backend data."
+            )
+
+    else:
 
         if len(ai_hazards) != len(
             backend_hazards
         ):
-
             errors.append(
                 "AI changed the number of hazards."
             )
 
     # --------------------------------------------------------
-    # Defensive rule:
-    # AI cannot create scientific hazards when backend
-    # contains no hazards.
-    # --------------------------------------------------------
-
-    elif ai_hazards:
-
-        errors.append(
-            "AI created hazards not present in backend data."
-        )
-
-    # --------------------------------------------------------
-    # Validate each hazard
+    # Validate each AI hazard
     # --------------------------------------------------------
 
     for index, ai_hazard in enumerate(
@@ -422,16 +436,10 @@ def validate_alert(
             ai_hazard,
             dict,
         ):
-
             errors.append(
                 f"Invalid AI hazard at index {index}."
             )
-
             continue
-
-        # ----------------------------------------------------
-        # Required hazard fields
-        # ----------------------------------------------------
 
         required_hazard_fields = [
             "type",
@@ -445,140 +453,147 @@ def validate_alert(
         for field in required_hazard_fields:
 
             if field not in ai_hazard:
-
                 errors.append(
                     f"Missing hazard field "
                     f"{field} at index {index}."
                 )
-
-        # ----------------------------------------------------
-        # Hazard type
-        # ----------------------------------------------------
 
         hazard_type = ai_hazard.get(
             "type"
         )
 
         if hazard_type not in SUPPORTED_HAZARDS:
-
             errors.append(
                 f"Unsupported hazard type: {hazard_type}"
             )
 
         # ----------------------------------------------------
-        # Compare with backend hazard
+        # Backend hazard must exist for every AI hazard
         # ----------------------------------------------------
 
-        if index < len(
+        if index >= len(
             backend_hazards
         ):
-
-            backend_hazard = (
-                backend_hazards[index]
+            errors.append(
+                f"AI created unmatched hazard "
+                f"at index {index}."
             )
+            continue
 
-            backend_type = (
-                backend_hazard.get("type")
-                or backend_hazard.get("hazard")
-            )
-
-            if (
-                backend_type is not None
-                and hazard_type != backend_type
-            ):
-
-                errors.append(
-                    f"AI changed hazard type "
-                    f"at index {index}."
-                )
-
-            # ------------------------------------------------
-            # Risk score protection
-            # ------------------------------------------------
-
-            backend_score = (
-                backend_hazard.get(
-                    "risk_score"
-                )
-            )
-
-            if backend_score is None:
-
-                backend_score = (
-                    backend_hazard.get(
-                        "score"
-                    )
-                )
-
-            ai_score = ai_hazard.get(
-                "risk_score"
-            )
-
-            if backend_score is not None:
-
-                if not _is_number(
-                    ai_score
-                ):
-
-                    errors.append(
-                        f"Missing or invalid risk_score "
-                        f"for hazard {index}."
-                    )
-
-                elif not _values_equal(
-                    ai_score,
-                    backend_score,
-                ):
-
-                    errors.append(
-                        f"AI changed risk_score "
-                        f"for hazard {index}."
-                    )
-
-            # ------------------------------------------------
-            # Risk level protection
-            # ------------------------------------------------
-
-            backend_level = (
-                backend_hazard.get(
-                    "risk_level"
-                )
-            )
-
-            if backend_level is None:
-
-                backend_level = (
-                    backend_hazard.get(
-                        "level"
-                    )
-                )
-
-            ai_level = ai_hazard.get(
-                "risk_level"
-            )
-
-            if backend_level is not None:
-
-                if ai_level != backend_level:
-
-                    errors.append(
-                        f"AI changed risk_level "
-                        f"for hazard {index}."
-                    )
+        backend_hazard = (
+            backend_hazards[index]
+        )
 
         # ----------------------------------------------------
-        # Validate AI risk level independently
+        # Hazard type
         # ----------------------------------------------------
+
+        backend_type = (
+            backend_hazard.get("type")
+            or backend_hazard.get("hazard")
+        )
+
+        if backend_type not in SUPPORTED_HAZARDS:
+            errors.append(
+                f"Invalid backend hazard type "
+                f"at index {index}."
+            )
 
         if (
-            hazard_type in SUPPORTED_HAZARDS
-            and ai_hazard.get(
-                "risk_level"
-            ) not in SUPPORTED_RISK_LEVELS
+            backend_type is not None
+            and hazard_type != backend_type
         ):
+            errors.append(
+                f"AI changed hazard type "
+                f"at index {index}."
+            )
 
+        # ----------------------------------------------------
+        # Risk score
+        # ----------------------------------------------------
+
+        backend_score = (
+            backend_hazard.get(
+                "risk_score"
+            )
+        )
+
+        if backend_score is None:
+            backend_score = (
+                backend_hazard.get(
+                    "score"
+                )
+            )
+
+        if not _is_number(
+            backend_score
+        ):
+            errors.append(
+                f"Backend risk_score is missing or invalid "
+                f"for hazard {index}."
+            )
+
+        ai_score = ai_hazard.get(
+            "risk_score"
+        )
+
+        if not _is_number(
+            ai_score
+        ):
+            errors.append(
+                f"Missing or invalid risk_score "
+                f"for hazard {index}."
+            )
+        elif (
+            _is_number(backend_score)
+            and not _values_equal(
+                ai_score,
+                backend_score,
+            )
+        ):
+            errors.append(
+                f"AI changed risk_score "
+                f"for hazard {index}."
+            )
+
+        # ----------------------------------------------------
+        # Risk level
+        # ----------------------------------------------------
+
+        backend_level = (
+            backend_hazard.get(
+                "risk_level"
+            )
+        )
+
+        if backend_level is None:
+            backend_level = (
+                backend_hazard.get(
+                    "level"
+                )
+            )
+
+        if backend_level not in SUPPORTED_RISK_LEVELS:
+            errors.append(
+                f"Invalid backend risk_level "
+                f"for hazard {index}."
+            )
+
+        ai_level = ai_hazard.get(
+            "risk_level"
+        )
+
+        if ai_level not in SUPPORTED_RISK_LEVELS:
             errors.append(
                 f"Invalid risk_level "
+                f"for hazard {index}."
+            )
+        elif (
+            backend_level in SUPPORTED_RISK_LEVELS
+            and ai_level != backend_level
+        ):
+            errors.append(
+                f"AI changed risk_level "
                 f"for hazard {index}."
             )
 
@@ -591,13 +606,11 @@ def validate_alert(
         )
 
         if ai_confidence is None:
-
             pass
 
         elif not _is_number(
             ai_confidence
         ):
-
             errors.append(
                 f"Invalid confidence "
                 f"for hazard {index}."
@@ -606,42 +619,42 @@ def validate_alert(
         elif not (
             0 <= ai_confidence <= 1
         ):
-
             errors.append(
                 f"Confidence outside range "
                 f"[0, 1] for hazard {index}."
             )
 
-        if index < len(
-            backend_hazards
-        ):
-
-            backend_confidence = (
-                backend_hazards[index].get(
-                    "confidence"
-                )
+        backend_confidence = (
+            backend_hazard.get(
+                "confidence"
             )
+        )
 
-            if backend_confidence is not None:
+        if backend_confidence is not None:
 
-                if (
-                    ai_confidence
-                    != backend_confidence
-                ):
+            if not _is_number(
+                backend_confidence
+            ):
+                errors.append(
+                    f"Invalid backend confidence "
+                    f"for hazard {index}."
+                )
 
-                    errors.append(
-                        f"AI changed confidence "
-                        f"for hazard {index}."
-                    )
+            elif (
+                ai_confidence
+                != backend_confidence
+            ):
+                errors.append(
+                    f"AI changed confidence "
+                    f"for hazard {index}."
+                )
 
-            else:
+        elif ai_confidence is not None:
 
-                if ai_confidence is not None:
-
-                    errors.append(
-                        f"AI changed unavailable confidence "
-                        f"for hazard {index}."
-                    )
+            errors.append(
+                f"AI changed unavailable confidence "
+                f"for hazard {index}."
+            )
 
         # ----------------------------------------------------
         # Hazard message
@@ -655,14 +668,12 @@ def validate_alert(
             message,
             str,
         ):
-
             errors.append(
                 f"Invalid message "
                 f"for hazard {index}."
             )
 
         elif not message.strip():
-
             errors.append(
                 f"Empty message "
                 f"for hazard {index}."
@@ -680,7 +691,6 @@ def validate_alert(
             reasons,
             list,
         ):
-
             errors.append(
                 f"Invalid reasons "
                 f"for hazard {index}."
@@ -694,14 +704,19 @@ def validate_alert(
                     reason,
                     str,
                 ):
-
                     errors.append(
                         f"Invalid reason "
                         f"for hazard {index}."
                     )
 
+                elif not reason.strip():
+                    errors.append(
+                        f"Empty reason "
+                        f"for hazard {index}."
+                    )
+
     # ========================================================
-    # 7. FINAL DECISION VALIDATION
+    # 8. FINAL DECISION VALIDATION
     # ========================================================
 
     ai_decision = ai_alert.get(
@@ -712,11 +727,9 @@ def validate_alert(
         ai_decision,
         dict,
     ):
-
         errors.append(
             "final_decision must be a dictionary."
         )
-
         ai_decision = {}
 
     backend_decision = (
@@ -725,9 +738,13 @@ def validate_alert(
         )
     )
 
-    # --------------------------------------------------------
-    # Required decision fields
-    # --------------------------------------------------------
+    # Backend decision is mandatory because the AI is not
+    # allowed to invent operational decisions.
+    if not backend_decision:
+
+        errors.append(
+            "Backend decision is missing."
+        )
 
     required_decision_fields = [
         "decision_status",
@@ -739,9 +756,23 @@ def validate_alert(
     for field in required_decision_fields:
 
         if field not in ai_decision:
-
             errors.append(
                 f"Missing final_decision field: {field}."
+            )
+
+    # --------------------------------------------------------
+    # Backend decision required fields
+    # --------------------------------------------------------
+
+    for field in [
+        "decision_status",
+        "current_action",
+        "backup_action",
+    ]:
+
+        if field not in backend_decision:
+            errors.append(
+                f"Backend decision is missing {field}."
             )
 
     # --------------------------------------------------------
@@ -752,10 +783,7 @@ def validate_alert(
         "decision_status"
     )
 
-    if ai_status not in (
-        SUPPORTED_DECISION_STATUSES
-    ):
-
+    if ai_status not in SUPPORTED_DECISION_STATUSES:
         errors.append(
             f"Invalid decision_status: {ai_status}"
         )
@@ -766,11 +794,13 @@ def validate_alert(
         )
     )
 
-    if (
-        backend_status is not None
-        and ai_status != backend_status
-    ):
+    if backend_status not in SUPPORTED_DECISION_STATUSES:
+        errors.append(
+            f"Invalid backend decision_status: "
+            f"{backend_status}"
+        )
 
+    elif ai_status != backend_status:
         errors.append(
             "AI changed decision_status."
         )
@@ -785,18 +815,30 @@ def validate_alert(
         )
     )
 
+    if not isinstance(
+        ai_current_action,
+        str,
+    ) or not ai_current_action.strip():
+        errors.append(
+            "AI current_action must be a non-empty string."
+        )
+
     backend_current_action = (
         backend_decision.get(
             "current_action"
         )
     )
 
-    if (
-        backend_current_action is not None
-        and ai_current_action
-        != backend_current_action
-    ):
+    if not isinstance(
+        backend_current_action,
+        str,
+    ) or not backend_current_action.strip():
+        errors.append(
+            "Backend current_action must be a "
+            "non-empty string."
+        )
 
+    elif ai_current_action != backend_current_action:
         errors.append(
             "AI changed current_action."
         )
@@ -811,18 +853,30 @@ def validate_alert(
         )
     )
 
+    if not isinstance(
+        ai_backup_action,
+        str,
+    ) or not ai_backup_action.strip():
+        errors.append(
+            "AI backup_action must be a non-empty string."
+        )
+
     backend_backup_action = (
         backend_decision.get(
             "backup_action"
         )
     )
 
-    if (
-        backend_backup_action is not None
-        and ai_backup_action
-        != backend_backup_action
-    ):
+    if not isinstance(
+        backend_backup_action,
+        str,
+    ) or not backend_backup_action.strip():
+        errors.append(
+            "Backend backup_action must be a "
+            "non-empty string."
+        )
 
+    elif ai_backup_action != backend_backup_action:
         errors.append(
             "AI changed backup_action."
         )
@@ -841,7 +895,6 @@ def validate_alert(
         ai_instructions,
         list,
     ):
-
         errors.append(
             "accessibility_instructions "
             "must be a list."
@@ -855,10 +908,15 @@ def validate_alert(
                 instruction,
                 str,
             ):
-
                 errors.append(
                     "accessibility_instructions "
                     "must contain only strings."
+                )
+
+            elif not instruction.strip():
+                errors.append(
+                    "accessibility_instructions "
+                    "must not contain empty strings."
                 )
 
     backend_instructions = (
@@ -867,21 +925,22 @@ def validate_alert(
         )
     )
 
-    if (
-        isinstance(
-            backend_instructions,
-            list,
-        )
-        and ai_instructions
-        != backend_instructions
+    if not isinstance(
+        backend_instructions,
+        list,
     ):
+        errors.append(
+            "Backend accessibility_instructions "
+            "must be a list."
+        )
 
+    elif ai_instructions != backend_instructions:
         errors.append(
             "AI changed accessibility_instructions."
         )
 
     # ========================================================
-    # 8. ACCESSIBILITY VALIDATION
+    # 9. ACCESSIBILITY VALIDATION
     # ========================================================
 
     ai_accessibility = ai_alert.get(
@@ -899,45 +958,86 @@ def validate_alert(
         )
     )
 
-    if (
-        isinstance(
-            backend_accessibility,
-            list,
-        )
-        and ai_accessibility
-        != backend_accessibility
+    if not isinstance(
+        backend_accessibility,
+        list,
     ):
-
         errors.append(
-            "AI changed accessibility_needs."
+            "Backend accessibility_needs "
+            "must be a list."
         )
 
+    else:
+
+        for need in backend_accessibility:
+
+            if (
+                not isinstance(need, str)
+                or need not in SUPPORTED_ACCESSIBILITY_NEEDS
+            ):
+                errors.append(
+                    f"Invalid backend accessibility need: "
+                    f"{need}"
+                )
+
+        if ai_accessibility != backend_accessibility:
+            errors.append(
+                "AI changed accessibility_needs."
+            )
+
     # ========================================================
-    # 9. NOTIFICATION PROTECTION
+    # 10. NOTIFICATION PROTECTION
     # ========================================================
 
-    backend_notification = (
-        backend_payload.get(
+    if (
+        "notification_required" not in backend_payload
+        and "notification_required" not in backend_decision
+    ):
+        errors.append(
+            "Backend notification_required is missing."
+        )
+
+    # `notification_required` is normally part of the backend
+    # decision object. Some older/normalized backend payloads may
+    # expose it at the top level, so support both representations
+    # without changing the authoritative value.
+    if "notification_required" in backend_payload:
+        backend_notification = backend_payload.get(
             "notification_required"
         )
-    )
+    else:
+        backend_notification = backend_decision.get(
+            "notification_required"
+        )
+
+    if not isinstance(
+        backend_notification,
+        bool,
+    ):
+        errors.append(
+            "Backend notification_required "
+            "must be a boolean."
+        )
 
     # notification_required is intentionally NOT part of
     # the AI output schema.
     #
     # The backend remains the sole owner of notification state.
+    #
+    # If the backend requires notification, the AI cannot
+    # produce a no_adjustment decision that would implicitly
+    # downgrade the operational response.
 
     if (
         backend_notification is True
         and ai_status == "no_adjustment"
     ):
-
         errors.append(
             "AI cannot downgrade a backend-required notification."
         )
 
     # ========================================================
-    # 10. DEFENSIVE BACKEND DECISION CHECK
+    # 11. DEFENSIVE BACKEND DECISION CHECK
     # ========================================================
 
     if backend_decision:
@@ -946,7 +1046,6 @@ def validate_alert(
             "decision_status"
             not in backend_decision
         ):
-
             errors.append(
                 "Backend decision is missing decision_status."
             )
@@ -955,7 +1054,6 @@ def validate_alert(
             "current_action"
             not in backend_decision
         ):
-
             errors.append(
                 "Backend decision is missing current_action."
             )
@@ -964,13 +1062,12 @@ def validate_alert(
             "backup_action"
             not in backend_decision
         ):
-
             errors.append(
                 "Backend decision is missing backup_action."
             )
 
     # ========================================================
-    # 11. FINAL RESULT
+    # 12. FINAL RESULT
     # ========================================================
 
     return {

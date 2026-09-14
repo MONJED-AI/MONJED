@@ -1,0 +1,3856 @@
+{
+  "benchmark": "MONJED V7 FINAL COMPREHENSIVE BENCHMARK",
+  "version": "MONJED_V7_FINAL_COMPREHENSIVE_UNIQUE_IDS_NO_UNKNOWN_V4",
+  "model": "gpt-5.6-sol",
+  "dataset_size": 200,
+  "distribution": {
+    "flood": 100,
+    "earthquake": 100,
+    "languages": {
+      "en": 50,
+      "ar": 50,
+      "fr": 50,
+      "sw": 50
+    }
+  },
+  "hazard": {
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "confusion_matrix": {
+      "flood": {
+        "flood": 100,
+        "earthquake": 0
+      },
+      "earthquake": {
+        "flood": 0,
+        "earthquake": 100
+      }
+    }
+  },
+  "severity": {
+    "accuracy": 0.975,
+    "macro_f1": 0.97797949890049,
+    "confusion_matrix": {
+      "low": {
+        "low": 40,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0
+      },
+      "moderate": {
+        "low": 1,
+        "moderate": 55,
+        "high": 0,
+        "critical": 0
+      },
+      "high": {
+        "low": 0,
+        "moderate": 4,
+        "high": 60,
+        "critical": 0
+      },
+      "critical": {
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 40
+      }
+    }
+  },
+  "evidence": {
+    "aggregate": {
+      "accuracy": 0.95875,
+      "precision": 0.9115853658536586,
+      "recall": 0.8898809523809523,
+      "f1": 0.9006024096385542,
+      "tp": 299,
+      "fp": 29,
+      "fn": 37,
+      "tn": 1235
+    },
+    "per_field": {
+      "rising_water": {
+        "accuracy": 0.86,
+        "precision": 1.0,
+        "recall": 0.5625,
+        "f1": 0.72,
+        "tp": 36,
+        "fp": 0,
+        "fn": 28,
+        "tn": 136
+      },
+      "blocked_road": {
+        "accuracy": 0.98,
+        "precision": 0.8888888888888888,
+        "recall": 1.0,
+        "f1": 0.9411764705882353,
+        "tp": 32,
+        "fp": 4,
+        "fn": 0,
+        "tn": 164
+      },
+      "building_damage": {
+        "accuracy": 0.92,
+        "precision": 0.85,
+        "recall": 0.9444444444444444,
+        "f1": 0.8947368421052632,
+        "tp": 68,
+        "fp": 12,
+        "fn": 4,
+        "tn": 116
+      },
+      "infrastructure_damage": {
+        "accuracy": 0.96,
+        "precision": 0.7307692307692307,
+        "recall": 0.95,
+        "f1": 0.8260869565217392,
+        "tp": 19,
+        "fp": 7,
+        "fn": 1,
+        "tn": 173
+      },
+      "people_trapped": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 40,
+        "fp": 0,
+        "fn": 0,
+        "tn": 160
+      },
+      "transportation_needed": {
+        "accuracy": 0.985,
+        "precision": 0.8421052631578947,
+        "recall": 1.0,
+        "f1": 0.9142857142857143,
+        "tp": 16,
+        "fp": 3,
+        "fn": 0,
+        "tn": 181
+      },
+      "help_needed": {
+        "accuracy": 0.965,
+        "precision": 0.96,
+        "recall": 0.9473684210526315,
+        "f1": 0.9536423841059603,
+        "tp": 72,
+        "fp": 3,
+        "fn": 4,
+        "tn": 121
+      },
+      "mobility_assistance_needed": {
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 16,
+        "fp": 0,
+        "fn": 0,
+        "tn": 184
+      }
+    }
+  },
+  "help_needed": {
+    "accuracy": 0.965,
+    "precision": 0.96,
+    "recall": 0.9473684210526315,
+    "f1": 0.9536423841059603,
+    "tp": 72,
+    "fp": 3,
+    "fn": 4,
+    "tn": 121
+  },
+  "exact_case_accuracy": 0.7,
+  "multilingual_consistency": {
+    "comparable_groups": 50,
+    "fully_consistent_groups": 42,
+    "consistency": 0.84,
+    "details": {
+      "earthquake-01": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-02": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-03": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-04": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-05": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-06": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-07": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-08": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-09": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-10": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          }
+        }
+      },
+      "earthquake-11": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-12": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-13": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-14": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-15": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-16": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-17": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-18": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-19": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          }
+        }
+      },
+      "earthquake-20": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-21": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-22": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-23": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-24": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "earthquake-25": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "earthquake",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-01": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-02": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-03": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-04": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-05": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-06": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-07": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-08": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-09": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-10": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-11": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          }
+        }
+      },
+      "flood-12": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "low",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "moderate",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-13": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-14": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-15": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-16": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-17": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-18": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": true,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": false,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-19": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-20": {
+        "consistent": false,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "high",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": true,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": false,
+              "transportation_needed": true,
+              "help_needed": true,
+              "mobility_assistance_needed": true
+            }
+          }
+        }
+      },
+      "flood-21": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-22": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-23": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": true,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-24": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": false,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      },
+      "flood-25": {
+        "consistent": true,
+        "languages": {
+          "en": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "ar": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "fr": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          },
+          "sw": {
+            "hazard": "flood",
+            "severity": "critical",
+            "evidence": {
+              "rising_water": true,
+              "blocked_road": false,
+              "building_damage": false,
+              "infrastructure_damage": false,
+              "people_trapped": true,
+              "transportation_needed": false,
+              "help_needed": true,
+              "mobility_assistance_needed": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "by_language": {
+    "en": {
+      "count": 50,
+      "hazard_accuracy": 1.0,
+      "hazard_macro_f1": 1.0,
+      "severity_accuracy": 0.98,
+      "severity_macro_f1": 0.9833147942157954,
+      "evidence": {
+        "aggregate": {
+          "accuracy": 0.9575,
+          "precision": 0.9135802469135802,
+          "recall": 0.8809523809523809,
+          "f1": 0.8969696969696969,
+          "tp": 74,
+          "fp": 7,
+          "fn": 10,
+          "tn": 309
+        },
+        "per_field": {
+          "rising_water": {
+            "accuracy": 0.84,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666,
+            "tp": 8,
+            "fp": 0,
+            "fn": 8,
+            "tn": 34
+          },
+          "blocked_road": {
+            "accuracy": 0.98,
+            "precision": 0.8888888888888888,
+            "recall": 1.0,
+            "f1": 0.9411764705882353,
+            "tp": 8,
+            "fp": 1,
+            "fn": 0,
+            "tn": 41
+          },
+          "building_damage": {
+            "accuracy": 0.92,
+            "precision": 0.85,
+            "recall": 0.9444444444444444,
+            "f1": 0.8947368421052632,
+            "tp": 17,
+            "fp": 3,
+            "fn": 1,
+            "tn": 29
+          },
+          "infrastructure_damage": {
+            "accuracy": 0.98,
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "f1": 0.9090909090909091,
+            "tp": 5,
+            "fp": 1,
+            "fn": 0,
+            "tn": 44
+          },
+          "people_trapped": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 40
+          },
+          "transportation_needed": {
+            "accuracy": 0.98,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.888888888888889,
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "tn": 45
+          },
+          "help_needed": {
+            "accuracy": 0.96,
+            "precision": 0.9473684210526315,
+            "recall": 0.9473684210526315,
+            "f1": 0.9473684210526315,
+            "tp": 18,
+            "fp": 1,
+            "fn": 1,
+            "tn": 30
+          },
+          "mobility_assistance_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 46
+          }
+        }
+      },
+      "exact_case_accuracy": 0.7
+    },
+    "ar": {
+      "count": 50,
+      "hazard_accuracy": 1.0,
+      "hazard_macro_f1": 1.0,
+      "severity_accuracy": 0.96,
+      "severity_macro_f1": 0.962173579109063,
+      "evidence": {
+        "aggregate": {
+          "accuracy": 0.9625,
+          "precision": 0.9058823529411765,
+          "recall": 0.9166666666666666,
+          "f1": 0.9112426035502958,
+          "tp": 77,
+          "fp": 8,
+          "fn": 7,
+          "tn": 308
+        },
+        "per_field": {
+          "rising_water": {
+            "accuracy": 0.9,
+            "precision": 1.0,
+            "recall": 0.6875,
+            "f1": 0.8148148148148148,
+            "tp": 11,
+            "fp": 0,
+            "fn": 5,
+            "tn": 34
+          },
+          "blocked_road": {
+            "accuracy": 0.98,
+            "precision": 0.8888888888888888,
+            "recall": 1.0,
+            "f1": 0.9411764705882353,
+            "tp": 8,
+            "fp": 1,
+            "fn": 0,
+            "tn": 41
+          },
+          "building_damage": {
+            "accuracy": 0.92,
+            "precision": 0.85,
+            "recall": 0.9444444444444444,
+            "f1": 0.8947368421052632,
+            "tp": 17,
+            "fp": 3,
+            "fn": 1,
+            "tn": 29
+          },
+          "infrastructure_damage": {
+            "accuracy": 0.94,
+            "precision": 0.625,
+            "recall": 1.0,
+            "f1": 0.7692307692307693,
+            "tp": 5,
+            "fp": 3,
+            "fn": 0,
+            "tn": 42
+          },
+          "people_trapped": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 40
+          },
+          "transportation_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 46
+          },
+          "help_needed": {
+            "accuracy": 0.96,
+            "precision": 0.9473684210526315,
+            "recall": 0.9473684210526315,
+            "f1": 0.9473684210526315,
+            "tp": 18,
+            "fp": 1,
+            "fn": 1,
+            "tn": 30
+          },
+          "mobility_assistance_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 46
+          }
+        }
+      },
+      "exact_case_accuracy": 0.7
+    },
+    "fr": {
+      "count": 50,
+      "hazard_accuracy": 1.0,
+      "hazard_macro_f1": 1.0,
+      "severity_accuracy": 0.98,
+      "severity_macro_f1": 0.9833147942157954,
+      "evidence": {
+        "aggregate": {
+          "accuracy": 0.9525,
+          "precision": 0.9012345679012346,
+          "recall": 0.8690476190476191,
+          "f1": 0.8848484848484849,
+          "tp": 73,
+          "fp": 8,
+          "fn": 11,
+          "tn": 308
+        },
+        "per_field": {
+          "rising_water": {
+            "accuracy": 0.84,
+            "precision": 1.0,
+            "recall": 0.5,
+            "f1": 0.6666666666666666,
+            "tp": 8,
+            "fp": 0,
+            "fn": 8,
+            "tn": 34
+          },
+          "blocked_road": {
+            "accuracy": 0.98,
+            "precision": 0.8888888888888888,
+            "recall": 1.0,
+            "f1": 0.9411764705882353,
+            "tp": 8,
+            "fp": 1,
+            "fn": 0,
+            "tn": 41
+          },
+          "building_damage": {
+            "accuracy": 0.9,
+            "precision": 0.8095238095238095,
+            "recall": 0.9444444444444444,
+            "f1": 0.8717948717948718,
+            "tp": 17,
+            "fp": 4,
+            "fn": 1,
+            "tn": 28
+          },
+          "infrastructure_damage": {
+            "accuracy": 0.96,
+            "precision": 0.8,
+            "recall": 0.8,
+            "f1": 0.8000000000000002,
+            "tp": 4,
+            "fp": 1,
+            "fn": 1,
+            "tn": 44
+          },
+          "people_trapped": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 40
+          },
+          "transportation_needed": {
+            "accuracy": 0.98,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.888888888888889,
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "tn": 45
+          },
+          "help_needed": {
+            "accuracy": 0.96,
+            "precision": 0.9473684210526315,
+            "recall": 0.9473684210526315,
+            "f1": 0.9473684210526315,
+            "tp": 18,
+            "fp": 1,
+            "fn": 1,
+            "tn": 30
+          },
+          "mobility_assistance_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 46
+          }
+        }
+      },
+      "exact_case_accuracy": 0.68
+    },
+    "sw": {
+      "count": 50,
+      "hazard_accuracy": 1.0,
+      "hazard_macro_f1": 1.0,
+      "severity_accuracy": 0.98,
+      "severity_macro_f1": 0.9833147942157954,
+      "evidence": {
+        "aggregate": {
+          "accuracy": 0.9625,
+          "precision": 0.9259259259259259,
+          "recall": 0.8928571428571429,
+          "f1": 0.9090909090909091,
+          "tp": 75,
+          "fp": 6,
+          "fn": 9,
+          "tn": 310
+        },
+        "per_field": {
+          "rising_water": {
+            "accuracy": 0.86,
+            "precision": 1.0,
+            "recall": 0.5625,
+            "f1": 0.72,
+            "tp": 9,
+            "fp": 0,
+            "fn": 7,
+            "tn": 34
+          },
+          "blocked_road": {
+            "accuracy": 0.98,
+            "precision": 0.8888888888888888,
+            "recall": 1.0,
+            "f1": 0.9411764705882353,
+            "tp": 8,
+            "fp": 1,
+            "fn": 0,
+            "tn": 41
+          },
+          "building_damage": {
+            "accuracy": 0.94,
+            "precision": 0.8947368421052632,
+            "recall": 0.9444444444444444,
+            "f1": 0.918918918918919,
+            "tp": 17,
+            "fp": 2,
+            "fn": 1,
+            "tn": 30
+          },
+          "infrastructure_damage": {
+            "accuracy": 0.96,
+            "precision": 0.7142857142857143,
+            "recall": 1.0,
+            "f1": 0.8333333333333333,
+            "tp": 5,
+            "fp": 2,
+            "fn": 0,
+            "tn": 43
+          },
+          "people_trapped": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 10,
+            "fp": 0,
+            "fn": 0,
+            "tn": 40
+          },
+          "transportation_needed": {
+            "accuracy": 0.98,
+            "precision": 0.8,
+            "recall": 1.0,
+            "f1": 0.888888888888889,
+            "tp": 4,
+            "fp": 1,
+            "fn": 0,
+            "tn": 45
+          },
+          "help_needed": {
+            "accuracy": 0.98,
+            "precision": 1.0,
+            "recall": 0.9473684210526315,
+            "f1": 0.972972972972973,
+            "tp": 18,
+            "fp": 0,
+            "fn": 1,
+            "tn": 31
+          },
+          "mobility_assistance_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 4,
+            "fp": 0,
+            "fn": 0,
+            "tn": 46
+          }
+        }
+      },
+      "exact_case_accuracy": 0.72
+    }
+  },
+  "by_hazard": {
+    "flood": {
+      "count": 100,
+      "hazard_accuracy": 1.0,
+      "hazard_macro_f1": 0.5,
+      "severity_accuracy": 0.99,
+      "severity_macro_f1": 0.9893569844789357,
+      "evidence": {
+        "aggregate": {
+          "accuracy": 0.94625,
+          "precision": 0.9523809523809523,
+          "recall": 0.7954545454545454,
+          "f1": 0.8668730650154798,
+          "tp": 140,
+          "fp": 7,
+          "fn": 36,
+          "tn": 617
+        },
+        "per_field": {
+          "rising_water": {
+            "accuracy": 0.72,
+            "precision": 1.0,
+            "recall": 0.5625,
+            "f1": 0.72,
+            "tp": 36,
+            "fp": 0,
+            "fn": 28,
+            "tn": 36
+          },
+          "blocked_road": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 12,
+            "fp": 0,
+            "fn": 0,
+            "tn": 88
+          },
+          "building_damage": {
+            "accuracy": 0.96,
+            "precision": 1.0,
+            "recall": 0.75,
+            "f1": 0.8571428571428571,
+            "tp": 12,
+            "fp": 0,
+            "fn": 4,
+            "tn": 84
+          },
+          "infrastructure_damage": {
+            "accuracy": 0.99,
+            "precision": 0.8888888888888888,
+            "recall": 1.0,
+            "f1": 0.9411764705882353,
+            "tp": 8,
+            "fp": 1,
+            "fn": 0,
+            "tn": 91
+          },
+          "people_trapped": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 20,
+            "fp": 0,
+            "fn": 0,
+            "tn": 80
+          },
+          "transportation_needed": {
+            "accuracy": 0.97,
+            "precision": 0.7272727272727273,
+            "recall": 1.0,
+            "f1": 0.8421052631578948,
+            "tp": 8,
+            "fp": 3,
+            "fn": 0,
+            "tn": 89
+          },
+          "help_needed": {
+            "accuracy": 0.93,
+            "precision": 0.9230769230769231,
+            "recall": 0.9,
+            "f1": 0.9113924050632911,
+            "tp": 36,
+            "fp": 3,
+            "fn": 4,
+            "tn": 57
+          },
+          "mobility_assistance_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 92
+          }
+        }
+      },
+      "exact_case_accuracy": 0.62
+    },
+    "earthquake": {
+      "count": 100,
+      "hazard_accuracy": 1.0,
+      "hazard_macro_f1": 0.5,
+      "severity_accuracy": 0.96,
+      "severity_macro_f1": 0.9666666666666667,
+      "evidence": {
+        "aggregate": {
+          "accuracy": 0.97125,
+          "precision": 0.8784530386740331,
+          "recall": 0.99375,
+          "f1": 0.9325513196480938,
+          "tp": 159,
+          "fp": 22,
+          "fn": 1,
+          "tn": 618
+        },
+        "per_field": {
+          "rising_water": {
+            "accuracy": 1.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "tn": 100
+          },
+          "blocked_road": {
+            "accuracy": 0.96,
+            "precision": 0.8333333333333334,
+            "recall": 1.0,
+            "f1": 0.9090909090909091,
+            "tp": 20,
+            "fp": 4,
+            "fn": 0,
+            "tn": 76
+          },
+          "building_damage": {
+            "accuracy": 0.88,
+            "precision": 0.8235294117647058,
+            "recall": 1.0,
+            "f1": 0.9032258064516129,
+            "tp": 56,
+            "fp": 12,
+            "fn": 0,
+            "tn": 32
+          },
+          "infrastructure_damage": {
+            "accuracy": 0.93,
+            "precision": 0.6470588235294118,
+            "recall": 0.9166666666666666,
+            "f1": 0.7586206896551724,
+            "tp": 11,
+            "fp": 6,
+            "fn": 1,
+            "tn": 82
+          },
+          "people_trapped": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 20,
+            "fp": 0,
+            "fn": 0,
+            "tn": 80
+          },
+          "transportation_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 92
+          },
+          "help_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 36,
+            "fp": 0,
+            "fn": 0,
+            "tn": 64
+          },
+          "mobility_assistance_needed": {
+            "accuracy": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "tp": 8,
+            "fp": 0,
+            "fn": 0,
+            "tn": 92
+          }
+        }
+      },
+      "exact_case_accuracy": 0.78
+    }
+  },
+  "official_v7_score": 0.9527409638554217,
+  "official_v7_formula": "30% Hazard Accuracy + 30% Severity Accuracy + 40% Aggregate Evidence F1",
+  "historical": {
+    "V5": {
+      "hazard_accuracy": 0.98,
+      "severity_accuracy": 0.97,
+      "evidence_f1": 0.8917,
+      "help_f1": 0.9767,
+      "overall": 0.9402
+    },
+    "V6": {
+      "hazard_accuracy": 0.905,
+      "severity_accuracy": 0.8,
+      "evidence_f1": null,
+      "help_f1": 0.9394,
+      "overall": 0.8851
+    }
+  }
+}
