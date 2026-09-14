@@ -1,0 +1,238 @@
+import sys
+import os
+import logging
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+# Repo root so top-level AI/ package imports resolve when running from backend/.
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(_BACKEND_DIR / ".env")
+
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.community_reports import router as community_reports_router
+from app.routers.flood import router as flood_router
+from app.routers.earthquake import router as earthquake_router
+from app.routers.test_ui import router as test_ui_router
+from app.routers.decision import router as decision_router
+from app.routers.pipeline import router as pipeline_router
+from app.routers.assistance import router as assistance_router
+from app.routers.accessibility import router as accessibility_router
+from app.routers.dashboard import router as dashboard_router
+from app.routers.rescue_robot import router as rescue_robot_router
+from app.routers.sms import router as sms_router
+
+from app.routers import users
+from app.routers import auth
+
+from database.connection import (
+    DB_NAME,
+    check_database_health,
+    initialize_database,
+)
+
+from app.services.auth_service import validate_auth_configuration
+
+from app.services.sms.config import (
+    AFRICAS_TALKING_API_KEY,
+    AFRICAS_TALKING_USERNAME,
+)
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(
+    title="MONJED API",
+    description=(
+        "AI-powered disaster risk interpretation "
+        "and action support platform"
+    ),
+    version="0.1.0",
+)
+
+
+@app.on_event("startup")
+def initialize_application():
+    """Fail fast when required security or persistence setup is unsafe."""
+
+    validate_auth_configuration()
+
+    environment = os.getenv(
+        "ENVIRONMENT",
+        "development",
+    ).strip().lower()
+
+    demo_mode = os.getenv(
+        "DEMO_MODE",
+        "false",
+    ).strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+    try:
+        created_indexes = initialize_database()
+
+        logger.info(
+            "MONJED database initialized: %s (%d collections indexed)",
+            DB_NAME,
+            len(created_indexes),
+        )
+
+    except Exception:
+
+        if environment == "production" or not demo_mode:
+            raise
+
+        logger.exception(
+            "MongoDB startup failed; "
+            "DEMO_MODE permits explicit memory fallback"
+        )
+
+
+# ============================================================
+# CORS
+# ============================================================
+
+# Local frontend development origins.
+# Browsers treat localhost and 127.0.0.1 as different origins.
+
+_default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+
+_extra_origins = os.getenv(
+    "CORS_ORIGINS",
+    "",
+)
+
+allowed_origins = _default_origins + [
+    origin.strip()
+    for origin in _extra_origins.split(",")
+    if origin.strip()
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ============================================================
+# ROUTERS
+# ============================================================
+
+app.include_router(flood_router)
+app.include_router(earthquake_router)
+app.include_router(community_reports_router)
+app.include_router(decision_router)
+app.include_router(pipeline_router)
+app.include_router(assistance_router)
+app.include_router(accessibility_router)
+
+if os.getenv(
+    "ENVIRONMENT",
+    "development",
+).strip().lower() != "production":
+    app.include_router(test_ui_router)
+
+app.include_router(dashboard_router)
+app.include_router(rescue_robot_router)
+app.include_router(sms_router)
+app.include_router(users.router)
+app.include_router(auth.router)
+
+
+# ============================================================
+# ROOT
+# ============================================================
+
+@app.get("/")
+def root():
+    return {
+        "message": "Welcome to MONJED API",
+        "service": "MONJED API",
+        "status": "running",
+    }
+
+
+# ============================================================
+# HEALTH
+# ============================================================
+
+@app.get("/health")
+def health_check():
+
+    database_health = check_database_health()
+
+    ai_configured = bool(
+        os.getenv(
+            "OPENAI_API_KEY",
+            "",
+        ).strip()
+    )
+
+    sms_configured = bool(
+        AFRICAS_TALKING_USERNAME
+        and AFRICAS_TALKING_API_KEY
+    )
+
+    components = {
+        "database": {
+            "status": (
+                "ok"
+                if database_health["ok"]
+                else "unavailable"
+            ),
+        },
+
+        "ai": {
+            "status": (
+                "configured"
+                if ai_configured
+                else "not_configured"
+            ),
+            "provider": "openai",
+        },
+
+        "sms": {
+            "status": (
+                "configured"
+                if sms_configured
+                else "not_configured"
+            ),
+            "mode": (
+                "sandbox"
+                if AFRICAS_TALKING_USERNAME.lower() == "sandbox"
+                else "production"
+            )
+            if AFRICAS_TALKING_USERNAME
+            else "disabled",
+        },
+    }
+
+    return {
+        "status": (
+            "ok"
+            if database_health["ok"]
+            else "degraded"
+        ),
+        "service": "MONJED API",
+        "components": components,
+    }

@@ -1,0 +1,337 @@
+"""
+MONJED AI - OpenAI Client
+
+Centralized OpenAI client for MONJED AI services.
+
+Provider:
+    OpenAI
+
+Model:
+    GPT-5.6 Sol
+
+Responsibilities:
+    - Load OpenAI configuration from environment
+    - Create the OpenAI client
+    - Send structured-output requests
+    - Handle transient API failures
+    - Return parsed JSON data
+
+Important:
+    This client does NOT calculate risk.
+    This client does NOT make disaster decisions.
+    This client does NOT modify backend-controlled values.
+    This client does NOT contain provider fallbacks.
+"""
+
+import json
+import os
+import time
+from typing import Any, Dict, Optional
+
+from dotenv import load_dotenv
+from openai import OpenAI
+
+
+# ============================================================
+# ENVIRONMENT
+# ============================================================
+
+load_dotenv()
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+OPENAI_MODEL = os.getenv(
+    "OPENAI_MODEL",
+    "gpt-5.6-sol",
+)
+
+OPENAI_TIMEOUT = float(
+    os.getenv(
+        "OPENAI_TIMEOUT",
+        "60",
+    )
+)
+
+
+# ============================================================
+# CLIENT
+# ============================================================
+
+_client: Optional[OpenAI] = None
+
+
+def get_client() -> OpenAI:
+    """
+    Return the shared OpenAI client.
+
+    The API key must be provided through the environment:
+
+        OPENAI_API_KEY
+
+    Returns:
+        Configured OpenAI client.
+
+    Raises:
+        RuntimeError:
+            If OPENAI_API_KEY is missing or invalid.
+    """
+
+    global _client
+
+    if _client is not None:
+        return _client
+
+    if not OPENAI_API_KEY:
+        raise RuntimeError(
+            "OPENAI_API_KEY is not configured."
+        )
+
+    if not OPENAI_API_KEY.strip():
+        raise RuntimeError(
+            "OPENAI_API_KEY is empty."
+        )
+
+    try:
+        _client = OpenAI(
+            api_key=OPENAI_API_KEY,
+            timeout=OPENAI_TIMEOUT,
+        )
+
+    except Exception as error:
+        raise RuntimeError(
+            "Failed to initialize the OpenAI client."
+        ) from error
+
+    return _client
+
+
+# ============================================================
+# VALIDATION HELPERS
+# ============================================================
+
+def _validate_generation_inputs(
+    *,
+    instructions: str,
+    input_data: str,
+    output_schema: Dict[str, Any],
+    max_retries: int,
+) -> None:
+    """
+    Validate inputs before making an OpenAI request.
+
+    This prevents invalid local configuration from being
+    retried as if it were a temporary API failure.
+    """
+
+    if not isinstance(instructions, str):
+        raise TypeError(
+            "instructions must be a string."
+        )
+
+    if not instructions.strip():
+        raise ValueError(
+            "instructions must not be empty."
+        )
+
+    if not isinstance(input_data, str):
+        raise TypeError(
+            "input_data must be a string."
+        )
+
+    if not input_data.strip():
+        raise ValueError(
+            "input_data must not be empty."
+        )
+
+    if not isinstance(output_schema, dict):
+        raise TypeError(
+            "output_schema must be a dictionary."
+        )
+
+    if not output_schema:
+        raise ValueError(
+            "output_schema must not be empty."
+        )
+
+    if not isinstance(max_retries, int):
+        raise TypeError(
+            "max_retries must be an integer."
+        )
+
+    if max_retries < 1:
+        raise ValueError(
+            "max_retries must be at least 1."
+        )
+
+    if max_retries > 5:
+        raise ValueError(
+            "max_retries must not exceed 5."
+        )
+
+
+# ============================================================
+# RETRY POLICY
+# ============================================================
+
+def _is_retryable_error(error: Exception) -> bool:
+    """
+    Determine whether an OpenAI failure is likely transient.
+
+    We intentionally avoid retrying arbitrary programming,
+    validation, or configuration errors.
+    """
+
+    error_name = error.__class__.__name__.lower()
+
+    retryable_names = {
+        "apiconnectionerror",
+        "timeout",
+        "timeouterror",
+        "ratelimiterror",
+        "internalservererror",
+        "serviceunavailableerror",
+        "connectionerror",
+    }
+
+    return error_name in retryable_names
+
+
+def _retry_delay(attempt: int) -> float:
+    """
+    Return exponential backoff delay in seconds.
+
+    Attempt 0 -> 1 second
+    Attempt 1 -> 2 seconds
+    Attempt 2 -> 4 seconds
+    """
+
+    return float(
+        min(
+            2 ** attempt,
+            8,
+        )
+    )
+
+
+# ============================================================
+# STRUCTURED GENERATION
+# ============================================================
+
+def generate_structured(
+    *,
+    instructions: str,
+    input_data: str,
+    output_schema: Dict[str, Any],
+    max_retries: int = 3,
+) -> Dict[str, Any]:
+    """
+    Generate a structured JSON response using GPT-5.6 Sol.
+
+    Args:
+        instructions:
+            System-level instructions describing the AI role.
+
+        input_data:
+            Approved data/context sent to the model.
+
+        output_schema:
+            JSON Schema defining the required output structure.
+
+        max_retries:
+            Maximum number of request attempts.
+
+    Returns:
+        Parsed JSON dictionary.
+
+    Raises:
+        RuntimeError:
+            If OpenAI is unavailable or returns invalid output.
+
+        TypeError / ValueError:
+            If local inputs are invalid.
+    """
+
+    _validate_generation_inputs(
+        instructions=instructions,
+        input_data=input_data,
+        output_schema=output_schema,
+        max_retries=max_retries,
+    )
+
+    client = get_client()
+
+    last_error: Optional[Exception] = None
+
+    for attempt in range(max_retries):
+
+        try:
+
+            response = client.responses.create(
+                model=OPENAI_MODEL,
+
+                instructions=instructions,
+
+                input=input_data,
+
+                text={
+                    "format": {
+                        "type": "json_schema",
+                        "name": "monjed_ai_output",
+                        "strict": True,
+                        "schema": output_schema,
+                    }
+                },
+            )
+
+            output_text = response.output_text
+
+            if not output_text:
+                raise RuntimeError(
+                    "OpenAI returned an empty response."
+                )
+
+            try:
+
+                parsed = json.loads(
+                    output_text
+                )
+
+            except json.JSONDecodeError as error:
+
+                raise RuntimeError(
+                    "OpenAI returned invalid JSON."
+                ) from error
+
+            if not isinstance(parsed, dict):
+
+                raise RuntimeError(
+                    "OpenAI structured output must be a JSON object."
+                )
+
+            return parsed
+
+        except Exception as error:
+
+            last_error = error
+
+            if not _is_retryable_error(error):
+                raise RuntimeError(
+                    "OpenAI request failed: "
+                    f"{error}"
+                ) from error
+
+            if attempt < max_retries - 1:
+
+                time.sleep(
+                    _retry_delay(attempt)
+                )
+
+                continue
+
+            break
+
+    raise RuntimeError(
+        "OpenAI request failed after "
+        f"{max_retries} attempts: "
+        f"{last_error}"
+    )

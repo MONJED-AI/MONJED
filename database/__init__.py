@@ -1,0 +1,1 @@
+"""MONJED persistence package."""
