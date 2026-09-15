@@ -106,7 +106,6 @@ def initialize_application():
 
 # Local frontend development origins.
 # Browsers treat localhost and 127.0.0.1 as different origins.
-
 _default_origins = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -114,22 +113,32 @@ _default_origins = [
     "http://127.0.0.1:5174",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    # Production frontends
+    "https://monjed.vercel.app",
+    "https://monjed-web.onrender.com",
 ]
 
-_extra_origins = os.getenv(
-    "CORS_ORIGINS",
-    "",
+_extra_origins = os.getenv("CORS_ORIGINS", "")
+allowed_origins = list(
+    dict.fromkeys(
+        [
+            origin.strip().rstrip("/")
+            for origin in (_default_origins + _extra_origins.split(","))
+            if origin.strip()
+        ]
+    )
 )
 
-allowed_origins = _default_origins + [
-    origin.strip()
-    for origin in _extra_origins.split(",")
-    if origin.strip()
-]
+# Preview / alias hosts (Vercel deployments, Render static sites)
+_cors_origin_regex = os.getenv(
+    "CORS_ORIGIN_REGEX",
+    r"https://([a-z0-9-]+\.)*(vercel\.app|onrender\.com)",
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
+    allow_origin_regex=_cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
