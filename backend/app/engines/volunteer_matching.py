@@ -212,6 +212,52 @@ def has_transport(
     )
 
 
+def has_required_transport_capacity(
+    volunteer,
+    request,
+):
+    """
+    Return whether a transportation volunteer can carry everyone safely.
+
+    Capacity is a hard eligibility requirement for transportation requests,
+    not merely a ranking preference. Invalid or missing operational values
+    fail closed so a responder is never assigned on ambiguous capacity data.
+    """
+
+    if getattr(
+        request,
+        "request_type",
+        None,
+    ) != "transportation":
+        return True
+
+    try:
+        requested_capacity = int(
+            getattr(
+                request,
+                "people_count",
+                1,
+            )
+        )
+        volunteer_capacity = int(
+            getattr(
+                volunteer,
+                "capacity",
+                0,
+            )
+        )
+    except (
+        TypeError,
+        ValueError,
+    ):
+        return False
+
+    if requested_capacity < 1 or volunteer_capacity < 1:
+        return False
+
+    return volunteer_capacity >= requested_capacity
+
+
 def requires_medical_support(
     request,
 ):
@@ -370,6 +416,16 @@ def is_qualified(
             }
         ):
             return False
+
+    # --------------------------------------------------------
+    # Transportation capacity safety boundary
+    # --------------------------------------------------------
+
+    if not has_required_transport_capacity(
+        volunteer,
+        request,
+    ):
+        return False
 
     # --------------------------------------------------------
     # Required skills

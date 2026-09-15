@@ -1,112 +1,21 @@
-from fastapi import FastAPI
+"""Compatibility entry point for the single authoritative MONJED API app.
 
-from app.api.community_reports import (
-    router as community_reports_router,
-)
+The backend owns startup validation, database setup, CORS, authentication and
+route registration. Running ``uvicorn AI.main:app`` must use that same app,
+not a second FastAPI instance with a different route/security configuration.
+"""
 
-from app.routers.flood import (
-    router as flood_router,
-)
-
-from app.routers.earthquake import (
-    router as earthquake_router,
-)
-
-from app.routers.test_ui import (
-    router as test_ui_router,
-)
-
-from app.routers.decision import (
-    router as decision_router,
-)
-
-from app.routers.pipeline import (
-    router as pipeline_router,
-)
-
-from app.routers.assistance import (
-    router as assistance_router,
-)
-
-from app.routers.accessibility import (
-    router as accessibility_router,
-)
-
-from app.routers.dashboard import (
-    router as dashboard_router,
-)
+import sys
+from pathlib import Path
 
 
-app = FastAPI(
-    title="MONJED API",
-    description=(
-        "AI-powered disaster risk interpretation "
-        "and action support platform"
-    ),
-    version="0.1.0",
-)
+_BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
+if not _BACKEND_DIR.is_dir():
+    raise RuntimeError("MONJED backend/ must be next to AI/ at the project root")
 
+if str(_BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(_BACKEND_DIR))
 
-# Routers
-app.include_router(
-    flood_router
-)
+from app.main import app  # noqa: E402  (backend path must be configured first)
 
-app.include_router(
-    earthquake_router
-)
-
-app.include_router(
-    community_reports_router
-)
-
-app.include_router(
-    decision_router
-)
-
-app.include_router(
-    pipeline_router
-)
-
-app.include_router(
-    assistance_router
-)
-
-app.include_router(
-    accessibility_router
-)
-
-app.include_router(
-    dashboard_router
-)
-
-app.include_router(
-    test_ui_router
-)
-
-
-@app.get("/")
-def root():
-
-    return {
-        "message":
-            "Welcome to MONJED API",
-
-        "service":
-            "MONJED API",
-
-        "status":
-            "running",
-    }
-
-
-@app.get("/health")
-def health_check():
-
-    return {
-        "status":
-            "ok",
-
-        "service":
-            "MONJED API",
-    }
+__all__ = ["app"]

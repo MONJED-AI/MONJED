@@ -645,9 +645,17 @@ def build_earthquake_risk_input(
     # --------------------------------------------------------
 
     if not candidates:
-        raise ValueError(
-            "No valid earthquake event is available "
-            "to build EarthquakeRiskInput."
+        # A successful, empty USGS result means no qualifying event was found;
+        # it is valid evidence for a low-risk assessment, not a server error.
+        # The zero magnitude is an explicit sentinel handled by the
+        # deterministic earthquake risk service.
+        return EarthquakeRiskInput(
+            zone_id=zone_id,
+            magnitude=0.0,
+            depth_km=100.0,
+            distance_km=500.0,
+            data_age_minutes=0,
+            source_verified=(str(dataset.source).upper() == "USGS"),
         )
 
     # --------------------------------------------------------

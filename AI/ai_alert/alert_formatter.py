@@ -248,10 +248,10 @@ def format_dashboard_alert(
 
 
 # ============================================================
-# SMS FORMAT
+# SMS FORMAT - EXPANDED (OPTIONAL)
 # ============================================================
 
-def format_sms_alert(
+def format_sms_alert_expanded(
     alert: dict,
 ) -> str:
 

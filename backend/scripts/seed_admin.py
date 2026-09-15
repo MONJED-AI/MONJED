@@ -7,10 +7,10 @@ Usage (from repo root):
   set PYTHONPATH=..   (Windows)
   python scripts/seed_admin.py
 
-Configure in backend/.env (optional):
+Configure in backend/.env (required credentials):
 
   ADMIN_EMAIL=admin@monjed.org
-  ADMIN_PASSWORD=ChangeMe123!
+  ADMIN_PASSWORD=<a strong unique password>
   ADMIN_DISPLAY_NAME=MONJED Admin
   ADMIN_ZONE_ID=KE
 """
@@ -45,16 +45,16 @@ from database.users_repository import (
 
 
 def main() -> None:
-    email = os.getenv("ADMIN_EMAIL", "admin@monjed.org").strip().lower()
-    password = os.getenv("ADMIN_PASSWORD", "Admin123!")
+    email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+    password = os.getenv("ADMIN_PASSWORD", "")
     display_name = os.getenv("ADMIN_DISPLAY_NAME", "MONJED Admin").strip()
     zone_id = os.getenv("ADMIN_ZONE_ID", "KE").strip()
 
     if not email or "@" not in email:
         raise SystemExit("ADMIN_EMAIL must be a valid email address.")
 
-    if len(password) < 8:
-        raise SystemExit("ADMIN_PASSWORD must be at least 8 characters.")
+    if len(password) < 12:
+        raise SystemExit("ADMIN_PASSWORD must be at least 12 characters.")
 
     reset_connection()
     db = get_database()
@@ -103,7 +103,6 @@ def main() -> None:
 
     print("Admin user created.")
     print(f"  Email:    {email}")
-    print(f"  Password: {password}")
     print(f"  Zone:     {zone_id}")
     print("Sign in at /volunteer -> Operations access")
 

@@ -39,6 +39,17 @@ def calculate_earthquake_risk(
     data: EarthquakeRiskInput
 ) -> tuple[int, RiskLevel, list[str], float]:
 
+    # The intelligence adapter uses magnitude=0 when USGS successfully
+    # returns no qualifying events. Treat that as an explicit no-event result
+    # instead of adding proximity/depth points or reporting a server error.
+    if data.magnitude == 0:
+        return (
+            0,
+            "low",
+            ["No significant earthquake activity detected near the monitored zone"],
+            0.7 if data.source_verified else 0.5,
+        )
+
     score = 0
     reasons: list[str] = []
 

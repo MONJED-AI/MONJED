@@ -28,13 +28,13 @@ Enable the fixed fallback only for the live demo:
 
 ```env
 DEMO_MODE=true
-DEMO_MASTER_OTP=123456
+DEMO_MASTER_OTP=<choose-a-temporary-6-digit-code>
 ```
 
 Set `DEMO_MODE=false` immediately after the pitch.
 
 ## Important deployment note
 
-The current OTP store is in process memory. Run a single API worker for the
-pitch. A service restart clears generated OTPs. For multi-worker production,
-move OTP records to MongoDB or Redis with a TTL index.
+OTP challenges are stored in MongoDB with expiry and lookup indexes. Make sure
+MongoDB is reachable before authentication testing. The demo master OTP is
+blocked in production and should be removed immediately after the pitch.

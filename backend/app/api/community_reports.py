@@ -1,7 +1,10 @@
 from fastapi import (
     APIRouter,
+    Depends,
     HTTPException,
 )
+
+from app.services.auth_service import require_roles
 
 from app.schemas.community_report import (
     CommunityReportInput,
@@ -107,6 +110,7 @@ def list_reports(
     zone_id: str | None = None,
     verified: bool | None = None,
     resolved: bool | None = None,
+    _admin: dict = Depends(require_roles("admin")),
 ) -> list[CommunityReportRecord]:
     """
     Return community reports for the operations frontend.
@@ -158,6 +162,7 @@ def list_reports(
 )
 def verify_community_report(
     report_id: str,
+    _admin: dict = Depends(require_roles("admin")),
 ) -> CommunityReportRecord:
 
     report = verify_report(
@@ -184,6 +189,7 @@ def verify_community_report(
 )
 def resolve_community_report(
     report_id: str,
+    _admin: dict = Depends(require_roles("admin")),
 ) -> CommunityReportRecord:
 
     report = resolve_report(
@@ -209,6 +215,7 @@ def resolve_community_report(
 )
 def recent_reports(
     zone_id: str,
+    _admin: dict = Depends(require_roles("admin")),
 ) -> list[CommunityReportRecord]:
     """
     Return recently stored community reports for a zone.
@@ -228,6 +235,7 @@ def recent_reports(
 )
 def zone_intelligence(
     zone_id: str,
+    _admin: dict = Depends(require_roles("admin")),
 ) -> dict:
     """
     Aggregate community evidence for a zone.

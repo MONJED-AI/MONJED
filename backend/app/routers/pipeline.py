@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+import logging
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -118,6 +119,8 @@ router = APIRouter(
     tags=["MONJED Pipeline"],
 )
 
+logger = logging.getLogger(__name__)
+
 
 # ============================================================
 # MULTI-SOURCE INTELLIGENCE HELPERS
@@ -146,12 +149,10 @@ def _safe_collect_one(aggregator, source_name, **kwargs):
     try:
         return aggregator.collect_one(source_name, **kwargs)
     except Exception as exc:
+        logger.exception("Intelligence source %s failed", source_name)
         raise HTTPException(
             status_code=502,
-            detail=(
-                f"MONJED intelligence source {source_name} failed: "
-                f"{type(exc).__name__}: {exc}"
-            ),
+            detail=f"MONJED intelligence source {source_name} is temporarily unavailable.",
         ) from exc
 
 
@@ -193,17 +194,22 @@ def _collect_earthquake_intelligence(data):
         limit=100,
     )
 
-    gdacs_dataset = _safe_collect_one(
-        aggregator,
-        "GDACS",
-        starttime=starttime,
-        endtime=endtime,
-        event_types=["EQ"],
-        limit=100,
-    )
+    # GDACS is corroborating evidence. Its outage must not discard a valid
+    # USGS assessment, which is the primary earthquake source.
+    try:
+        gdacs_dataset = aggregator.collect_one(
+            "GDACS",
+            starttime=starttime,
+            endtime=endtime,
+            event_types=["EQ"],
+            limit=100,
+        )
+    except Exception:
+        logger.exception("Optional intelligence source GDACS failed")
+        gdacs_dataset = None
 
     combined = aggregator.combine_with_correlation(
-        [usgs_dataset, gdacs_dataset]
+        [dataset for dataset in (usgs_dataset, gdacs_dataset) if dataset is not None]
     )
 
     evidence_groups = combined.get(
@@ -544,9 +550,15 @@ def add_ai_alert(
     # 2. OPENAI AI COMMUNICATION
     # ========================================================
 
-    raw_ai_alert = generate_alert(
-        backend_payload
-    )
+    # The deterministic risk/decision pipeline remains available if the AI
+    # provider is unavailable, rate-limited, or returns invalid output.
+    try:
+        raw_ai_alert = generate_alert(
+            backend_payload
+        )
+    except Exception:
+        logger.exception("AI alert generation failed; using backend-safe wording")
+        raw_ai_alert = {}
 
     # ========================================================
     # 3. PROTECTED NORMALIZATION
@@ -896,8 +908,12 @@ def earthquake_pipeline(
         decision=decision,
         multi_source_intelligence={
             "datasets": [
-                usgs_dataset,
-                gdacs_dataset,
+                dataset
+                for dataset in (
+                    usgs_dataset,
+                    gdacs_dataset,
+                )
+                if dataset is not None
             ],
             "risk_evidence": risk_evidence,
         },
