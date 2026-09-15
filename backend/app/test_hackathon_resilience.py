@@ -26,14 +26,14 @@ def _assessment() -> MonjedAssessment:
         risk_level="high",
         confidence=0.9,
         evidence_used=0,
-        decision_status="alert_required",
+        decision_status="human_review_required",
         notification_required=True,
         current_action="Move to a safe open area.",
         backup_action="Follow local authority instructions.",
         reasons=["High risk"],
         evaluated_at=datetime.now(timezone.utc),
     )
-    return MonjedAssessment(risk=risk, decision=decision)
+    return MonjedAssessment(country="Egypt", risk=risk, decision=decision)
 
 
 def test_ai_outage_preserves_backend_decision(monkeypatch):
