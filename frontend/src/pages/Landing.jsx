@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import MonjedLogo from "../components/MonjedLogo.jsx";
+import MonjedBot from "../components/MonjedBot.jsx";
 import { useAuth } from "../lib/auth.jsx";
 
 const AFRICA_CLIP =
@@ -187,6 +188,10 @@ const ALERTS = {
   FR: {
     lang: "Français",
     body: "Risque ÉLEVÉ d’inondation, ouest du Kenya. La pluie augmente depuis trois jours. Si la route est déjà sous l’eau, n’attendez pas un second message — gagnez un terrain plus élevé. Si vous ne pouvez pas bouger, répondez NEED HELP.",
+  },
+  AR: {
+    lang: "العربية",
+    body: "خطر فيضان مرتفع في غرب كينيا. الأمطار تتصاعد منذ ثلاثة أيام. إذا غمرت المياه الطريق، لا تنتظر رسالة ثانية — انتقل إلى أرض أعلى. إذا لم تستطع التحرك، ارد NEED HELP.",
   },
 };
 
@@ -387,6 +392,28 @@ export default function Landing() {
                 </span>
               </div>
             </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Action-layer robot mascot */}
+      <section className="border-b border-line bg-panel/30">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 py-16 sm:py-20 grid md:grid-cols-2 gap-10 lg:gap-14 items-center">
+          <Reveal>
+            <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
+              ACTION LAYER
+            </p>
+            <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold leading-tight">
+              When a warning is not enough, get a human in the loop
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-slate">
+              MONJED’s action layer turns risk into next steps — clear alerts,
+              ground reports, and help requests that reach volunteers in your
+              zone when you cannot move alone.
+            </p>
+          </Reveal>
+          <Reveal delay={120}>
+            <MonjedBot reduced={reduced} />
           </Reveal>
         </div>
       </section>
