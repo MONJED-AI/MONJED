@@ -262,10 +262,6 @@ export function getAssistanceRequest(id) {
   return get(`/assistance/requests/${encodeURIComponent(id)}`);
 }
 
-export function matchAssistanceRequest(id) {
-  return post(`/assistance/requests/${encodeURIComponent(id)}/match`);
-}
-
 export function startAssistanceRequest(id) {
   return post(`/assistance/requests/${encodeURIComponent(id)}/start`);
 }
@@ -362,7 +358,6 @@ export const api = {
   createAssistanceRequest,
   listAssistanceRequests,
   listPendingAssistance,
-  matchAssistanceRequest,
   startAssistanceRequest,
   resolveAssistanceRequest,
   dashboardOverview,

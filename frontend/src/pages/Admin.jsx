@@ -26,7 +26,6 @@ import {
   listCommunityReports,
   listVolunteers as listVolunteersApi,
   listPlatformUsers,
-  matchAssistanceRequest,
   resolveCommunityReport,
   verifyCommunityReport,
   ApiError,
@@ -723,177 +722,139 @@ export default function AdminPage() {
       )}
 
       {section === "reports" && (
-        <div className="grid lg:grid-cols-[1.4fr_0.9fr] gap-6">
-          <div className="space-y-3">
-            <h2 className="font-mono text-xs tracking-widest text-slate flex items-center gap-2">
-              <Radio size={14} className="text-amber" /> TRIAGE · NEW → VERIFIED
-              → RESOLVED
-            </h2>
-            {reports.length === 0 && (
-              <p className="text-sm text-slate border border-dashed border-line rounded-xl p-8 text-center">
-                No reports yet. Public submissions from /report appear here via
-                the community-reports API.
-              </p>
-            )}
-            {reports.map((report) => (
-              <article
-                key={report.id}
-                className={`rounded-xl border p-5 ${
-                  report.status === "new"
-                    ? "border-amber/40 bg-panel/50"
-                    : "border-line bg-panel/30"
-                }`}
-              >
-                <div className="flex flex-wrap justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <MessageSquareWarning size={16} className="text-amber" />
-                      <span className="font-display font-bold">
-                        {report.category}
-                      </span>
-                      <StatusPill status={report.status} />
-                    </div>
-                    <p className="mt-1.5 text-sm text-mist flex items-center gap-1">
-                      <MapPin size={12} /> {report.location}
-                    </p>
-                  </div>
-                  <span className="font-mono text-[10px] text-slate flex items-center gap-1">
-                    <Clock size={10} />
-                    {report.createdAt
-                      ? new Date(report.createdAt).toLocaleString()
-                      : "—"}
-                  </span>
-                </div>
-
-                {report.notes && (
-                  <p className="mt-3 text-sm text-bone bg-raised/60 border border-line rounded-lg p-3 leading-relaxed">
-                    {report.notes}
-                  </p>
-                )}
-
-                {report.analysis && (
-                  <div className="mt-3 flex flex-wrap gap-2 items-center text-xs">
-                    <RiskBadge level={report.analysis.severity} />
-                    <span className="font-mono text-slate">
-                      {report.analysis.hazard_type} ·{" "}
-                      {(
-                        Number(report.analysis.analysis_confidence || 0) * 100
-                      ).toFixed(0)}
-                      % conf
-                    </span>
-                    {(report.analysis.extracted_evidence || [])
-                      .slice(0, 2)
-                      .map((e) => (
-                        <span
-                          key={e}
-                          className="rounded border border-line px-1.5 py-0.5 text-muted"
-                        >
-                          {e}
-                        </span>
-                      ))}
-                  </div>
-                )}
-
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={
-                      report.status !== "new" || actionBusyId === report.id
-                    }
-                    onClick={() => onVerify(report)}
-                    className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-teal/30 text-teal disabled:opacity-40 hover:bg-teal/10"
-                  >
-                    <span className="inline-flex items-center gap-1">
-                      {actionBusyId === report.id ? (
-                        <Loader2 size={13} className="animate-spin" />
-                      ) : (
-                        <CheckCircle2 size={13} />
-                      )}{" "}
-                      Verify
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={
-                      report.status === "resolved" ||
-                      actionBusyId === report.id
-                    }
-                    onClick={() => onResolve(report)}
-                    className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-line text-mist disabled:opacity-40"
-                  >
-                    Resolve
-                  </button>
-                  <button
-                    type="button"
-                    disabled={analyzingId === report.id}
-                    onClick={() => reanalyze(report)}
-                    className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-amber/30 text-amber disabled:opacity-40 inline-flex items-center gap-1.5"
-                  >
-                    {analyzingId === report.id && (
-                      <Loader2 size={12} className="animate-spin" />
-                    )}
-                    Re-run analyze API
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="rounded-xl border border-line bg-panel/40 p-5 h-fit lg:sticky lg:top-20">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-amber inline-flex items-center gap-1.5">
-              <Shield size={12} /> OPS NOTES
+        <div className="space-y-3">
+          <h2 className="font-mono text-xs tracking-widest text-slate flex items-center gap-2">
+            <Radio size={14} className="text-amber" /> TRIAGE · NEW → VERIFIED
+            → RESOLVED
+          </h2>
+          {reports.length === 0 && (
+            <p className="text-sm text-slate border border-dashed border-line rounded-xl p-8 text-center">
+              No reports yet. Public submissions from /report appear here via
+              the community-reports API.
             </p>
-            <ul className="mt-3 space-y-2 text-sm text-slate leading-relaxed">
-              <li>
-                — Verify calls{" "}
-                <span className="font-mono text-mist">
-                  POST /api/community-reports/&#123;id&#125;/verify
+          )}
+          {reports.map((report) => (
+            <article
+              key={report.id}
+              className={`rounded-xl border p-5 ${
+                report.status === "new"
+                  ? "border-amber/40 bg-panel/50"
+                  : "border-line bg-panel/30"
+              }`}
+            >
+              <div className="flex flex-wrap justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <MessageSquareWarning size={16} className="text-amber" />
+                    <span className="font-display font-bold">
+                      {report.category}
+                    </span>
+                    <StatusPill status={report.status} />
+                  </div>
+                  <p className="mt-1.5 text-sm text-mist flex items-center gap-1">
+                    <MapPin size={12} /> {report.location}
+                  </p>
+                </div>
+                <span className="font-mono text-[10px] text-slate flex items-center gap-1">
+                  <Clock size={10} />
+                  {report.createdAt
+                    ? new Date(report.createdAt).toLocaleString()
+                    : "—"}
                 </span>
-                .
-              </li>
-              <li>
-                — Resolve calls{" "}
-                <span className="font-mono text-mist">
-                  POST /api/community-reports/&#123;id&#125;/resolve
-                </span>
-                .
-              </li>
-              <li>
-                — Re-run analyze calls{" "}
-                <span className="font-mono text-mist">
-                  POST /api/community-reports/analyze
-                </span>
-                .
-              </li>
-              <li>
-                — Severity badges map to backend{" "}
-                <span className="font-mono">
-                  low / moderate / high / critical
-                </span>
-                .
-              </li>
-            </ul>
-          </div>
+              </div>
+
+              {report.notes && (
+                <p className="mt-3 text-sm text-bone bg-raised/60 border border-line rounded-lg p-3 leading-relaxed">
+                  {report.notes}
+                </p>
+              )}
+
+              {report.analysis && (
+                <div className="mt-3 flex flex-wrap gap-2 items-center text-xs">
+                  <RiskBadge level={report.analysis.severity} />
+                  <span className="font-mono text-slate">
+                    {report.analysis.hazard_type} ·{" "}
+                    {(
+                      Number(report.analysis.analysis_confidence || 0) * 100
+                    ).toFixed(0)}
+                    % conf
+                  </span>
+                  {(report.analysis.extracted_evidence || [])
+                    .slice(0, 2)
+                    .map((e) => (
+                      <span
+                        key={e}
+                        className="rounded border border-line px-1.5 py-0.5 text-muted"
+                      >
+                        {e}
+                      </span>
+                    ))}
+                </div>
+              )}
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={
+                    report.status !== "new" || actionBusyId === report.id
+                  }
+                  onClick={() => onVerify(report)}
+                  className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-teal/30 text-teal disabled:opacity-40 hover:bg-teal/10"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {actionBusyId === report.id ? (
+                      <Loader2 size={13} className="animate-spin" />
+                    ) : (
+                      <CheckCircle2 size={13} />
+                    )}{" "}
+                    Verify
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    report.status === "resolved" ||
+                    actionBusyId === report.id
+                  }
+                  onClick={() => onResolve(report)}
+                  className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-line text-mist disabled:opacity-40"
+                >
+                  Resolve
+                </button>
+                <button
+                  type="button"
+                  disabled={analyzingId === report.id}
+                  onClick={() => reanalyze(report)}
+                  className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-amber/30 text-amber disabled:opacity-40 inline-flex items-center gap-1.5"
+                >
+                  {analyzingId === report.id && (
+                    <Loader2 size={12} className="animate-spin" />
+                  )}
+                  Re-run analyze API
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
       )}
 
       {section === "help" && (
         <div className="space-y-4">
           <p className="text-sm text-slate max-w-2xl">
-            Match pending requests to available volunteers in the same zone via
-            the assistance API. Volunteers only see their own assignments.
+            Help requests are auto-assigned to available volunteers in the same
+            zone when submitted. Track status: Pending → Assigned → In Progress →
+            Resolved.
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {help.length === 0 && (
               <p className="sm:col-span-2 lg:col-span-3 text-sm text-slate border border-dashed border-line rounded-xl p-8 text-center">
-                Empty. Public /help submissions appear here as pending.
+                Empty. Public /help submissions appear here after create + auto-dispatch.
               </p>
             )}
             {help.map((h) => {
               const assignee = volunteers.find(
                 (v) => v.volunteer_id === h.assigned_volunteer_id
               );
-              const canMatch = h.status === "pending";
               return (
                 <div
                   key={h.request_id}
@@ -927,40 +888,12 @@ export default function AdminPage() {
                         Assigned · {assignee.name}
                       </p>
                     )}
+                    {h.status === "pending" && (
+                      <p className="text-[11px] text-amber mt-2">
+                        Waiting for an available volunteer in this zone.
+                      </p>
+                    )}
                   </div>
-
-                  {canMatch && (
-                    <div className="mt-4 space-y-2">
-                      <button
-                        type="button"
-                        className="w-full rounded-md bg-amber px-3 py-2.5 text-sm font-semibold text-ink hover:bg-amber-bright"
-                        onClick={async () => {
-                          try {
-                            await matchAssistanceRequest(h.request_id);
-                            await loadLive();
-                          } catch (err) {
-                            setLoadError(
-                              err instanceof ApiError
-                                ? err.message
-                                : "Match failed."
-                            );
-                          }
-                        }}
-                      >
-                        Auto-match available volunteer
-                      </button>
-                      {volunteers.filter(
-                        (v) =>
-                          v.available &&
-                          String(v.zone_id || "").toUpperCase() ===
-                            String(h.zone_id || "").toUpperCase()
-                      ).length === 0 && (
-                        <p className="text-[11px] text-slate">
-                          No available volunteers in zone {h.zone_id}.
-                        </p>
-                      )}
-                    </div>
-                  )}
                 </div>
               );
             })}
@@ -1039,8 +972,8 @@ export default function AdminPage() {
       {section === "network" && (
         <div className="space-y-4">
           <p className="text-sm text-slate max-w-2xl">
-            Volunteers registered on the assistance API. Match help from the Help
-            queue — they only see their own assignments.
+            Volunteers registered on the assistance API. They only see their own
+            auto-assigned help requests.
           </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {volunteers.length === 0 && (
