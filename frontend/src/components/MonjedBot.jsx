@@ -1,6 +1,7 @@
 /**
  * Lightweight CSS robot mascot using the MONJED mark as the face.
  * Pure CSS motion — no heavy animation libraries.
+ * Landing mascot: robot (not drone).
  */
 export default function MonjedBot({ className = "", reduced = false }) {
   return (
