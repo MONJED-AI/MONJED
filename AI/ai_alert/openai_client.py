@@ -29,7 +29,14 @@ import time
 from typing import Any, Dict, Optional
 
 from dotenv import load_dotenv
-from openai import OpenAI
+from openai import (
+    APIConnectionError,
+    APIStatusError,
+    APITimeoutError,
+    InternalServerError,
+    OpenAI,
+    RateLimitError,
+)
 
 
 # ============================================================
@@ -95,6 +102,12 @@ def get_client() -> OpenAI:
         _client = OpenAI(
             api_key=OPENAI_API_KEY,
             timeout=OPENAI_TIMEOUT,
+            # Disable SDK-level automatic retries.
+            #
+            # MONJED owns the retry policy explicitly below so
+            # that the total number of attempts and backoff are
+            # predictable.
+            max_retries=0,
         )
 
     except Exception as error:
@@ -175,25 +188,49 @@ def _validate_generation_inputs(
 
 def _is_retryable_error(error: Exception) -> bool:
     """
-    Determine whether an OpenAI failure is likely transient.
+    Determine whether an OpenAI failure is transient and safe
+    to retry.
 
-    We intentionally avoid retrying arbitrary programming,
-    validation, or configuration errors.
+    Uses official OpenAI SDK exception classes instead of
+    matching exception class names as strings.
+
+    Retryable:
+        - APIConnectionError
+        - APITimeoutError
+        - RateLimitError
+        - InternalServerError
+        - APIStatusError with HTTP 408 or 409
+
+    Non-retryable:
+        - Authentication failures
+        - Permission failures
+        - Bad requests
+        - Invalid requests
+        - Other 4xx errors
+        - Local/programming errors
     """
 
-    error_name = error.__class__.__name__.lower()
+    if isinstance(
+        error,
+        (
+            APIConnectionError,
+            APITimeoutError,
+            RateLimitError,
+            InternalServerError,
+        ),
+    ):
+        return True
 
-    retryable_names = {
-        "apiconnectionerror",
-        "timeout",
-        "timeouterror",
-        "ratelimiterror",
-        "internalservererror",
-        "serviceunavailableerror",
-        "connectionerror",
-    }
+    if isinstance(
+        error,
+        APIStatusError,
+    ):
+        return error.status_code in {
+            408,
+            409,
+        }
 
-    return error_name in retryable_names
+    return False
 
 
 def _retry_delay(attempt: int) -> float:

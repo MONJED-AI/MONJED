@@ -33,12 +33,11 @@ Does NOT:
 - Change decisions
 - Send SMS
 - Dispatch alerts
+- Log full AI payloads or generated alerts
 
 Backend remains the source of truth.
 """
 
-
-import json
 
 from datetime import datetime, timezone
 
@@ -71,29 +70,6 @@ AI_SOURCE = "MONJED_AI_PIPELINE"
 # ============================================================
 
 
-def _safe_print_json(
-    title: str,
-    data,
-):
-    """
-    Safe debug output.
-    """
-
-    print(
-        f"\n========== {title} =========="
-    )
-
-
-    print(
-        json.dumps(
-            data,
-            indent=2,
-            ensure_ascii=False,
-            default=str,
-        )
-    )
-
-
 def _validate_assessment(
     assessment,
 ):
@@ -103,13 +79,11 @@ def _validate_assessment(
     AI receives approved backend objects only.
     """
 
-
     if assessment is None:
 
         raise ValueError(
             "Assessment cannot be None."
         )
-
 
     if not hasattr(
         assessment,
@@ -134,7 +108,6 @@ def run_ai_pipeline(
     """
     Execute complete MONJED AI pipeline.
 
-
     Flow:
 
     Assessment Object
@@ -157,6 +130,9 @@ def run_ai_pipeline(
         alert
     }
 
+    Important:
+    Full AI payloads and generated alerts are intentionally
+    not printed to stdout in production.
     """
 
 
@@ -189,12 +165,6 @@ def run_ai_pipeline(
     )
 
 
-    _safe_print_json(
-        "AI PAYLOAD",
-        ai_payload,
-    )
-
-
     # --------------------------------------------------------
     # 2. Generate AI Alert
     # --------------------------------------------------------
@@ -214,12 +184,6 @@ def run_ai_pipeline(
         raise RuntimeError(
             "MONJED AI alert generation returned invalid response."
         )
-
-
-    _safe_print_json(
-        "AI ALERT",
-        ai_alert,
-    )
 
 
     finished_at = datetime.now(

@@ -17,6 +17,8 @@ class MonjedAssessment(BaseModel):
     decision-making, or alert generation.
     """
 
+    country: str
+
     risk: RiskAssessment
     decision: FinalDecision
     accessible_action: AccessibleActionPlan | None = None

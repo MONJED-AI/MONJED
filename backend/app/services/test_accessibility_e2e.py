@@ -156,6 +156,7 @@ def _post_flood(needs=None, zone_id="zone_e2e"):
         params=params,
         json={
             "zone_id": zone_id,
+            "country": "Egypt",
             "latitude": 30.0444,
             "longitude": 31.2357,
             "rainfall_1h_mm": 0.0,
@@ -174,6 +175,7 @@ def _post_earthquake(needs=None, zone_id="zone_e2e_earthquake"):
         params=params,
         json={
             "zone_id": zone_id,
+            "country": "Egypt",
             "latitude": 30.0444,
             "longitude": 31.2357,
             "magnitude": 0.0,

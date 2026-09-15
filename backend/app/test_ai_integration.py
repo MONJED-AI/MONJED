@@ -1,7 +1,6 @@
 from AI.ai_alert.integration import run_ai_pipeline
 
 
-
 # ============================================================
 # MOCK BACKEND MODELS
 # Matches ai_adapter.py contract
@@ -22,12 +21,13 @@ class MockRisk:
 
         self.risk_level = "high"
 
+        self.confidence = 0.91
+
         self.reasons = [
 
             "Heavy rainfall detected and water levels are increasing."
 
         ]
-
 
 
 class MockDecision:
@@ -38,6 +38,8 @@ class MockDecision:
             "action_adjusted"
         )
 
+        self.notification_required = True
+
         self.current_action = (
             "Move to a safer elevated area immediately."
         )
@@ -47,7 +49,6 @@ class MockDecision:
         )
 
         self.evidence_used = 3
-
 
 
 class MockAssessment:
@@ -61,7 +62,6 @@ class MockAssessment:
         self.country = "Kenya"
 
 
-
 class MockAccessibility:
 
     def __init__(self):
@@ -72,13 +72,11 @@ class MockAccessibility:
 
         ]
 
-
         self.communication_requirements = [
 
             "Assist people with mobility difficulties."
 
         ]
-
 
         self.adapted_current_action = (
 
@@ -87,13 +85,11 @@ class MockAccessibility:
 
         )
 
-
         self.adapted_backup_action = (
 
             "Avoid flooded roads and do not cross moving water."
 
         )
-
 
 
 # ============================================================
@@ -106,7 +102,6 @@ assessment = MockAssessment()
 accessibility = MockAccessibility()
 
 
-
 result = run_ai_pipeline(
 
     assessment,
@@ -116,7 +111,6 @@ result = run_ai_pipeline(
     language="sw"
 
 )
-
 
 
 print(

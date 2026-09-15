@@ -58,7 +58,8 @@ def generate_alert(
             output fails validation.
 
         RuntimeError:
-            If the OpenAI request fails.
+            If the OpenAI request fails or returns an invalid
+            structured response.
     """
 
     # ========================================================
@@ -73,78 +74,127 @@ def generate_alert(
             "backend_payload must be a dictionary."
         )
 
+    if not backend_payload:
+        raise ValueError(
+            "backend_payload cannot be empty."
+        )
+
 
     # ========================================================
     # 2. BUILD AI INPUT
     # ========================================================
 
-    input_data = build_alert_prompt(
-        backend_payload
-    )
+    try:
+        input_data = build_alert_prompt(
+            backend_payload
+        )
+
+    except Exception as exc:
+        raise ValueError(
+            "Failed to build MONJED AI alert prompt."
+        ) from exc
 
 
     # ========================================================
     # 3. GET STRUCTURED OUTPUT SCHEMA
     # ========================================================
 
-    output_schema = (
-        get_alert_output_schema()
-    )
-
-
-    # ========================================================
-    # 4. CALL GPT-5.6 SOL
-    # ========================================================
-
-    ai_alert = generate_structured(
-        instructions=(
-            ALERT_SYSTEM_INSTRUCTIONS
-        ),
-
-        input_data=input_data,
-
-        output_schema=output_schema,
-    )
-
-
-    # ========================================================
-    # 5. VALIDATE AGAINST BACKEND TRUTH
-    # ========================================================
-
-    validation = validate_alert(
-        backend_payload=backend_payload,
-        ai_alert=ai_alert,
-    )
-
-
-    # ========================================================
-    # 6. REJECT INVALID AI OUTPUT
-    # ========================================================
-
-    if not validation["valid"]:
-
-        errors = validation.get(
-            "errors",
-            [],
+    try:
+        output_schema = (
+            get_alert_output_schema()
         )
 
-        error_message = (
-            "MONJED AI generated an invalid alert.\n"
-            "The AI output was rejected.\n\n"
-            "Validation errors:\n"
-            + "\n".join(
-                f"- {error}"
-                for error in errors
+    except Exception as exc:
+        raise RuntimeError(
+            "Failed to load MONJED AI output schema."
+        ) from exc
+
+
+    # ========================================================
+    # 4-7. CALL, TYPE-CHECK, AND VALIDATE GPT-5.6 SOL OUTPUT
+    # ========================================================
+
+    validation_errors: list[str] = []
+
+    for attempt in range(2):
+        attempt_input = input_data
+
+        if validation_errors:
+            attempt_input = (
+                input_data
+                + "\n\n============================================================\n"
+                + "PREVIOUS OUTPUT VALIDATION FAILURE\n"
+                + "============================================================\n"
+                + "The previous structured output was rejected by the MONJED "
+                + "backend-truth validator. Generate a corrected output. "
+                + "Do not weaken or reinterpret the backend values. Copy every "
+                + "backend-controlled value exactly.\n\n"
+                + "Validation errors:\n"
+                + "\n".join(
+                    f"- {error}"
+                    for error in validation_errors
+                )
             )
+
+        ai_alert = generate_structured(
+            instructions=(
+                ALERT_SYSTEM_INSTRUCTIONS
+            ),
+            input_data=attempt_input,
+            output_schema=output_schema,
         )
 
-        raise ValueError(
-            error_message
+        if not isinstance(ai_alert, dict):
+            raise RuntimeError(
+                "MONJED AI returned an invalid structured response."
+            )
+
+        if not ai_alert:
+            raise RuntimeError(
+                "MONJED AI returned an empty structured response."
+            )
+
+        try:
+            validation = validate_alert(
+                backend_payload=backend_payload,
+                ai_alert=ai_alert,
+            )
+        except Exception as exc:
+            raise ValueError(
+                "MONJED AI output validation failed unexpectedly."
+            ) from exc
+
+        if not isinstance(validation, dict):
+            raise RuntimeError(
+                "MONJED AI validator returned an invalid result."
+            )
+
+        if validation.get("valid", False):
+            return ai_alert
+
+        errors = validation.get("errors", [])
+        if not isinstance(errors, list):
+            errors = [
+                "Validator returned an invalid errors collection."
+            ]
+
+        validation_errors = [str(error) for error in errors]
+
+    error_message = (
+        "MONJED AI generated an invalid alert.\n"
+        "The AI output was rejected.\n\n"
+        "Validation errors:\n"
+        + "\n".join(
+            f"- {error}"
+            for error in validation_errors
         )
+    )
+
+    raise ValueError(error_message)
 
 
     # ========================================================
-    # 7. RETURN VALIDATED ALERT
+    # 8. RETURN VALIDATED ALERT
     # ========================================================
 
     return ai_alert

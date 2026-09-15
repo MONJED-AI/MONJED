@@ -30,9 +30,11 @@ def _assessment():
     """
     Build a deterministic backend assessment fixture.
 
-    The values below are backend-controlled truth. The model is expected
-    to communicate these values, not recalculate or replace them.
+    The values below are backend-controlled truth.
+    The model is expected to communicate these values,
+    not recalculate or replace them.
     """
+
     risk = SimpleNamespace(
         hazard="flood",
         zone_id="ZONE_OPENAI_REAL",
@@ -80,6 +82,7 @@ def _backend_payload():
     """
     Build the same type of payload used by the production AI bridge.
     """
+
     return build_ai_payload(
         assessment=_assessment(),
         accessibility=None,
@@ -102,10 +105,53 @@ def test_real_openai_alert_generation_and_validation():
     The test verifies that OpenAI can produce a valid structured alert
     without changing backend-controlled safety-critical values.
     """
+
+    # ========================================================
+    # BUILD BACKEND PAYLOAD
+    # ========================================================
+
     backend_payload = _backend_payload()
 
     original_backend_payload = deepcopy(
         backend_payload
+    )
+
+    # ========================================================
+    # VERIFY BACKEND NOTIFICATION STATE
+    # ========================================================
+
+    assert (
+        "notification_required"
+        in backend_payload
+    ), (
+        "Backend payload must contain "
+        "notification_required."
+    )
+
+    assert isinstance(
+        backend_payload["notification_required"],
+        bool,
+    ), (
+        "Backend notification_required must be a boolean."
+    )
+
+    assert (
+        backend_payload["notification_required"]
+        is True
+    ), (
+        "Test fixture requires notification_required=True."
+    )
+
+    # The value inside the backend decision must match
+    # the top-level backend-controlled value.
+
+    assert (
+        backend_payload["decision"][
+            "notification_required"
+        ]
+        == backend_payload[
+            "notification_required"
+        ]
     )
 
     # ========================================================
@@ -125,6 +171,10 @@ def test_real_openai_alert_generation_and_validation():
         dict,
     ), "OpenAI did not return a JSON object."
 
+    assert ai_output, (
+        "OpenAI returned an empty alert."
+    )
+
     # ========================================================
     # MONJED VALIDATION
     # ========================================================
@@ -134,7 +184,15 @@ def test_real_openai_alert_generation_and_validation():
         ai_output,
     )
 
-    assert result["valid"], (
+    assert isinstance(
+        result,
+        dict,
+    ), "MONJED validator did not return a dictionary."
+
+    assert result.get(
+        "valid",
+        False,
+    ), (
         "Real OpenAI output failed MONJED validation:\n"
         + "\n".join(
             f"- {error}"
@@ -149,7 +207,10 @@ def test_real_openai_alert_generation_and_validation():
     # TOP-LEVEL COMMUNICATION FIELDS
     # ========================================================
 
-    assert ai_output["language"] == "en"
+    assert (
+        ai_output["language"]
+        == "en"
+    )
 
     assert (
         ai_output["zone_id"]
@@ -166,14 +227,26 @@ def test_real_openai_alert_generation_and_validation():
         str,
     )
 
+    assert ai_output["title"].strip(), (
+        "AI alert title is empty."
+    )
+
     assert isinstance(
         ai_output["summary"],
         str,
     )
 
+    assert ai_output["summary"].strip(), (
+        "AI alert summary is empty."
+    )
+
     assert isinstance(
         ai_output["alert_message"],
         str,
+    )
+
+    assert ai_output["alert_message"].strip(), (
+        "AI alert message is empty."
     )
 
     # ========================================================
@@ -220,19 +293,78 @@ def test_real_openai_alert_generation_and_validation():
         ai_output["final_decision"]
     )
 
+    # --------------------------------------------------------
+    # Decision status
+    # --------------------------------------------------------
+
     assert (
         ai_decision["decision_status"]
         == backend_decision["decision_status"]
     )
+
+    # --------------------------------------------------------
+    # Notification state
+    # --------------------------------------------------------
+    #
+    # notification_required is backend-owned.
+    #
+    # It is intentionally NOT expected inside the AI output.
+    # The validator protects this state using the backend value.
+    #
+
+    assert (
+        backend_payload[
+            "notification_required"
+        ]
+        == backend_decision[
+            "notification_required"
+        ]
+    )
+
+    assert (
+        "notification_required"
+        not in ai_decision
+    ), (
+        "AI must not own notification_required "
+        "inside final_decision."
+    )
+
+    # --------------------------------------------------------
+    # Current action
+    # --------------------------------------------------------
 
     assert (
         ai_decision["current_action"]
         == backend_decision["current_action"]
     )
 
+    # --------------------------------------------------------
+    # Backup action
+    # --------------------------------------------------------
+
     assert (
         ai_decision["backup_action"]
         == backend_decision["backup_action"]
+    )
+
+    # ========================================================
+    # BACKEND ACCESSIBILITY STATE
+    # ========================================================
+
+    assert (
+        ai_output["accessibility_needs"]
+        == backend_payload[
+            "accessibility_needs"
+        ]
+    )
+
+    assert (
+        ai_decision[
+            "accessibility_instructions"
+        ]
+        == backend_decision[
+            "accessibility_instructions"
+        ]
     )
 
     # ========================================================
@@ -242,4 +374,6 @@ def test_real_openai_alert_generation_and_validation():
     assert (
         backend_payload
         == original_backend_payload
+    ), (
+        "generate_alert() mutated the backend payload."
     )
