@@ -1,10 +1,15 @@
-import { createContext, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   applyProfileToSession,
   clearSession,
-  getLinkedVolunteerId,
   getSession,
-  linkVolunteerId,
   setSession,
   toClientSession,
 } from "./storage.js";
@@ -12,18 +17,36 @@ import {
   loginAdmin as apiLoginAdmin,
   loginUser as apiLoginUser,
   registerUser as apiRegisterUser,
-  registerVolunteer as apiRegisterVolunteer,
+  getMyVolunteerProfile as apiGetMyVolunteerProfile,
   setVolunteerAvailability as apiSetAvailability,
   getUserProfile as apiGetUserProfile,
   updateUserProfile as apiUpdateUserProfile,
   toE164,
 } from "./api.js";
-import { resolvePlace, ZONE_DEFAULTS } from "../data/places.js";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSessionState] = useState(() => getSession());
+
+  useEffect(() => {
+  function handleUnauthorized() {
+    clearSession();
+    setSessionState(null);
+  }
+
+  window.addEventListener(
+    "monjed:unauthorized",
+    handleUnauthorized
+  );
+
+  return () => {
+    window.removeEventListener(
+      "monjed:unauthorized",
+      handleUnauthorized
+    );
+  };
+}, []);
 
   const value = useMemo(() => {
     function persist(next) {
@@ -31,59 +54,44 @@ export function AuthProvider({ children }) {
       setSessionState(next);
     }
 
-    async function completeVolunteerRegistration(userId, profile, auth) {
-      const skillMap = {
-        "First aid": "medical_support",
-        Driving: "transportation",
-        "Boat / water rescue": "rescue_support",
-        Translation: "general_support",
-        Logistics: "general_support",
-        "Shelter setup": "evacuation",
-        "Mobility assistance": "mobility_assistance",
-      };
-      const skills = (profile.skills || [])
-        .map((s) => skillMap[s] || (typeof s === "string" && s.includes("_") ? s : "general_support"))
-        .filter((v, i, a) => a.indexOf(v) === i);
-      if (!skills.includes("general_support")) {
-        skills.push("general_support");
+    async function finishVolunteerLogin(auth) {
+      if (auth?.user?.role !== "volunteer" || !auth?.access_token) {
+        throw new Error("This account is not a verified volunteer account.");
       }
 
-      const place = resolvePlace(profile.zone, profile.zone_id);
-      const zoneDefault = ZONE_DEFAULTS[String(profile.zone_id || "KE").toUpperCase()];
+      // api.js reads the bearer token from the persisted session.
+      // Save a provisional session before requesting the backend-owned profile.
+      const provisional = toClientSession(auth);
+      persist(provisional);
 
-      const volunteer = await apiRegisterVolunteer({
-        name: profile.name,
-        zone_id: String(profile.zone_id || profile.country || "KE").toUpperCase(),
-        available: true,
-        responder_level: "volunteer",
-        vehicle_type: profile.vehicleType === "none" ? null : profile.vehicleType,
-        capacity: Number(profile.capacity) || 1,
-        skills,
-        latitude:
-          profile.latitude ??
-          place?.lat ??
-          zoneDefault?.lat ??
-          undefined,
-        longitude:
-          profile.longitude ??
-          place?.lng ??
-          zoneDefault?.lng ??
-          undefined,
-      });
-
-      if (userId && volunteer?.volunteer_id) {
-        linkVolunteerId(userId, volunteer.volunteer_id);
+      try {
+        const volunteer = await apiGetMyVolunteerProfile();
+        if (!volunteer?.volunteer_id) {
+          throw new Error("Volunteer profile is missing its volunteer ID.");
+        }
+        const next = toClientSession(auth, {
+          volunteer_id: volunteer.volunteer_id,
+          available: volunteer.available,
+          vehicleType: volunteer.vehicle_type,
+          capacity: volunteer.capacity,
+          skills: volunteer.skills,
+        });
+        persist(next);
+        return next;
+      } catch (error) {
+        // A verified account without a linked profile must not open the dashboard.
+        clearSession();
+        setSessionState(null);
+        throw error;
       }
+    }
 
-      const next = toClientSession(auth, {
-        volunteer_id: volunteer?.volunteer_id,
-        available: volunteer?.available,
-        vehicleType: volunteer?.vehicle_type,
-        capacity: volunteer?.capacity,
-        skills: volunteer?.skills,
-      });
-      persist(next);
-      return next;
+    // POST /auth/verify-otp creates and links the volunteer profile on the backend.
+    async function finishVolunteerAfterOtp(userId, auth) {
+      if (String(auth?.user?.user_id || "") !== String(userId || "")) {
+        throw new Error("The verified account does not match the signup request.");
+      }
+      return finishVolunteerLogin(auth);
     }
 
     return {
@@ -177,60 +185,43 @@ export function AuthProvider({ children }) {
           identifier: String(identifier || "").trim(),
           password,
         });
-        if (auth?.requires_otp) {
-          return auth;
-        }
-        if (auth?.user?.role !== "volunteer") {
-          throw new Error("This account is not a volunteer account.");
-        }
-        const userId = auth.user.user_id;
-        const volunteerId = getLinkedVolunteerId(userId);
-        const next = toClientSession(auth, {
-          volunteer_id: volunteerId,
-          available: true,
-        });
-        persist(next);
-        return next;
+        if (auth?.requires_otp) return auth;
+        return finishVolunteerLogin(auth);
       },
 
       async signupVolunteer(profile) {
-        const phone = toE164(profile.phone);
-        
-        // 1. تسجيل المستخدم أولاً في قاعدة البيانات
+        const phoneRaw = String(profile.phone || "").trim();
+        const phone = toE164(phoneRaw);
+        if (phoneRaw && !phone) {
+          throw new Error("Phone must include a valid country code.");
+        }
+        const zoneId = String(profile.zone_id || "").trim().toUpperCase();
+        if (!zoneId) throw new Error("Select a valid country / zone.");
+
         const auth = await apiRegisterUser({
-          display_name: profile.name,
+          display_name: String(profile.name || "").trim(),
           email: String(profile.email || "").trim().toLowerCase(),
           password: profile.password,
-          phone: phone || undefined,
+          ...(phone ? { phone } : {}),
           role: "volunteer",
-          zone_id: profile.zone_id || profile.country || undefined,
-          country: profile.country || undefined,
+          zone_id: zoneId,
+          country: profile.country,
+          skills: profile.skills || [],
+          vehicle_type: profile.vehicleType === "none" ? null : profile.vehicleType || null,
+          capacity: profile.vehicleType === "none" ? 1 : profile.capacity,
           preferred_language: "en",
           notification_consent: true,
         });
 
-        // استخراج user_id بأمان
-        const userId = auth?.user_id || auth?.user?.user_id || auth?.data?.user_id;
-
-        // 2. إذا كان الحساب يتطلب تفعيل عبر الـ OTP
-        if (auth?.requires_otp || !auth?.access_token) {
-          // حفظ بيانات المتطوع المتبقية مؤقتاً لحين إدخال رمز الـ OTP
-          if (userId) {
-            sessionStorage.setItem(`pending_volunteer_${userId}`, JSON.stringify(profile));
-          }
-
-          return {
-            requires_otp: true,
-            user_id: userId,
-            email: profile.email,
-          };
+        if (auth?.requires_otp && auth?.user_id) return auth;
+        if (auth?.access_token && auth?.user?.role === "volunteer") {
+          return finishVolunteerLogin(auth);
         }
-
-        // 3. في حال كان التسجيل مباشر بدون OTP
-        return await completeVolunteerRegistration(userId, profile, auth);
+        throw new Error("Unexpected volunteer registration response.");
       },
 
-      finishVolunteerAfterOtp: completeVolunteerRegistration,
+      finishVolunteerLogin,
+      finishVolunteerAfterOtp,
 
       async loginAsAdmin(identifier, password) {
         const auth = await apiLoginAdmin({
@@ -322,7 +313,10 @@ export function AuthProvider({ children }) {
 
       async setAvailability(available) {
         if (session?.role !== "volunteer") return;
-        const volunteerId = session.volunteer_id || session.id;
+        const volunteerId = session.volunteer_id;
+        if (!volunteerId) {
+          throw new Error("Volunteer profile is not linked to this session.");
+        }
         const updated = await apiSetAvailability(volunteerId, available);
         const next = {
           ...session,
@@ -337,6 +331,7 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");

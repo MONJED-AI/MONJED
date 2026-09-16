@@ -1,18 +1,45 @@
 import { useState } from "react";
 import { Waves, Loader2 } from "lucide-react";
 import { assessFloodRisk, pipelineFlood, ApiError } from "../lib/api.js";
+import { ZONES } from "../data/zones.js";
 import TextField from "./ui/TextField.jsx";
 import RiskBadge from "./ui/RiskBadge.jsx";
 import { useAuth } from "../lib/auth.jsx";
 
-function rainfallPayload(zoneId, rain1h, rain24h, prev24h, dataAge) {
+function rainfallPayload(
+  zone,
+  rain1h,
+  rain24h,
+  prev24h,
+  dataAge
+) {
   return {
-    zone_id: zoneId.trim() || "KE",
+    zone_id: zone.zone_id || zone.code,
+    country: zone.name,
+
     rainfall_1h_mm: Number(rain1h),
     rainfall_24h_mm: Number(rain24h),
-    previous_rainfall_24h_mm: prev24h === "" ? null : Number(prev24h),
+
+    previous_rainfall_24h_mm:
+      prev24h === "" ? null : Number(prev24h),
+
     data_age_minutes: Number(dataAge) || 0,
+
+    latitude: zone.lat,
+    longitude: zone.lng,
   };
+}
+
+function findZone(zoneId) {
+  const normalized = String(zoneId || "")
+    .trim()
+    .toUpperCase();
+
+  return ZONES.find(
+    (zone) =>
+      zone.code === normalized ||
+      zone.zone_id === normalized
+  );
 }
 
 export default function FloodAssessPanel({
@@ -34,45 +61,80 @@ export default function FloodAssessPanel({
   const [pipelineResult, setPipelineResult] = useState(null);
 
   async function onSubmit(e) {
-    e.preventDefault();
-    setError("");
-    setResult(null);
-    setLoading(true);
-    try {
-      const data = await assessFloodRisk(
-        rainfallPayload(zoneId, rain1h, rain24h, prev24h, dataAge)
-      );
-      setResult(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Could not score flood risk. Check that the API is running."
-      );
-    } finally {
-      setLoading(false);
-    }
+  e.preventDefault();
+
+  setError("");
+  setResult(null);
+
+  const selectedZone = findZone(zoneId);
+
+  if (!selectedZone?.name) {
+    setError(
+      "Select a valid country before running the assessment."
+    );
+    return;
   }
 
-  async function onPipeline() {
-    setError("");
-    setPipelineResult(null);
-    setPipelineLoading(true);
-    try {
-      const data = await pipelineFlood(
-        rainfallPayload(zoneId, rain1h, rain24h, prev24h, dataAge)
-      );
-      setPipelineResult(data);
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : "Pipeline failed. Check that the API is running."
-      );
-    } finally {
-      setPipelineLoading(false);
-    }
+  setLoading(true);
+
+  try {
+    const payload = rainfallPayload(
+      selectedZone,
+      rain1h,
+      rain24h,
+      prev24h,
+      dataAge
+    );
+
+    const data = await assessFloodRisk(payload);
+    setResult(data);
+  } catch (err) {
+    setError(
+      err instanceof ApiError
+        ? err.message
+        : "Could not score flood risk. Check that the API is running."
+    );
+  } finally {
+    setLoading(false);
   }
+}
+
+  async function onPipeline() {
+  setError("");
+  setPipelineResult(null);
+
+  const selectedZone = findZone(zoneId);
+
+  if (!selectedZone?.name) {
+    setError(
+      "Select a valid country before running the assessment."
+    );
+    return;
+  }
+
+  setPipelineLoading(true);
+
+  try {
+    const payload = rainfallPayload(
+      selectedZone,
+      rain1h,
+      rain24h,
+      prev24h,
+      dataAge
+    );
+
+    const data = await pipelineFlood(payload);
+    setPipelineResult(data);
+  } catch (err) {
+    setError(
+      err instanceof ApiError
+        ? err.message
+        : "Pipeline failed. Check that the API is running."
+    );
+  } finally {
+    setPipelineLoading(false);
+  }
+}
 
   const riskLevel =
     pipelineResult?.risk?.risk_level || pipelineResult?.risk_level;

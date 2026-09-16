@@ -1,5 +1,5 @@
 ﻿from typing import Literal
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 RegisterRole = Literal[
     "citizen",
@@ -16,6 +16,8 @@ SkillType = Literal[
     "rescue_support",
     "general_support",
 ]
+
+VehicleType = Literal["motorcycle", "car", "van", "boat"]
 
 
 def _normalize_optional_phone(value):
@@ -99,6 +101,17 @@ class RegisterRequest(BaseModel):
     skills: list[SkillType] = Field(
         default_factory=list
     )
+
+    vehicle_type: VehicleType | None = None
+    capacity: int = Field(default=1, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def validate_volunteer_transport(self):
+        if self.role != "volunteer" and (self.vehicle_type is not None or self.capacity != 1):
+            raise ValueError("Vehicle and capacity are only available for volunteers.")
+        if self.role == "volunteer" and self.vehicle_type is None and self.capacity != 1:
+            raise ValueError("Capacity requires a vehicle.")
+        return self
 
     notification_consent: bool = True
 

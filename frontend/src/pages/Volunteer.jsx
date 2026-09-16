@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Phone, MapPin, Mail, KeyRound } from "lucide-react";
+import { Phone, Mail, KeyRound } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import { ApiError, verifyOtp } from "../lib/api.js";
-import { getLinkedVolunteerId } from "../lib/storage.js";
 import { useNavLoad } from "../components/PageLoader.jsx";
 import TextField from "../components/ui/TextField.jsx";
 import PasswordField from "../components/ui/PasswordField.jsx";
@@ -46,6 +45,7 @@ export default function VolunteerAuthPage() {
     loginAsVolunteer,
     loginAsAdmin,
     setSession,
+    finishVolunteerLogin,
     finishVolunteerAfterOtp,
   } = useAuth();
   const { go } = useNavLoad();
@@ -57,8 +57,9 @@ export default function VolunteerAuthPage() {
   );
   const [error, setError] = useState("");
   // Store canonical API values in state, never the display labels.
-  const [skills, setSkills] = useState(["transportation"]);
-  const [vehicle, setVehicle] = useState("car");
+  const [skills, setSkills] = useState([]);
+  const [vehicle, setVehicle] = useState("none");
+  const [passengerCapacity, setPassengerCapacity] = useState("3");
   const [zoneId, setZoneId] = useState("KE");
   const [busy, setBusy] = useState(false);
 
@@ -146,6 +147,11 @@ export default function VolunteerAuthPage() {
         throw new Error("Please select at least one skill.");
       }
 
+      const capacity = vehicle === "none" ? 1 : Number(data.get("capacity"));
+      if (vehicle !== "none" && (!Number.isInteger(capacity) || capacity < 1 || capacity > 100)) {
+        throw new Error("Enter a vehicle passenger capacity between 1 and 100.");
+      }
+
       // 1. استدعاء الدالة من الـ Context المصلّح
       const res = await signupVolunteer({
         name: String(data.get("name") || "").trim(),
@@ -154,9 +160,8 @@ export default function VolunteerAuthPage() {
         password: String(data.get("password") || ""),
         country: zone?.name || zoneId,
         zone_id: zoneId,
-        zone: String(data.get("zone") || "").trim(),
         vehicleType: vehicle,
-        capacity: Number(data.get("capacity") || 0),
+        capacity,
         skills: selectedSkills,
       });
 
@@ -201,18 +206,15 @@ export default function VolunteerAuthPage() {
       const userId =
         res?.user?.user_id || pendingOtpUser?.userId;
 
-      // Finish volunteer profile only after signup OTP (not on every volunteer login)
-      const pendingKey = `pending_volunteer_${pendingOtpUser?.userId}`;
-      const pendingData = sessionStorage.getItem(pendingKey);
-      if (pendingData && otpIntent === "signup" && finishVolunteerAfterOtp) {
-        const profile = JSON.parse(pendingData);
-        await finishVolunteerAfterOtp(userId, profile, res);
-        sessionStorage.removeItem(pendingKey);
+      // The backend creates the linked volunteer profile during OTP verification.
+      if (role === "volunteer") {
+        if (otpIntent === "signup") {
+          await finishVolunteerAfterOtp(userId, res);
+        } else {
+          await finishVolunteerLogin(res);
+        }
       } else if (setSession) {
-        setSession(res, {
-          volunteer_id: getLinkedVolunteerId(userId),
-          available: true,
-        });
+        setSession(res);
       }
 
       const dest =
@@ -363,7 +365,6 @@ export default function VolunteerAuthPage() {
                 ))}
               </select>
             </label>
-            <TextField name="zone" label="Town / area" icon={MapPin} />
             <label className="block">
               <span className="block text-xs font-mono text-slate mb-1.5">
                 Vehicle
@@ -380,15 +381,19 @@ export default function VolunteerAuthPage() {
                 ))}
               </select>
             </label>
-            {vehicle !== "none" && (
-              <TextField
-                name="capacity"
-                label="Capacity"
-                type="number"
-                min="1"
-                defaultValue="3"
-              />
-            )}
+            <TextField
+              name="capacity"
+              label="Passenger capacity (excluding driver)"
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              required={vehicle !== "none"}
+              disabled={vehicle === "none"}
+              placeholder={vehicle === "none" ? "Select a vehicle first" : "e.g. 3"}
+              value={vehicle === "none" ? "" : passengerCapacity}
+              onChange={(event) => setPassengerCapacity(event.target.value)}
+            />
             <div className="flex flex-wrap gap-2">
               {SKILL_OPTIONS.map(({ value, label }) => {
                 const on = skills.includes(value);

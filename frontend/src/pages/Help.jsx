@@ -1,9 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MapPin, Phone, ArrowRight, CheckCircle2 } from "lucide-react";
-import { createAssistanceRequest, ApiError, toE164 } from "../lib/api.js";
+import { MapPin, Phone, ArrowRight, CheckCircle2, Droplets, Baby, HeartPulse, Check } from "lucide-react";
+import {
+  createAssistanceRequest,
+  createDistressRequest,
+  ApiError,
+  toE164,
+} from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import TextField from "../components/ui/TextField.jsx";
+import { ZONES } from "../data/zones.js";
 
 const NEEDS = [
   { id: "other", label: "Need help", api: "other" },
@@ -45,12 +51,23 @@ const ACCESSIBILITY_OPTIONS = [
   { id: "cognitive", label: "Cognitive", hint: "Clear plain-language instructions" },
 ];
 
+// These values match backend SupportNeed exactly. In particular, pregnancy and
+// diabetes require a responder with medical_support in the matching engine.
+const SUPPORT_OPTIONS = [
+  { id: "menstrual_support", label: "Period support", hint: "Period supplies", icon: Droplets },
+  { id: "pregnant", label: "Pregnant", hint: "Pregnancy care", icon: HeartPulse },
+  { id: "child_present", label: "Child with me", hint: "Child-safe help", icon: Baby },
+  { id: "diabetes", label: "Diabetes", hint: "Diabetes support", icon: HeartPulse },
+];
+
 export default function HelpPage() {
   const { session } = useAuth();
   const [needs, setNeeds] = useState(["other"]);
   const [accessibilityNeeds, setAccessibilityNeeds] = useState(
     () => session?.accessibility_needs || []
   );
+  const [supportNeeds, setSupportNeeds] = useState([]);
+  const [guestZoneId, setGuestZoneId] = useState("");
   const [location, setLocation] = useState(() => {
     if (!session) return "";
     return [session.zone, session.country].filter(Boolean).join(", ");
@@ -89,38 +106,86 @@ export default function HelpPage() {
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
-    setBusy(true);
-    const zone_id = session?.zone_id || session?.countryCode || "KE";
+    const isGuest = !session?.access_token;
+    const zone_id = String(
+      isGuest ? guestZoneId : session?.zone_id || session?.countryCode || ""
+    ).trim().toUpperCase();
+    if (!zone_id || (isGuest && !ZONES.some((zone) => zone.code === zone_id))) {
+      setError("Select your country / zone before requesting help.");
+      return;
+    }
+    const peopleCount = Number(people);
+    if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 50) {
+      setError("Enter a number of people between 1 and 50.");
+      return;
+    }
+    if ((latitude == null) !== (longitude == null)) {
+      setError("Enter both GPS coordinates, or leave both empty.");
+      return;
+    }
     const labels = selectedNeedLabels(needs);
     const needsSummary = labels.join(", ");
     const request_type = primaryRequestType(needs);
     const phoneRaw = phone.trim();
-    const requester_phone = toE164(phoneRaw) || (phoneRaw.length >= 7 ? phoneRaw : null);
+    const requester_phone = toE164(phoneRaw);
     if (!requester_phone) {
-      setError("Enter a valid phone number with country code (e.g. +2547…).");
-      setBusy(false);
+      setError("Enter a valid phone number with country code (e.g. +201012345678).");
       return;
     }
+    setBusy(true);
     const detailText = details.trim();
+    const locationText = location.trim();
+    const supportSummary = supportNeeds
+      .map((id) => SUPPORT_OPTIONS.find((item) => item.id === id)?.label)
+      .filter(Boolean)
+      .join(", ");
+    const mainDescription = detailText
+      ? `${needsSummary}. ${detailText}`
+      : `${needsSummary}. People: ${peopleCount}.`;
+    const description = supportSummary
+      ? `${mainDescription} Additional support: ${supportSummary}.`
+      : mainDescription;
     try {
-      const record = await createAssistanceRequest({
+      const common = {
         zone_id,
-        location: location.trim() || zone_id,
+        location: locationText,
         hazard: "flood",
         request_type,
-        priority: "high",
-        requester_phone,
-        description: detailText
-          ? `${needsSummary}. ${detailText}`
-          : `${needsSummary}. People: ${people}.`,
+        people_count: peopleCount,
         accessibility_needs: accessibilityNeeds,
-        ...(latitude != null && longitude != null
-          ? { latitude, longitude }
-          : {}),
-      });
-      setSaved(record);
+        support_needs: supportNeeds,
+        ...(latitude != null && longitude != null ? { latitude, longitude } : {}),
+      };
+
+      if (isGuest) {
+        const result = await createDistressRequest({
+          ...common,
+          phone: requester_phone,
+          details: description,
+        });
+        setSaved({
+          request_id: result.request_id,
+          status: result.request?.status || (result.matched ? "assigned" : "pending"),
+          assigned_volunteer_id: result.assigned_volunteer_id,
+          zone_id: result.request?.zone_id || zone_id,
+          location: result.request?.location || locationText,
+          description,
+          latitude,
+          longitude,
+          accessibility_needs: result.request?.accessibility_needs || accessibilityNeeds,
+          support_needs: result.request?.support_needs || supportNeeds,
+        });
+      } else {
+        const record = await createAssistanceRequest({
+          ...common,
+          priority: "high",
+          requester_phone,
+          description,
+        });
+        setSaved(record);
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not create help request.");
+      setError(err instanceof ApiError ? err.message : err?.message || "Could not create help request.");
     } finally {
       setBusy(false);
     }
@@ -132,8 +197,9 @@ export default function HelpPage() {
         Request help
       </h1>
       <p className="mt-3 text-sm text-slate">
-        Signed in as {session?.name}. Request is stored on the MONJED assistance API
-        until ops matches a volunteer.
+        {session?.access_token
+          ? `Signed in as ${session.name || "a MONJED user"}. Send a request to find an available responder.`
+          : "No account needed. Provide a contact number so responders can reach you."}
       </p>
 
       {error && (
@@ -147,7 +213,7 @@ export default function HelpPage() {
           <div className="flex items-center gap-2 text-teal">
             <CheckCircle2 size={20} />
             <p className="font-mono text-[10px] tracking-widest">
-              QUEUED · {saved.request_id} · {saved.status}
+              REQUEST RECEIVED · {saved.request_id} · {saved.status}
             </p>
           </div>
           <p className="mt-4 text-sm text-mist">{saved.description}</p>
@@ -162,9 +228,14 @@ export default function HelpPage() {
               Accessibility: {saved.accessibility_needs.join(", ")}
             </p>
           )}
+          {Array.isArray(saved.support_needs) && saved.support_needs.length > 0 && (
+            <p className="mt-2 text-xs text-slate font-mono">
+              Additional support: {saved.support_needs.map((id) => SUPPORT_OPTIONS.find((item) => item.id === id)?.label || id).join(", ")}
+            </p>
+          )}
           <div className="mt-6 flex flex-wrap gap-4">
-            <Link to="/map" className="inline-flex items-center gap-1.5 text-sm text-amber hover:underline">
-              Back to map <ArrowRight size={14} />
+            <Link to={session?.access_token ? "/map" : "/"} className="inline-flex items-center gap-1.5 text-sm text-amber hover:underline">
+              {session?.access_token ? "Back to map" : "Back to home"} <ArrowRight size={14} />
             </Link>
           </div>
         </div>
@@ -225,6 +296,73 @@ export default function HelpPage() {
               })}
             </div>
           </div>
+
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <p className="font-mono text-[11px] tracking-[0.12em] text-bone">
+                ANY EXTRA SUPPORT?
+              </p>
+              <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-slate">
+                Optional
+              </span>
+            </div>
+            <p className="text-xs text-slate mb-3">
+              Select what applies so responders come prepared.
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              {SUPPORT_OPTIONS.map((opt) => {
+                const on = supportNeeds.includes(opt.id);
+                const Icon = opt.icon;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setSupportNeeds((prev) => toggleItem(prev, opt.id))}
+                    className={`flex min-h-[72px] items-center gap-3 rounded-xl border px-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber ${
+                      on
+                        ? "border-teal/70 bg-teal/10 text-bone"
+                        : "border-line bg-panel/40 text-bone hover:border-mist/40"
+                    }`}
+                  >
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      on ? "bg-teal/20 text-teal" : "bg-night text-slate"
+                    }`}>
+                      <Icon size={18} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium leading-tight">{opt.label}</span>
+                      <span className="mt-1 block text-[11px] leading-tight text-slate">{opt.hint}</span>
+                    </span>
+                    <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                      on ? "border-teal bg-teal text-ink" : "border-line"
+                    }`}>
+                      {on && <Check size={13} strokeWidth={3} aria-hidden="true" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {!session?.access_token && (
+            <label className="block">
+              <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
+                Country / zone
+              </span>
+              <select
+                value={guestZoneId}
+                onChange={(event) => setGuestZoneId(event.target.value)}
+                required
+                className="w-full rounded-md border border-line bg-panel px-3 py-2.5 text-sm"
+              >
+                <option value="">Select your country</option>
+                {ZONES.map((zone) => (
+                  <option key={zone.code} value={zone.code}>{zone.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <TextField
             label="Where are you"
@@ -301,12 +439,14 @@ export default function HelpPage() {
             onChange={(e) => setPhone(e.target.value)}
             required
             minLength={7}
+            placeholder="+201012345678"
           />
           <label className="block">
             <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">Details</span>
             <textarea
               value={details}
               onChange={(e) => setDetails(e.target.value)}
+              maxLength={280}
               rows={4}
               className="w-full rounded-md border border-line bg-panel px-3 py-2 text-sm"
               placeholder="What do you need?"

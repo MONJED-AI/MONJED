@@ -55,45 +55,73 @@ async function assessZone(zone) {
     rainfall_24h_mm: 20,
     previous_rainfall_24h_mm: 15,
   };
+
   const quakeObs = zone.quakeObs || {
     magnitude: 3,
     depth_km: 20,
     distance_km: 150,
   };
 
+  const zoneId = zone.zone_id || zone.code;
+  const country = String(zone.name || "").trim();
+
+  if (!zoneId || !country) {
+    throw new Error(
+      `Invalid zone configuration for ${zone.code || "unknown zone"}.`
+    );
+  }
+
   const [flood, quake] = await Promise.all([
     assessFloodRisk({
-      zone_id: zone.zone_id || zone.code,
+      zone_id: zoneId,
+      country,
       rainfall_1h_mm: floodObs.rainfall_1h_mm,
       rainfall_24h_mm: floodObs.rainfall_24h_mm,
-      previous_rainfall_24h_mm: floodObs.previous_rainfall_24h_mm ?? null,
+      previous_rainfall_24h_mm:
+        floodObs.previous_rainfall_24h_mm ?? null,
       data_age_minutes: 30,
+      latitude: zone.lat,
+      longitude: zone.lng,
     }),
+
     assessEarthquakeRisk({
-      zone_id: zone.zone_id || zone.code,
+      zone_id: zoneId,
+      country,
       magnitude: quakeObs.magnitude,
       depth_km: quakeObs.depth_km,
       distance_km: quakeObs.distance_km,
       data_age_minutes: 60,
       source_verified: true,
+      latitude: zone.lat,
+      longitude: zone.lng,
     }),
   ]);
 
   return {
     ...zone,
+
     flood: mapLevel(flood.risk_level),
     quake: mapLevel(quake.risk_level),
+
     floodScore: flood.risk_score,
     quakeScore: quake.risk_score,
+
     floodReasons: flood.reasons?.length
       ? flood.reasons
       : [`Engine level: ${flood.risk_level}`],
+
     quakeReasons: quake.reasons?.length
       ? quake.reasons
       : [`Engine level: ${quake.risk_level}`],
+
     floodApiLevel: flood.risk_level,
     quakeApiLevel: quake.risk_level,
-    updated: flood.evaluated_at || quake.evaluated_at || new Date().toISOString(),
+
+    updated:
+      flood.evaluated_at ||
+      quake.evaluated_at ||
+      new Date().toISOString(),
+
     source: "api",
   };
 }
@@ -125,31 +153,56 @@ export default function MapPage() {
   const [focusedHome, setFocusedHome] = useState(true);
 
   const loadMapRisk = useCallback(async () => {
-    setLoadState("loading");
-    setLoadError("");
-    try {
-      const results = await Promise.all(
-        ZONES.map(async (zone) => {
-          try {
-            return await assessZone(zone);
-          } catch {
-            return fallbackCountry(zone);
-          }
-        })
-      );
-      const live = results.some((r) => r.source === "api");
-      setCountries(results);
-      setLoadState(live ? "ok" : "local");
-      if (!live) {
-        setLoadError("");
+  setLoadState("loading");
+  setLoadError("");
+
+  try {
+    const results = await Promise.all(
+      ZONES.map(async (zone) => {
+        try {
+          return await assessZone(zone);
+        } catch (error) {
+          console.error(
+            `Risk assessment failed for ${zone.code}:`,
+            error
+          );
+
+          return fallbackCountry(zone);
+        }
+      })
+    );
+
+    const liveCount = results.filter(
+      (result) => result.source === "api"
+    ).length;
+
+    setCountries(results);
+
+    if (liveCount > 0) {
+      setLoadState("ok");
+
+      if (liveCount < results.length) {
+        setLoadError(
+          `Live risk data loaded for ${liveCount} of ${results.length} zones. The remaining zones are showing sample data.`
+        );
       }
-    } catch {
-      const local = ZONES.map(fallbackCountry);
-      setCountries(local);
+    } else {
       setLoadState("local");
-      setLoadError("");
+      setLoadError(
+        "Live risk data is currently unavailable. The map is showing sample data."
+      );
     }
-  }, []);
+  } catch (error) {
+    setCountries(ZONES.map(fallbackCountry));
+    setLoadState("local");
+
+    setLoadError(
+      error instanceof Error
+        ? `Could not load live risk data: ${error.message}`
+        : "Could not load live risk data. The map is showing sample data."
+    );
+  }
+}, []);
 
   useEffect(() => {
     loadMapRisk();
