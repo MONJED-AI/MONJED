@@ -396,20 +396,20 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Action-layer robot mascot */}
+      {/* AI rescue robot — landing mascot */}
       <section className="border-b border-line bg-panel/30">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-16 sm:py-20 grid md:grid-cols-2 gap-10 lg:gap-14 items-center">
           <Reveal>
             <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-              ACTION LAYER
+              AI RESCUE ROBOT
             </p>
             <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold leading-tight">
-              When a warning is not enough, get a human in the loop
+              When a warning is not enough, get boots on the ground
             </h2>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-slate">
-              MONJED’s action layer turns risk into next steps — clear alerts,
-              ground reports, and help requests that reach volunteers in your
-              zone when you cannot move alone.
+              MONJED’s rescue robot twin watches the situation, flags people who
+              cannot move, and hands the assignment to a volunteer in that zone —
+              the same path a field robot will use.
             </p>
           </Reveal>
           <Reveal delay={120}>
