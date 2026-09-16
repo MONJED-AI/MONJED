@@ -54,7 +54,13 @@ class VerifyOTPRequest(BaseModel):
 
 
 def _demo_mode_enabled() -> bool:
-    return os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+    # Pitch default: demo OTP is on unless explicitly disabled.
+    return os.getenv("DEMO_MODE", "true").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _demo_master_otp() -> str:
+    code = os.getenv("DEMO_MASTER_OTP", "123456").strip()
+    return code if len(code) == 6 and code.isdigit() else "123456"
 
 
 def _email_configured() -> bool:
@@ -101,20 +107,14 @@ def _create_and_send_otp(
     if delivered:
         return
 
-    # Pitch/demo: allow the verify step even when Resend rejects other inboxes.
-    # Never surface provider errors (Resend domain limits, SMTP blocks) to end users.
-    if _demo_mode_enabled():
-        logger.warning(
-            "OTP email failed (%s); DEMO_MODE accepts DEMO_MASTER_OTP",
-            delivery_error or "not sent",
-        )
-        return
-
-    # Local/dev without providers: code is printed by email_service — allow continue.
-    if not _email_configured() and environment != "production":
-        logger.warning(
-            "OTP email skipped (no provider configured). Use the code printed in server logs."
-        )
+    # Best-effort email: never block login/signup on delivery failure.
+    # Pitch/demo can verify with DEMO_MASTER_OTP (default 123456).
+    logger.warning(
+        "OTP email not delivered (%s); continuing. Demo OTP enabled=%s",
+        delivery_error or "not sent",
+        _demo_mode_enabled(),
+    )
+    if _demo_mode_enabled() or environment != "production" or not _email_configured():
         return
 
     invalidate_user_otps(user_id, purpose=OTP_PURPOSE)
@@ -248,12 +248,8 @@ def verify_otp(payload: VerifyOTPRequest) -> AuthResponse:
         raise HTTPException(status_code=404, detail="User account not found.")
 
     demo_mode = _demo_mode_enabled()
-    master_otp = os.getenv("DEMO_MASTER_OTP", "").strip()
-    demo_valid = (
-        demo_mode
-        and len(master_otp) == 6
-        and secrets.compare_digest(payload.code, master_otp)
-    )
+    master_otp = _demo_master_otp()
+    demo_valid = demo_mode and secrets.compare_digest(payload.code, master_otp)
     valid = demo_valid or verify_otp_challenge(
         user_id=user_id,
         code=payload.code,

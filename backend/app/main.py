@@ -236,6 +236,14 @@ def health_check():
             if AFRICAS_TALKING_USERNAME
             else "disabled",
         },
+        "otp_demo": {
+            "enabled": os.getenv("DEMO_MODE", "true").strip().lower()
+            in {"1", "true", "yes", "on"},
+            "master_otp_configured": len(
+                (os.getenv("DEMO_MASTER_OTP", "123456").strip() or "123456")
+            )
+            == 6,
+        },
     }
 
     return {
