@@ -13,6 +13,7 @@ Responsibilities:
     - Load OpenAI configuration from environment
     - Create the OpenAI client
     - Send structured-output requests
+    - Normalize JSON schemas for OpenAI strict mode
     - Handle transient API failures
     - Return parsed JSON data
 
@@ -23,6 +24,7 @@ Important:
     This client does NOT contain provider fallbacks.
 """
 
+import copy
 import json
 import os
 import time
@@ -102,11 +104,7 @@ def get_client() -> OpenAI:
         _client = OpenAI(
             api_key=OPENAI_API_KEY,
             timeout=OPENAI_TIMEOUT,
-            # Disable SDK-level automatic retries.
-            #
-            # MONJED owns the retry policy explicitly below so
-            # that the total number of attempts and backoff are
-            # predictable.
+            # MONJED owns retry policy explicitly below.
             max_retries=0,
         )
 
@@ -116,6 +114,90 @@ def get_client() -> OpenAI:
         ) from error
 
     return _client
+
+
+# ============================================================
+# OPENAI STRICT JSON SCHEMA NORMALIZATION
+# ============================================================
+
+def _normalize_openai_schema(
+    schema: Dict[str, Any],
+) -> Dict[str, Any]:
+    """
+    Normalize a JSON Schema for OpenAI Structured Outputs.
+
+    OpenAI strict structured outputs require object schemas to:
+
+        1. explicitly set additionalProperties to false
+        2. list every property in required
+
+    Pydantic schemas can contain default/optional fields and may
+    omit these strict-mode requirements.
+
+    This function recursively normalizes every object schema
+    without changing the semantic field types.
+
+    Optional values should already be represented by Pydantic
+    as nullable schemas (for example anyOf [..., null]).
+    """
+
+    normalized = copy.deepcopy(schema)
+
+    def visit(node: Any) -> None:
+        if isinstance(node, dict):
+
+            # ------------------------------------------------
+            # Object schemas
+            # ------------------------------------------------
+
+            if node.get("type") == "object":
+
+                properties = node.get(
+                    "properties",
+                    {},
+                )
+
+                if isinstance(properties, dict):
+
+                    # OpenAI strict mode requires this.
+                    node["additionalProperties"] = False
+
+                    # Every property must be required.
+                    #
+                    # Optional semantics are preserved through
+                    # nullable types such as:
+                    #
+                    # anyOf: [
+                    #     {...},
+                    #     {"type": "null"}
+                    # ]
+                    #
+                    # Therefore "required" does NOT mean that
+                    # the value cannot be null.
+                    node["required"] = list(
+                        properties.keys()
+                    )
+
+                    # Recursively normalize nested properties.
+                    for property_schema in properties.values():
+                        visit(property_schema)
+
+            # ------------------------------------------------
+            # Recursively inspect all nested schema branches.
+            # ------------------------------------------------
+
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    visit(value)
+
+        elif isinstance(node, list):
+
+            for item in node:
+                visit(item)
+
+    visit(normalized)
+
+    return normalized
 
 
 # ============================================================
@@ -186,13 +268,12 @@ def _validate_generation_inputs(
 # RETRY POLICY
 # ============================================================
 
-def _is_retryable_error(error: Exception) -> bool:
+def _is_retryable_error(
+    error: Exception,
+) -> bool:
     """
     Determine whether an OpenAI failure is transient and safe
     to retry.
-
-    Uses official OpenAI SDK exception classes instead of
-    matching exception class names as strings.
 
     Retryable:
         - APIConnectionError
@@ -233,7 +314,9 @@ def _is_retryable_error(error: Exception) -> bool:
     return False
 
 
-def _retry_delay(attempt: int) -> float:
+def _retry_delay(
+    attempt: int,
+) -> float:
     """
     Return exponential backoff delay in seconds.
 
@@ -263,6 +346,9 @@ def generate_structured(
 ) -> Dict[str, Any]:
     """
     Generate a structured JSON response using GPT-5.6 Sol.
+
+    The supplied schema is normalized automatically for
+    OpenAI Structured Outputs strict mode.
 
     Args:
         instructions:
@@ -295,6 +381,14 @@ def generate_structured(
         max_retries=max_retries,
     )
 
+    # ========================================================
+    # NORMALIZE SCHEMA FOR OPENAI STRICT MODE
+    # ========================================================
+
+    strict_schema = _normalize_openai_schema(
+        output_schema
+    )
+
     client = get_client()
 
     last_error: Optional[Exception] = None
@@ -315,7 +409,7 @@ def generate_structured(
                         "type": "json_schema",
                         "name": "monjed_ai_output",
                         "strict": True,
-                        "schema": output_schema,
+                        "schema": strict_schema,
                     }
                 },
             )
@@ -339,7 +433,10 @@ def generate_structured(
                     "OpenAI returned invalid JSON."
                 ) from error
 
-            if not isinstance(parsed, dict):
+            if not isinstance(
+                parsed,
+                dict,
+            ):
 
                 raise RuntimeError(
                     "OpenAI structured output must be a JSON object."
@@ -351,7 +448,9 @@ def generate_structured(
 
             last_error = error
 
-            if not _is_retryable_error(error):
+            if not _is_retryable_error(
+                error
+            ):
                 raise RuntimeError(
                     "OpenAI request failed: "
                     f"{error}"

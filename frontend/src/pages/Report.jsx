@@ -74,10 +74,29 @@ export default function ReportPage() {
     setSaved(null);
     setLoading(true);
 
-    const typeLabel = types.join(", ");
+    // Keep the UI labels unchanged, but translate them into explicit
+    // statements for the AI so there is no ambiguity between
+    // "NO TRANSPORT" (the UI label) and "transportation is needed".
+    const typeStatements = types.map((type) => {
+      switch (type) {
+        case "WATER RISING":
+          return "Water is rising at this location.";
+        case "ROAD BLOCKED":
+          return "The road is currently blocked and vehicles cannot pass.";
+        case "NEED HELP":
+          return "People at this location need emergency assistance.";
+        case "NO TRANSPORT":
+          return "Transportation is needed at this location.";
+        case "I AM SAFE":
+          return "The reporter is safe and is not requesting emergency assistance.";
+        default:
+          return `${type} reported at this location.`;
+      }
+    });
+
     const report_text = notes.trim()
-      ? `${typeLabel}. ${notes.trim()}`
-      : `${typeLabel} reported at this location.`;
+      ? `${typeStatements.join(" ")} ${notes.trim()}`
+      : typeStatements.join(" ");
 
     const zone_id = session?.zone_id || session?.countryCode || "KE";
 

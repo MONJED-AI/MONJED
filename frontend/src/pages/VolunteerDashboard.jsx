@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   MapPin,
   Phone,
@@ -18,6 +18,7 @@ import { useAuth } from "../lib/auth.jsx";
 import {
   healthCheck,
   listVolunteerInbox,
+  startAssistanceRequest,
   resolveAssistanceRequest,
   ApiError,
 } from "../lib/api.js";
@@ -38,9 +39,8 @@ function StatusPill({ status }) {
   };
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase ${
-        styles[status] || "border-amber/40 text-amber bg-amber/10"
-      }`}
+      className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase ${styles[status] || "border-amber/40 text-amber bg-amber/10"
+        }`}
     >
       {status}
     </span>
@@ -79,8 +79,7 @@ function ContactActions({ phone, name }) {
   }
 
   const message = encodeURIComponent(
-    `Hello, this is a MONJED volunteer following up on your help request${
-      name ? ` near ${name}` : ""
+    `Hello, this is a MONJED volunteer following up on your help request${name ? ` near ${name}` : ""
     }.`
   );
 
@@ -155,6 +154,7 @@ export default function VolunteerDashboardPage() {
   const [requests, setRequests] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [busyId, setBusyId] = useState("");
+  const actionInFlight = useRef(false);
 
   const volunteerId = session?.volunteer_id || session?.id;
 
@@ -226,17 +226,31 @@ export default function VolunteerDashboardPage() {
     [activityBars]
   );
 
-  async function complete(id) {
+  async function updateRequest(id, expectedStatus) {
+    if (actionInFlight.current) return;
+    const current = requests.find((request) => request.request_id === id);
+    if (!current || current.status !== expectedStatus) return;
+    actionInFlight.current = true;
     setBusyId(id);
     setLoadError("");
     try {
-      await resolveAssistanceRequest(id);
+      const updated = expectedStatus === "assigned"
+        ? await startAssistanceRequest(id)
+        : await resolveAssistanceRequest(id);
+      setRequests((previous) => previous.map((request) =>
+        request.request_id === id ? updated : request
+      ));
       await refresh();
     } catch (err) {
       setLoadError(
-        err instanceof ApiError ? err.message : "Could not complete request."
+        err instanceof ApiError
+          ? err.message
+          : expectedStatus === "assigned"
+            ? "Could not start the mission."
+            : "Could not complete the mission."
       );
     } finally {
+      actionInFlight.current = false;
       setBusyId("");
     }
   }
@@ -254,13 +268,12 @@ export default function VolunteerDashboardPage() {
 
   const apiBadge = (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wide ${
-        apiStatus === "ok"
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wide ${apiStatus === "ok"
           ? "border-teal/40 text-teal"
           : apiStatus === "down"
             ? "border-crimson/40 text-crimson"
             : "border-line text-slate"
-      }`}
+        }`}
     >
       <Activity size={11} />
       API{" "}
@@ -277,9 +290,8 @@ export default function VolunteerDashboardPage() {
             ? "My inbox"
             : "Availability"
       }
-      subtitle={`${session.name} · ${session.zone || session.zone_id || "Zone"}, ${
-        session.country || "—"
-      } · Assignments from the assistance API`}
+      subtitle={`${session.name} · ${session.zone || session.zone_id || "Zone"}, ${session.country || "—"
+        } · Assignments from the assistance API`}
       navItems={navItems}
       activeId={section}
       onNavigate={setSection}
@@ -429,11 +441,10 @@ export default function VolunteerDashboardPage() {
                   key={f.key}
                   type="button"
                   onClick={() => setFilter(f.key)}
-                  className={`px-3 py-1.5 text-xs font-mono rounded-md border ${
-                    filter === f.key
+                  className={`px-3 py-1.5 text-xs font-mono rounded-md border ${filter === f.key
                       ? "bg-amber text-ink border-amber font-bold"
                       : "border-line text-slate bg-panel"
-                  }`}
+                    }`}
                 >
                   {f.label}
                 </button>
@@ -459,11 +470,10 @@ export default function VolunteerDashboardPage() {
               return (
                 <article
                   key={r.request_id}
-                  className={`rounded-xl border p-5 ${
-                    active
+                  className={`rounded-xl border p-5 ${active
                       ? "border-teal/40 bg-teal/5"
                       : "border-line bg-panel/30"
-                  }`}
+                    }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -499,12 +509,26 @@ export default function VolunteerDashboardPage() {
                     </div>
                   )}
 
-                  {active && (
+                  {r.status === "assigned" && (
                     <div className="mt-4">
                       <button
                         type="button"
-                        disabled={busyId === r.request_id}
-                        onClick={() => complete(r.request_id)}
+                        disabled={Boolean(busyId)}
+                        onClick={() => updateRequest(r.request_id, "assigned")}
+                        className="rounded-md border border-amber/40 px-4 py-2 text-sm font-semibold text-amber hover:bg-amber/10 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
+                      >
+                        <ArrowRight size={15} />{" "}
+                        {busyId === r.request_id ? "Starting…" : "Start mission"}
+                      </button>
+                    </div>
+                  )}
+
+                  {r.status === "in_progress" && (
+                    <div className="mt-4">
+                      <button
+                        type="button"
+                        disabled={Boolean(busyId)}
+                        onClick={() => updateRequest(r.request_id, "in_progress")}
                         className="rounded-md border border-teal/40 px-4 py-2 text-sm font-semibold text-teal hover:bg-teal/10 transition-colors inline-flex items-center gap-1.5 disabled:opacity-60"
                       >
                         <CheckCircle2 size={15} />{" "}

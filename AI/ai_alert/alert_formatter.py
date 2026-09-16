@@ -378,37 +378,48 @@ def format_sms_alert(
 ) -> str:
 
     """
-    Convert validated MONJED alert into
-    concise SMS format.
+    Convert the AI-generated MONJED alert_message into the
+    final SMS content.
 
-    Designed for:
-    - Low bandwidth
-    - Multiple languages
-    - Emergency communication
+    The AI owns communication wording; the backend owns risk,
+    decision, and notification state.
+
+    The formatter intentionally does not rebuild the message
+    from individual fields, because doing so would discard the
+    AI's mobile-friendly formatting.
     """
 
-    language = _get_language(
-        alert
+    alert_message = alert.get(
+        "alert_message",
+        "",
     )
 
-    labels = LANGUAGE_LABELS[
-        language
-    ]
+    if isinstance(
+        alert_message,
+        str,
+    ) and alert_message.strip():
+
+        return alert_message.strip()
+
+    # Safe fallback if an older/generated alert has no
+    # alert_message. This fallback does not make decisions.
+    language = _get_language(alert)
+    labels = LANGUAGE_LABELS[language]
 
     country = alert.get(
         "country",
         "UNKNOWN",
     )
 
-    message = (
-        f"{labels['title']} - {country}\n"
-    )
-
-    # --------------------------------------------------------
-    # Hazards
-    # --------------------------------------------------------
+    lines = [
+        labels["title"],
+        str(country),
+    ]
 
     for hazard in _get_hazards(alert):
+
+        if not isinstance(hazard, dict):
+            continue
 
         hazard_type = hazard.get(
             "type",
@@ -420,29 +431,23 @@ def format_sms_alert(
             "unknown",
         )
 
-        score = hazard.get(
-            "risk_score",
-            0,
-        )
-
-        message += (
-            f"{hazard_type}: "
-            f"{level} "
-            f"({labels['score']}: {score})\n"
+        lines.append(
+            f"{str(hazard_type).upper()} - "
+            f"{str(level).upper()}"
         )
 
         hazard_message = hazard.get(
             "message"
         )
 
-        if hazard_message:
-            message += (
-                f"{hazard_message}\n"
-            )
+        if isinstance(
+            hazard_message,
+            str,
+        ) and hazard_message.strip():
 
-    # --------------------------------------------------------
-    # Decision
-    # --------------------------------------------------------
+            lines.append(
+                hazard_message.strip()
+            )
 
     decision = alert.get(
         "final_decision",
@@ -459,23 +464,33 @@ def format_sms_alert(
         "current_action"
     )
 
-    if action:
-        message += (
-            f"{labels['action']}: "
-            f"{action}\n"
-        )
+    if isinstance(
+        action,
+        str,
+    ) and action.strip():
+
+        lines.extend([
+            "",
+            labels["action"].upper(),
+            action.strip(),
+        ])
 
     backup = decision.get(
         "backup_action"
     )
 
-    if backup:
-        message += (
-            f"{labels['backup']}: "
-            f"{backup}"
-        )
+    if isinstance(
+        backup,
+        str,
+    ) and backup.strip():
 
-    return message.strip()
+        lines.extend([
+            "",
+            labels["backup"].upper(),
+            backup.strip(),
+        ])
+
+    return "\n".join(lines).strip()
 
 
 # ============================================================

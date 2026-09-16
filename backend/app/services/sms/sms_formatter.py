@@ -576,34 +576,20 @@ def format_sms_alert(
     # Build message
     # --------------------------------------------------------
 
-    lines = []
-
-    lines.append(
-        _ensure_sentence(
-            f"{_translate('title', language)} - {risk_heading}"
-        )
+    # Keep both approved instructions intact. Only remove labels and repeated
+    # formatting; replacing or truncating safety advice can change its meaning.
+    headline = f"MONJED: {risk_heading}" if language == "en" else (
+        f"{_translate('title', language)}: {risk_heading}"
     )
+    lines = [_ensure_sentence(headline)]
 
     if location:
+        lines.append(_ensure_sentence(location))
 
-        lines.append(
-            _ensure_sentence(
-                location
-            )
-        )
+    lines.append(_ensure_sentence(current_action))
 
-    lines.append(
-        f"{_translate('action', language)}: "
-        f"{_ensure_sentence(current_action)}"
-    )
+    # Suppress an identical second instruction, but retain any distinct advice.
+    if backup_action and backup_action.casefold() != current_action.casefold():
+        lines.append(_ensure_sentence(backup_action))
 
-    if backup_action:
-
-        lines.append(
-            f"{_translate('safety', language)}: "
-            f"{_ensure_sentence(backup_action)}"
-        )
-
-    return "\n".join(
-        lines
-    )
+    return "\n".join(lines)

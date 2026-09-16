@@ -735,10 +735,18 @@ def flood_pipeline(
     # --------------------------------------------------------
     intelligence_dataset = _collect_flood_intelligence(data)
 
-    flood_input = build_flood_risk_input(
-        intelligence_dataset,
+    # The operator-submitted rainfall values are the authoritative
+    # inputs for the scientific flood-risk calculation.
+    # NASA POWER remains available as external situation intelligence.
+    flood_input = FloodRiskInput(
         zone_id=data.zone_id,
         country=data.country,
+        rainfall_1h_mm=data.rainfall_1h_mm,
+        rainfall_24h_mm=data.rainfall_24h_mm,
+        previous_rainfall_24h_mm=data.previous_rainfall_24h_mm,
+        data_age_minutes=data.data_age_minutes,
+        latitude=data.latitude,
+        longitude=data.longitude,
     )
 
     # --------------------------------------------------------

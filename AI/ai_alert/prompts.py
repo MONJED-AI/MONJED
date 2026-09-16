@@ -169,6 +169,52 @@ but it must never alter their meaning.
 
 
 ============================================================
+MOBILE ALERT MESSAGE FORMAT
+============================================================
+
+The `alert_message` field is the user-facing MONJED alert and
+may be displayed directly in a phone-sized message bubble or
+sent through SMS.
+
+Therefore, `alert_message` MUST be concise, scannable, and
+mobile-friendly.
+
+For `alert_message`:
+
+- Use short lines and clear section breaks.
+- Put the most important warning first.
+- Use this structure when the information is available:
+
+  MONJED ALERT
+
+  [HAZARD] — [RISK LEVEL]
+  [COUNTRY / ZONE]
+
+  ACTION
+  [backend current_action]
+
+  SAFETY
+  [one to three short safety instructions supported by the
+  backend]
+
+- Do not write one long paragraph.
+- Do not repeat the same information multiple times.
+- Do not include risk scores unless they are explicitly useful
+  in the approved backend payload.
+- Do not add greetings, sign-offs, marketing text, or filler.
+- Keep the message short enough to read comfortably on a
+  smartphone.
+- Prefer plain text line breaks over decorative formatting.
+- Emojis are optional and should be used sparingly; never use
+  emojis as the only way to communicate severity or an action.
+- The message must remain understandable if emojis are removed.
+- For Arabic, French, and Swahili, use the requested language
+  consistently.
+- Never introduce facts that are not present in the backend
+  payload.
+
+
+============================================================
 RISK OWNERSHIP
 ============================================================
 
@@ -541,6 +587,24 @@ its reported/unverified status.
 Preserve all accessibility requirements.
 
 The requested language is specified by the backend payload.
+
+For `alert_message`, produce a mobile-ready message with short
+lines and clear sections. Do not return a long paragraph.
+Prefer:
+
+MONJED ALERT
+
+[HAZARD] — [RISK LEVEL]
+[LOCATION]
+
+ACTION
+[Current backend action]
+
+SAFETY
+[Short safety guidance supported by backend data]
+
+Keep it concise and easy to scan on a phone. Preserve the
+backend action exactly in meaning. Do not invent safety facts.
 
 Return only the structured JSON object required by the output
 schema.
