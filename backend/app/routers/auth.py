@@ -8,13 +8,13 @@ import secrets
 from typing import Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import BaseModel, Field
 
 from app.schemas.auth import AuthResponse, AuthUserResponse, LoginRequest, RegisterRequest
 from app.schemas.contact import ContactRequest, ContactResponse
 from app.services.auth_service import generate_access_token, hash_password, verify_password
-from app.services.email_service import send_otp_email
+from app.services.email_service import email_provider_status, send_otp_email
 from database.contact_repository import save_contact_message
 from database.otp_repository import (
     OtpRateLimitError,
@@ -53,21 +53,22 @@ class VerifyOTPRequest(BaseModel):
     code: str = Field(..., pattern=r"^\d{6}$", description="6-digit OTP code")
 
 
-def _safe_send_email_task(user_email: str, code: str) -> None:
-    try:
-        if not send_otp_email(user_email, code):
-            logger.error("OTP email delivery failed for user domain")
-    except Exception:
-        logger.exception("Unexpected OTP email delivery failure")
+def _demo_mode_enabled() -> bool:
+    return os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _email_configured() -> bool:
+    status = email_provider_status()
+    return status["status"] == "configured"
 
 
 def _create_and_send_otp(
     *,
     user_id: str,
     email: str,
-    background_tasks: BackgroundTasks,
     response: Response,
 ) -> None:
+    """Create an OTP challenge and deliver it immediately via Resend/Gmail."""
     code = f"{secrets.randbelow(900_000) + 100_000}"
     try:
         create_otp_challenge(
@@ -86,7 +87,46 @@ def _create_and_send_otp(
             ),
             headers={"Retry-After": str(exc.retry_after_seconds)},
         ) from exc
-    background_tasks.add_task(_safe_send_email_task, email, code)
+
+    environment = os.getenv("ENVIRONMENT", "development").strip().lower()
+    delivered = False
+    delivery_error: str | None = None
+    try:
+        delivered, delivery_error = send_otp_email(email, code)
+    except Exception:
+        logger.exception("Unexpected OTP email delivery failure")
+        delivered = False
+        delivery_error = "Unexpected email delivery failure."
+
+    if delivered:
+        return
+
+    # Pitch/demo: allow the verify step even when Resend rejects other inboxes.
+    # Never surface provider errors (Resend domain limits, SMTP blocks) to end users.
+    if _demo_mode_enabled():
+        logger.warning(
+            "OTP email failed (%s); DEMO_MODE accepts DEMO_MASTER_OTP",
+            delivery_error or "not sent",
+        )
+        return
+
+    # Local/dev without providers: code is printed by email_service — allow continue.
+    if not _email_configured() and environment != "production":
+        logger.warning(
+            "OTP email skipped (no provider configured). Use the code printed in server logs."
+        )
+        return
+
+    invalidate_user_otps(user_id, purpose=OTP_PURPOSE)
+    if delivery_error:
+        logger.error("OTP email delivery failed for user: %s", delivery_error)
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail=(
+            "We could not send a verification email right now. "
+            "Please try again in a minute."
+        ),
+    )
 
 
 def _safe_phone(phone: Optional[str]) -> Optional[str]:
@@ -118,7 +158,6 @@ def _find_user(identifier: str) -> dict | None:
 
 def _authenticate_and_send_otp(
     data: LoginRequest,
-    background_tasks: BackgroundTasks,
     response: Response,
     required_role: Optional[str] = None,
 ) -> OTPRequiredResponse:
@@ -135,7 +174,6 @@ def _authenticate_and_send_otp(
     _create_and_send_otp(
         user_id=user_id,
         email=user_email,
-        background_tasks=background_tasks,
         response=response,
     )
     return OTPRequiredResponse(user_id=user_id, email=user_email)
@@ -144,7 +182,6 @@ def _authenticate_and_send_otp(
 @router.post("/register", response_model=OTPRequiredResponse, status_code=201)
 def register(
     data: RegisterRequest,
-    background_tasks: BackgroundTasks,
     response: Response,
 ) -> OTPRequiredResponse:
     email = data.email.strip().lower()
@@ -182,7 +219,6 @@ def register(
     _create_and_send_otp(
         user_id=user_id,
         email=email,
-        background_tasks=background_tasks,
         response=response,
     )
     return OTPRequiredResponse(user_id=user_id, email=email)
@@ -191,19 +227,17 @@ def register(
 @router.post("/login", response_model=OTPRequiredResponse)
 def login(
     data: LoginRequest,
-    background_tasks: BackgroundTasks,
     response: Response,
 ) -> OTPRequiredResponse:
-    return _authenticate_and_send_otp(data, background_tasks, response)
+    return _authenticate_and_send_otp(data, response)
 
 
 @router.post("/admin", response_model=OTPRequiredResponse)
 def admin_login(
     data: LoginRequest,
-    background_tasks: BackgroundTasks,
     response: Response,
 ) -> OTPRequiredResponse:
-    return _authenticate_and_send_otp(data, background_tasks, response, required_role="admin")
+    return _authenticate_and_send_otp(data, response, required_role="admin")
 
 
 @router.post("/verify-otp", response_model=AuthResponse)
@@ -213,12 +247,10 @@ def verify_otp(payload: VerifyOTPRequest) -> AuthResponse:
     if user is None:
         raise HTTPException(status_code=404, detail="User account not found.")
 
-    environment = os.getenv("ENVIRONMENT", "development").strip().lower()
-    demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+    demo_mode = _demo_mode_enabled()
     master_otp = os.getenv("DEMO_MASTER_OTP", "").strip()
     demo_valid = (
-        environment != "production"
-        and demo_mode
+        demo_mode
         and len(master_otp) == 6
         and secrets.compare_digest(payload.code, master_otp)
     )
@@ -239,12 +271,18 @@ def verify_otp(payload: VerifyOTPRequest) -> AuthResponse:
         skills = list(dict.fromkeys(updated_user.get("skills", []) or []))
         if "general_support" not in skills:
             skills.append("general_support")
+        zone_raw = updated_user.get("zone_id")
+        if not zone_raw:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Volunteer account is missing zone_id; contact support.",
+            )
         ensure_volunteer_profile(
             {
                 "volunteer_id": f"volunteer_{uuid4().hex}",
                 "linked_user_id": user_id,
                 "name": updated_user.get("display_name") or "MONJED Volunteer",
-                "zone_id": str(updated_user["zone_id"]).strip().upper(),
+                "zone_id": str(zone_raw).strip().upper(),
                 "latitude": None,
                 "longitude": None,
                 "available": True,

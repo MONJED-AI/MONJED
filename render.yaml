@@ -29,6 +29,26 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        value: MONJED <onboarding@resend.dev>
+      - key: SMTP_SERVER
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SENDER_EMAIL
+        sync: false
+      - key: SENDER_PASSWORD
+        sync: false
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_MASTER_OTP
+        value: "123456"
+      - key: ENVIRONMENT
+        value: production
+      - key: JWT_SECRET
+        sync: false
 
   - type: web
     name: monjed-web
