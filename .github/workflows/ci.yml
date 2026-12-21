@@ -65,6 +65,7 @@ jobs:
         run: |
           pytest \
             app/test_hackathon_resilience.py \
+            app/test_lora_security.py \
             app/services/test_volunteer_matching_safety.py \
             app/services/test_alert_normalizer_phase8.py \
             app/services/test_alert_dispatcher_phase8.py \

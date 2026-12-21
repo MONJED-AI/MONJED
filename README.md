@@ -301,6 +301,7 @@ The FastAPI backend (`backend/app/main.py`) exposes modular, OpenAPI-documented 
 | **Operations Pipelines** | `POST /pipeline/flood`, `POST /pipeline/earthquake` | `admin` only |
 | **Dashboard & Analytics** | `GET /dashboard/overview`, `GET /dashboard/risks`, `GET /dashboard/decisions`, `GET /dashboard/alerts`, `GET /dashboard/zones/{zone_id}`, `GET /dashboard/recipients/count` | `/risks`: Members · Others: `admin` |
 | **Rescue Robot Twin** | `GET /rescue-robot/health`, `POST /rescue-robot/missions`, `GET /rescue-robot/missions`, `POST /rescue-robot/telemetry`, `GET /rescue-robot/events` | `/health`: Public · Ops: `admin` |
+| **LoRa IoT Gateway** | `POST /lora/ingest`, `POST /lora/devices`, `GET /lora/devices`, `PATCH /lora/devices/{id}/status`, `POST .../rotate-secret`, `GET /lora/security-events` | `/ingest`: Per-Device HMAC-SHA256 + Anti-Replay · Admin: `admin` |
 | **SMS Delivery** | `POST /sms/simulate`, `GET /sms/status` | `admin` only |
 
 <br/>
@@ -442,6 +443,7 @@ cd backend && pytest \
 
 ## 🛡️ Security & Engineering Standards
 
+- **LoRa / IoT Cryptographic Gateway Security**: Every ESP32/LoRa packet (`433 MHz` RF & `POST /lora/ingest`) is signed with per-device **256-bit HMAC-SHA256** (`mbedtls`), protected against **Replay Attacks** (timestamp drift window + monotonic sequence + nonce cache) and **DoS Flooding** (dual per-device & per-IP rate limiting), with **Auto-Quarantine**, **Admin Kill-Switch**, **Secret Rotation**, and an **Audit Log**.
 - **Hardened Authentication & RBAC**: PBKDF2-SHA256 (`310,000` iterations), signed HS256 JWTs verified against live DB roles, OTP challenges with 60s resend cooldown and max-attempt lockout, and public registration locked strictly to `citizen` and `volunteer`.
 - **Protected Critical Endpoints**: `/pipeline/*`, `/dashboard/*`, `/sms/*`, and `/rescue-robot/*` require authenticated `admin` roles; `/assistance/distress` enforces dual IP + phone sliding-window rate limiting.
 - **Strict CORS & Security Headers**: Deployment-scoped CORS regex (`monjed-*.vercel.app` / `onrender.com`) paired with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.

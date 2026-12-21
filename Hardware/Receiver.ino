@@ -2,6 +2,17 @@
 #include <LoRa.h>
 #include <Wire.h>
 #include <U8g2lib.h>
+#include <mbedtls/md.h>
+
+// =====================================================
+// LORA PACKET AUTHENTICATION & ANTI-REPLAY CONFIG
+// =====================================================
+const char* EXPECTED_DEVICE_ID = "MONJED-NODE-01";
+const char* LORA_HMAC_SECRET = "REPLACE_WITH_PROVISIONED_64_HEX_DEVICE_SECRET";
+#define MAX_LORA_PACKET_BYTES 240
+uint32_t lastValidSeq = 0;
+uint32_t rejectedPackets = 0;
+bool loraLinkActive = false;
 
 // =====================================================
 // OLED SH1106 1.3" 128x64
@@ -36,10 +47,10 @@ U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(
 #define BUZZER_2 26
 
 // =====================================================
-// THRESHOLDS
+// THRESHOLDS (ALIGNED WITH TRANSMITTER)
 // =====================================================
-#define FLOOD_WARNING_CM 20.4
-#define FLOOD_DANGER_CM  20.4
+#define FLOOD_WARNING_CM 30.0
+#define FLOOD_DANGER_CM  25.0
 
 #define RAIN_WARNING 1800
 #define RAIN_DANGER  1600
@@ -97,6 +108,66 @@ String getValue(String packet, String key) {
   int end = packet.indexOf(",", start);
   if (end == -1) end = packet.length();
   return packet.substring(start, end);
+}
+
+String computeHmacSha256Hex(const String& message, const char* secret) {
+  byte hmacResult[32];
+  mbedtls_md_context_t ctx;
+  mbedtls_md_init(&ctx);
+  mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1);
+  mbedtls_md_hmac_starts(&ctx, (const unsigned char*)secret, strlen(secret));
+  mbedtls_md_hmac_update(&ctx, (const unsigned char*)message.c_str(), message.length());
+  mbedtls_md_hmac_finish(&ctx, hmacResult);
+  mbedtls_md_free(&ctx);
+
+  char hexOut[65];
+  for (int i = 0; i < 32; i++) {
+    sprintf(hexOut + (i * 2), "%02x", hmacResult[i]);
+  }
+  hexOut[64] = '\0';
+  return String(hexOut);
+}
+
+bool constantTimeEquals(const String& a, const String& b) {
+  if (a.length() != b.length()) return false;
+  uint8_t diff = 0;
+  for (size_t i = 0; i < a.length(); i++) {
+    diff |= (uint8_t)(a[i] ^ b[i]);
+  }
+  return diff == 0;
+}
+
+bool verifyPacketAuth(const String& packet) {
+  int macIdx = packet.indexOf(",MAC=");
+  if (macIdx == -1) return false;
+
+  String body = packet.substring(0, macIdx);
+  String receivedMac = packet.substring(macIdx + 5);
+  receivedMac.trim();
+  receivedMac.toLowerCase();
+
+  String expectedMac = computeHmacSha256Hex(body, LORA_HMAC_SECRET).substring(0, 16);
+  if (!constantTimeEquals(expectedMac, receivedMac)) {
+    return false;
+  }
+
+  String devId = getValue(body, "ID");
+  if (devId != String(EXPECTED_DEVICE_ID)) {
+    return false;
+  }
+
+  String seqStr = getValue(body, "SEQ");
+  if (seqStr.length() == 0) return false;
+  uint32_t seq = (uint32_t)seqStr.toInt();
+  if (seq == 0) return false;
+
+  // Reject replayed/out-of-order packets (allow clean resync only if transmitter rebooted to seq <= 3 after timeout)
+  if (seq <= lastValidSeq && !(seq <= 3 && !loraLinkActive)) {
+    return false;
+  }
+
+  lastValidSeq = seq;
+  return true;
 }
 
 void parsePacket(String packet) {
@@ -210,7 +281,7 @@ void displayPage0() {
   oled.drawStr(0, 34, fire.c_str());
   String water = "WATER: " + String(waterDistance, 1) + "cm";
   oled.drawStr(0, 46, water.c_str());
-  oled.drawStr(0, 58, "LORA: ACTIVE");
+  oled.drawStr(0, 58, loraLinkActive ? "LORA: AUTH OK" : "LORA: SIGNAL LOST");
 }
 
 void displayPage1() {
@@ -300,21 +371,36 @@ void setup() {
 // =====================================================
 void loop() {
   int packetSize = LoRa.parsePacket();
-  if (packetSize) {
+  if (packetSize > 0 && packetSize <= MAX_LORA_PACKET_BYTES) {
     String packet = "";
-    while (LoRa.available()) {
+    packet.reserve(packetSize);
+    while (LoRa.available() && packet.length() < MAX_LORA_PACKET_BYTES) {
       packet += (char)LoRa.read();
     }
-    
-    // فلتر منع التشويش وقبول الحزم الصحيحة فقط
-    if (packet.indexOf("EQ=") != -1 && packet.indexOf("WATER=") != -1 && packet.indexOf("FIRE=") != -1) {
+
+    // Cryptographic HMAC-SHA256 + anti-replay sequence verification
+    if (packet.indexOf("EQ=") != -1 &&
+        packet.indexOf("WATER=") != -1 &&
+        packet.indexOf("FIRE=") != -1 &&
+        verifyPacketAuth(packet)) {
       parsePacket(packet);
-      lastPacketTime = millis(); // تحديث وقت آخر حزمة مستلمة بنجاح
+      lastPacketTime = millis();
+      loraLinkActive = true;
+    } else {
+      rejectedPackets++;
+      Serial.println("[SECURITY] Rejected unauthenticated or replayed LoRa packet.");
     }
+  } else if (packetSize > MAX_LORA_PACKET_BYTES) {
+    while (LoRa.available()) {
+      LoRa.read();
+    }
+    rejectedPackets++;
+    Serial.println("[SECURITY] Dropped oversized LoRa packet.");
   }
 
-  // ميزة الأمان: لو انقطعت الإشارة تماماً يرجع النظام للوضع الطبيعي تلقائياً
+  // Flag signal loss explicitly on OLED instead of showing false-safe ACTIVE
   if (millis() - lastPacketTime > PACKET_TIMEOUT) {
+    loraLinkActive = false;
     eqStatus = "NORMAL";
     fireStatus = "NORMAL";
     waterDistance = 50.0;

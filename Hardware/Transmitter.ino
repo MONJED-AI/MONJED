@@ -6,15 +6,23 @@
 #include <U8g2lib.h>
 #include <DHT.h>
 #include <MPU6050.h>
+#include <mbedtls/md.h>
+#include <time.h>
 
 // =====================================================
-// WIFI CONFIGURATION
+// WIFI & SECURITY CONFIGURATION
 // =====================================================
 const char* ssid = "";
 const char* password = "";
 
-const String cloudUrl =
-  "";
+// Set to your MONJED backend endpoint, e.g. "https://monjed.onrender.com/lora/ingest"
+const String cloudUrl = "";
+
+// Per-device identity & 256-bit HMAC-SHA256 secret (provisioned via POST /lora/devices)
+const char* DEVICE_ID = "MONJED-NODE-01";
+const char* LORA_HMAC_SECRET = "REPLACE_WITH_PROVISIONED_64_HEX_DEVICE_SECRET";
+uint32_t packetSeq = 0;
+bool mpuConnected = false;
 
 // =====================================================
 // OLED SH1106 1.3" 128x64
@@ -128,7 +136,7 @@ float humidity = 50.0;
 float waterDistance = 50.0;
 float lastValidWaterDistance = 50.0;
 
-int rainValue = 0;
+int rainValue = 4095;
 int mq2Value = 0;
 
 float totalG = 1.0;
@@ -210,6 +218,11 @@ void readEarthquake() {
     dynamicGFiltered = 0.10;
 
     earthquakeLevel = EQ_STRONG;
+
+  } else if (!mpuConnected) {
+    dynamicG = 0.0;
+    dynamicGFiltered = 0.0;
+    earthquakeLevel = EQ_NONE;
 
   } else {
 
@@ -595,250 +608,150 @@ void updateBuzzer() {
 }
 
 // =====================================================
-// LORA PACKET
+// CRYPTOGRAPHIC HMAC-SHA256 HELPER (ESP32 mbedTLS)
 // =====================================================
-String createPacket() {
+String computeHmacSha256Hex(const String& message, const char* secret) {
+  byte hmacResult[32];
+  mbedtls_md_context_t ctx;
+  mbedtls_md_init(&ctx);
+  mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1);
+  mbedtls_md_hmac_starts(&ctx, (const unsigned char*)secret, strlen(secret));
+  mbedtls_md_hmac_update(&ctx, (const unsigned char*)message.c_str(), message.length());
+  mbedtls_md_hmac_finish(&ctx, hmacResult);
+  mbedtls_md_free(&ctx);
 
-  String p = "EQ=";
-
-  if (
-    earthquakeLevel ==
-    EQ_STRONG
-  ) {
-
-    p += "STRONG";
-
-  } else if (
-    earthquakeLevel ==
-    EQ_LIGHT
-  ) {
-
-    p += "LIGHT";
-
-  } else {
-
-    p += "NORMAL";
+  char hexOut[65];
+  for (int i = 0; i < 32; i++) {
+    sprintf(hexOut + (i * 2), "%02x", hmacResult[i]);
   }
-
-  p +=
-    ",WATER=" +
-    String(
-      waterDistance,
-      1
-    );
-
-  p += ",FIRE=";
-
-  if (fireDanger) {
-
-    p += "DANGER";
-
-  } else if (fireWarning) {
-
-    p += "WARNING";
-
-  } else {
-
-    p += "NORMAL";
-  }
-
-  p +=
-    ",T=" +
-    String(
-      temperature,
-      1
-    );
-
-  p +=
-    ",H=" +
-    String(
-      humidity,
-      1
-    );
-
-  p +=
-    ",MQ=" +
-    String(
-      mq2Value
-    );
-
-  p +=
-    ",RAIN=" +
-    String(
-      rainValue
-    );
-
-  p +=
-    ",FLAME=" +
-    String(
-      flameCount
-    );
-
-  p +=
-    ",DIR=" +
-    flameDirection;
-
-  p +=
-    ",DG=" +
-    String(
-      dynamicGFiltered,
-      3
-    );
-
-  return p;
+  hexOut[64] = '\0';
+  return String(hexOut);
 }
 
 // =====================================================
-// CLOUD SYNC & RELAY COMMANDS
+// LORA PACKET (AUTHENTICATED WITH SEQ + HMAC-SHA256)
+// =====================================================
+String createPacket() {
+  packetSeq++;
+  String body = "ID=" + String(DEVICE_ID) + ",SEQ=" + String(packetSeq) + ",EQ=";
+
+  if (earthquakeLevel == EQ_STRONG) {
+    body += "STRONG";
+  } else if (earthquakeLevel == EQ_LIGHT) {
+    body += "LIGHT";
+  } else {
+    body += "NORMAL";
+  }
+
+  body += ",WATER=" + String(waterDistance, 1);
+  body += ",FIRE=";
+
+  if (fireDanger) {
+    body += "DANGER";
+  } else if (fireWarning) {
+    body += "WARNING";
+  } else {
+    body += "NORMAL";
+  }
+
+  body += ",T=" + String(temperature, 1);
+  body += ",H=" + String(humidity, 1);
+  body += ",MQ=" + String(mq2Value);
+  body += ",RAIN=" + String(rainValue);
+  body += ",FLAME=" + String(flameCount);
+  body += ",DIR=" + flameDirection;
+  body += ",DG=" + String(dynamicGFiltered, 3);
+
+  // Append 16-hex-char (64-bit) truncated HMAC-SHA256 tag for compact LoRa RF integrity
+  String mac = computeHmacSha256Hex(body, LORA_HMAC_SECRET).substring(0, 16);
+  return body + ",MAC=" + mac;
+}
+
+// =====================================================
+// SIGNED CLOUD SYNC & RELAY COMMANDS (POST /lora/ingest)
 // =====================================================
 void sendAndSyncCloud() {
+  if (cloudUrl.length() == 0) {
+    return;
+  }
 
-  if (
-    WiFi.status() ==
-    WL_CONNECTED
-  ) {
-
+  if (WiFi.status() == WL_CONNECTED) {
     HTTPClient http;
-
     http.begin(cloudUrl);
-
-    http.addHeader(
-      "Content-Type",
-      "application/json"
-    );
-
+    http.addHeader("Content-Type", "application/json");
     http.setTimeout(3000);
 
+    packetSeq++;
+    time_t nowEpoch = time(nullptr);
+    if (nowEpoch < 1700000000) {
+      nowEpoch = 1700000000 + (millis() / 1000);
+    }
+    String nonce = String(esp_random(), HEX) + String(millis(), HEX);
+    while (nonce.length() < 8) {
+      nonce += "0";
+    }
+
+    String canonical =
+      String(DEVICE_ID) + "|" +
+      String(packetSeq) + "|" +
+      String((unsigned long)nowEpoch) + "|" +
+      nonce + "|" +
+      String(dynamicGFiltered, 3) + "|" +
+      String(waterDistance, 1) + "|" +
+      String(rainValue) + "|" +
+      String(temperature, 1) + "|" +
+      String(humidity, 1) + "|" +
+      String(mq2Value) + "|" +
+      String(flameCount) + "|" +
+      flameDirection;
+
+    String signature = computeHmacSha256Hex(canonical, LORA_HMAC_SECRET);
+
     String jsonPayload = "{";
-
-    jsonPayload +=
-      "\"dynamic_g\":" +
-      String(
-        dynamicGFiltered,
-        3
-      ) + ",";
-
-    jsonPayload +=
-      "\"water_distance_cm\":" +
-      String(
-        waterDistance,
-        1
-      ) + ",";
-
-    jsonPayload +=
-      "\"rain_adc\":" +
-      String(
-        rainValue
-      ) + ",";
-
-    jsonPayload +=
-      "\"temperature_c\":" +
-      String(
-        temperature,
-        1
-      ) + ",";
-
-    jsonPayload +=
-      "\"humidity_pct\":" +
-      String(
-        humidity,
-        1
-      ) + ",";
-
-    jsonPayload +=
-      "\"mq2\":" +
-      String(
-        mq2Value
-      ) + ",";
-
-    jsonPayload +=
-      "\"flame_count\":" +
-      String(
-        flameCount
-      ) + ",";
-
-    jsonPayload +=
-      "\"flame_direction\":\"" +
-      flameDirection +
-      "\"";
-
+    jsonPayload += "\"device_id\":\"" + String(DEVICE_ID) + "\",";
+    jsonPayload += "\"seq\":" + String(packetSeq) + ",";
+    jsonPayload += "\"timestamp\":" + String((unsigned long)nowEpoch) + ",";
+    jsonPayload += "\"nonce\":\"" + nonce + "\",";
+    jsonPayload += "\"signature\":\"" + signature + "\",";
+    jsonPayload += "\"dynamic_g\":" + String(dynamicGFiltered, 3) + ",";
+    jsonPayload += "\"water_distance_cm\":" + String(waterDistance, 1) + ",";
+    jsonPayload += "\"rain_adc\":" + String(rainValue) + ",";
+    jsonPayload += "\"temperature_c\":" + String(temperature, 1) + ",";
+    jsonPayload += "\"humidity_pct\":" + String(humidity, 1) + ",";
+    jsonPayload += "\"mq2\":" + String(mq2Value) + ",";
+    jsonPayload += "\"flame_count\":" + String(flameCount) + ",";
+    jsonPayload += "\"flame_direction\":\"" + flameDirection + "\"";
     jsonPayload += "}";
 
-    int httpResponseCode =
-      http.POST(
-        jsonPayload
-      );
+    int httpResponseCode = http.POST(jsonPayload);
 
-    if (
-      httpResponseCode > 0
-    ) {
+    if (httpResponseCode > 0) {
+      String response = http.getString();
 
-      String response =
-        http.getString();
-
-      if (
-        response.indexOf(
-          "\"pump_simulation\":true"
-        ) != -1
-      ) {
-
+      if (response.indexOf("\"pump_simulation\":true") != -1 ||
+          response.indexOf("\"pump_simulation\": true") != -1) {
         simPumpActive = true;
-
-        digitalWrite(
-          RELAY_PUMP,
-          HIGH
-        );
-
-      } else if (
-        response.indexOf(
-          "\"pump_simulation\":false"
-        ) != -1
-      ) {
-
+        digitalWrite(RELAY_PUMP, HIGH);
+      } else if (response.indexOf("\"pump_simulation\":false") != -1 ||
+                 response.indexOf("\"pump_simulation\": false") != -1) {
         simPumpActive = false;
-
-        digitalWrite(
-          RELAY_PUMP,
-          LOW
-        );
+        digitalWrite(RELAY_PUMP, LOW);
       }
 
-      if (
-        response.indexOf(
-          "\"earthquake_simulation\":true"
-        ) != -1
-      ) {
-
+      if (response.indexOf("\"earthquake_simulation\":true") != -1 ||
+          response.indexOf("\"earthquake_simulation\": true") != -1) {
         simEqActive = true;
-
-        digitalWrite(
-          RELAY_VIBRATION,
-          HIGH
-        );
-
-      } else if (
-        response.indexOf(
-          "\"earthquake_simulation\":false"
-        ) != -1
-      ) {
-
+        digitalWrite(RELAY_VIBRATION, HIGH);
+      } else if (response.indexOf("\"earthquake_simulation\":false") != -1 ||
+                 response.indexOf("\"earthquake_simulation\": false") != -1) {
         simEqActive = false;
-
-        digitalWrite(
-          RELAY_VIBRATION,
-          LOW
-        );
+        digitalWrite(RELAY_VIBRATION, LOW);
       }
     }
 
     http.end();
-
-  } else {
-
-    WiFi.begin(
-      ssid,
-      password
-    );
+  } else if (strlen(ssid) > 0) {
+    WiFi.reconnect();
   }
 }
 
@@ -1199,28 +1112,21 @@ void setup() {
 
   delay(500);
 
-  WiFi.begin(
-    ssid,
-    password
-  );
-
-  Serial.print(
-    "Connecting to WiFi"
-  );
-
-  while (
-    WiFi.status() !=
-    WL_CONNECTED
-  ) {
-
-    delay(500);
-
-    Serial.print(".");
+  if (strlen(ssid) > 0) {
+    WiFi.begin(ssid, password);
+    Serial.print("Connecting to WiFi");
+    unsigned long wifiStart = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - wifiStart < 8000) {
+      delay(250);
+      Serial.print(".");
+    }
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.println("\nWiFi Connected!");
+      configTime(0, 0, "pool.ntp.org", "time.nist.gov");
+    } else {
+      Serial.println("\nWiFi unavailable — continuing in offline LoRa mode.");
+    }
   }
-
-  Serial.println(
-    "\nWiFi Connected!"
-  );
 
   // ===================================================
   // JSN-SR04T
@@ -1374,8 +1280,14 @@ void setup() {
   dht.begin();
 
   mpu.initialize();
+  mpuConnected = mpu.testConnection();
+  if (!mpuConnected) {
+    Serial.println("[WARN] MPU6050 not detected — seismic alerts paused until connected.");
+  }
 
-  initLoRa();
+  if (!initLoRa()) {
+    Serial.println("[ERROR] LoRa SX1278 init failed!");
+  }
 
   readSensors();
 

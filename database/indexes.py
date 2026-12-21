@@ -97,5 +97,8 @@ def create_indexes() -> dict[str, list[str]]:
     add("zones", [("country", ASCENDING), ("name", ASCENDING)], name="ix_zone_country_name")
     add("translations", [("key", ASCENDING), ("language", ASCENDING)], unique=True, name="uq_translation_key_language")
     add("accessibility_profiles", [("user_id", ASCENDING)], unique=True, name="uq_accessibility_user")
+    add("lora_devices", [("device_id", ASCENDING)], unique=True, name="uq_lora_device_id")
+    add("lora_security_events", [("timestamp", DESCENDING)], name="ix_lora_event_time")
+    add("lora_security_events", [("device_id", ASCENDING), ("timestamp", DESCENDING)], name="ix_lora_event_device_time")
 
     return created

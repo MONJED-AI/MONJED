@@ -30,6 +30,7 @@ from app.routers.assistance import router as assistance_router
 from app.routers.accessibility import router as accessibility_router
 from app.routers.dashboard import router as dashboard_router
 from app.routers.rescue_robot import router as rescue_robot_router
+from app.routers.lora_gateway import router as lora_gateway_router
 from app.routers.sms import router as sms_router
 
 from app.routers import users
@@ -173,6 +174,7 @@ if os.getenv(
 
 app.include_router(dashboard_router)
 app.include_router(rescue_robot_router)
+app.include_router(lora_gateway_router)
 app.include_router(sms_router)
 app.include_router(users.router)
 app.include_router(auth.router)
