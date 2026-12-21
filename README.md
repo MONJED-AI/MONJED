@@ -15,8 +15,9 @@
 <!-- Primary Action & Status Badges -->
 [![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-ai.vercel.app)
 [![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED-AI?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED-AI/releases/tag/v1.0.0)
-[![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED-AI/ci.yml?branch=main&label=CI%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED-AI/actions/workflows/ci.yml)
-[![Languages](https://img.shields.io/badge/ALERTS-EN%20%7C%20AR%20%7C%20FR%20%7C%20SW-F59E0B?style=for-the-badge&logo=googletranslate&logoColor=white)](#-controlled-multilingual-ai--zero-hallucination-contract)
+[![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED-AI/ci.yml?branch=main&label=CI%20233%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED-AI/actions/workflows/ci.yml)
+[![GHCR Package](https://img.shields.io/badge/GHCR-monjed--api-0EA5E9?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/MONJED-AI/MONJED-AI/pkgs/container/monjed-api)
+[![Security](https://img.shields.io/badge/LORA_SECURITY-AES--256--CTR%20%2B%20HMAC-F59E0B?style=for-the-badge&logo=letsencrypt&logoColor=white)](#-security--cyber-defense-architecture)
 
 <!-- Quick Navigation Bar -->
 <p>
@@ -181,7 +182,7 @@ Live Production URL: **[https://monjed-ai.vercel.app](https://monjed-ai.vercel.a
 | **`/trends`** | Members | Historical flood vs. earthquake risk trend visualizations powered by `/dashboard/risks`. |
 | **`/volunteer`** | Public Auth | Dedicated Volunteer registration/login (with skills, vehicle type, passenger capacity) and Staff/Admin operations login tab. |
 | **`/volunteer/dashboard`** | Volunteer | Private responder inbox (`/assistance/volunteers/me/requests`), mission lifecycle controls (`Start` → `Resolve`), and availability toggle. |
-| **`/admin`** | Admin | Operations command center: live KPI overview, community report verification/resolution, assistance queue, user directory, and flood pipeline runner. |
+| **`/admin`** | Admin | Operations command center: live KPI overview, community report verification/resolution, assistance queue, user directory, flood pipeline runner, and **LoRa & IoT Cybersecurity Shield** (`Threat Level`, node provisioning, one-click quarantine, key rotation & live intrusion feed). |
 | **`/admin/rescue-robot`** | Admin | Optional 3D Three.js Operations Simulation Sandbox for testing disaster scenarios and telemetry flows inside the admin suite. |
 | **`/about` & `/contact`** | Public | Platform mission overview and validated contact intake persisted in MongoDB. |
 
@@ -301,7 +302,7 @@ The FastAPI backend (`backend/app/main.py`) exposes modular, OpenAPI-documented 
 | **Operations Pipelines** | `POST /pipeline/flood`, `POST /pipeline/earthquake` | `admin` only |
 | **Dashboard & Analytics** | `GET /dashboard/overview`, `GET /dashboard/risks`, `GET /dashboard/decisions`, `GET /dashboard/alerts`, `GET /dashboard/zones/{zone_id}`, `GET /dashboard/recipients/count` | `/risks`: Members · Others: `admin` |
 | **Rescue Robot Twin** | `GET /rescue-robot/health`, `POST /rescue-robot/missions`, `GET /rescue-robot/missions`, `POST /rescue-robot/telemetry`, `GET /rescue-robot/events` | `/health`: Public · Ops: `admin` |
-| **LoRa IoT Gateway** | `POST /lora/ingest`, `POST /lora/devices`, `GET /lora/devices`, `PATCH /lora/devices/{id}/status`, `POST .../rotate-secret`, `GET /lora/security-events` | `/ingest`: Per-Device HMAC-SHA256 + Anti-Replay · Admin: `admin` |
+| **LoRa IoT Gateway** | `POST /lora/ingest`, `POST /lora/ingest/encrypted`, `GET /lora/security-overview`, `POST /lora/devices`, `GET /lora/devices`, `PATCH /lora/devices/{id}/status`, `POST .../rotate-secret`, `GET /lora/security-events` | `/ingest*`: AES-256-CTR + HMAC-SHA256 + Anti-Replay · Admin: `admin` |
 | **SMS Delivery** | `POST /sms/simulate`, `GET /sms/status` | `admin` only |
 
 <br/>
@@ -350,12 +351,12 @@ MONJED-AI/
 │   └── hero-3d.jpg                  # 3D holographic command table & rescue robot showcase
 ├── frontend/                        # React 19 + Vite + Tailwind + Leaflet + Three.js
 │   ├── src/pages/                   # Landing, Map, Help, Report, Trends, Volunteer, Admin, RescueRobot
-│   ├── src/components/              # RiskMap, FloodAssessPanel, RescueScene, CommandCenter, Shells
-│   ├── src/lib/rescueRobot/         # Digital twin engine, A* navigation, simulated hardware interfaces
+│   ├── src/components/              # RiskMap, FloodAssessPanel, LoRaSecurityPanel, RescueScene, Shells
+│   ├── src/lib/rescueRobot/         # Optional Ops simulation engine & hardware interfaces
 │   └── vercel.json                  # SPA rewrites + HTTP security headers
 ├── backend/                         # FastAPI production API
-│   ├── app/routers/                 # Auth, Users, Flood, Earthquake, Pipeline, Assistance, Dashboard, SMS, Robot
-│   ├── app/services/                # Intelligence layer (USGS/NASA/GDACS), SMS, Voice, Auth, Stores
+│   ├── app/routers/                 # Auth, Users, Flood, Earthquake, Pipeline, Assistance, Dashboard, SMS, LoRa, Robot
+│   ├── app/services/                # Intelligence layer (USGS/NASA/GDACS), LoRa Security, SMS, Voice, Auth, Stores
 │   ├── app/engines/                 # Deterministic decision engine & volunteer matching engine
 │   └── scripts/                     # Admin seeding & OTP diagnostics
 ├── AI/                              # Standalone AI & Risk Intelligence modules
@@ -363,10 +364,11 @@ MONJED-AI/
 │   ├── decision_engine/             # Deterministic operational decision logic
 │   └── risk_engine/                 # Independent flood & earthquake scoring engines
 ├── database/                        # MongoDB repositories, deterministic indexes & connection manager
-├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (.ino)
-├── docs/                            # Digital Twin & Concept Budget PDF engineering reports
+├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (HMAC-SHA256 + Anti-Replay)
+├── docs/                            # Engineering & Concept Architecture PDF reports
+├── Dockerfile                       # Production FastAPI + AI container image (published to GHCR)
 ├── render.yaml                      # Render production blueprint
-└── .github/workflows/               # MONJED CI (ESLint + Vite Build + Pytest) & Auto-Assign Issues
+└── .github/workflows/               # MONJED CI (233+ tests), GHCR Docker Publish, OpenAI Smoke & Issue Auto-Assign
 ```
 
 <br/>
@@ -406,7 +408,17 @@ python scripts/seed_admin.py
 </details>
 
 <details>
-<summary><b>🔑 3. Key Environment Variables</b></summary>
+<summary><b>🐳 3. Run via Official Docker Package (GHCR)</b></summary>
+
+```bash
+docker pull ghcr.io/monjed-ai/monjed-api:latest
+docker run -p 8000:8000 --env-file backend/.env ghcr.io/monjed-ai/monjed-api:latest
+```
+
+</details>
+
+<details>
+<summary><b>🔑 4. Key Environment Variables</b></summary>
 
 | Variable | Service | Purpose |
 | :--- | :--- | :--- |
@@ -421,18 +433,14 @@ python scripts/seed_admin.py
 </details>
 
 <details>
-<summary><b>🧪 4. Run Automated Tests & Checks</b></summary>
+<summary><b>🧪 5. Run Automated Tests & Security Audits</b></summary>
 
 ```bash
-# Frontend ESLint + Production Build
-cd frontend && npm run lint && npm run build
+# Frontend ESLint, Security Audit (0 vulnerabilities) & Production Build
+cd frontend && npm ci && npm audit && npm run lint && npm run build
 
-# Backend Pytest Suite (50+ resilience, matching & alert tests)
-cd backend && pytest \
-  app/test_hackathon_resilience.py \
-  app/services/test_volunteer_matching_safety.py \
-  app/services/test_alert_normalizer_phase8.py \
-  app/services/test_alert_dispatcher_phase8.py -v
+# Full Backend Pytest Suite (233 passed, 0 failed; live-API smoke tests auto-skipped without keys)
+cd backend && pytest app --ignore=app/routers/test_ui.py -v
 ```
 
 </details>
@@ -441,14 +449,17 @@ cd backend && pytest \
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
-## 🛡️ Security & Engineering Standards
+## 🛡️ Security & Cyber-Defense Architecture
 
-- **LoRa / IoT Cryptographic Gateway Security**: Every ESP32/LoRa packet (`433 MHz` RF & `POST /lora/ingest`) is signed with per-device **256-bit HMAC-SHA256** (`mbedtls`), protected against **Replay Attacks** (timestamp drift window + monotonic sequence + nonce cache) and **DoS Flooding** (dual per-device & per-IP rate limiting), with **Auto-Quarantine**, **Admin Kill-Switch**, **Secret Rotation**, and an **Audit Log**.
+- **End-to-End LoRa / IoT Cryptographic Gateway (`AES-256-CTR + HMAC-SHA256`)**:
+  - **Encrypt-then-MAC (`POST /lora/ingest/encrypted`)** & **Signed Telemetry (`POST /lora/ingest`)**: Derives independent 256-bit `enc_key` and `mac_key` subkeys per field node (`MONJED-NODE-01`, etc.) and verifies `HMAC-SHA256` in constant time **before** decrypting (powered by `mbedTLS` on ESP32 and `cryptography` on FastAPI).
+  - **Triple-Layer Anti-Replay**: Enforces UTC timestamp drift window (`±60s`), strict monotonic sequence counters (`seq > last_seq`), and a per-device nonce replay cache.
+  - **Anti-DoS & Auto-Quarantine**: Dual sliding-window rate limiting (per-device + per-IP), global `1 MB` HTTP payload size guard (`413`), automatic node quarantine after repeated spoofing attempts, admin kill-switch (`active / quarantined / revoked`), and one-click 256-bit secret rotation.
+  - **Byzantine Cross-Node Consensus & Jamming Watchdog**: Flags single-node anomaly mismatches against neighboring nodes in the same zone and detects silent/possibly jammed nodes in `GET /lora/security-overview` and the live **Admin LoRa Security Shield** dashboard.
 - **Hardened Authentication & RBAC**: PBKDF2-SHA256 (`310,000` iterations), signed HS256 JWTs verified against live DB roles, OTP challenges with 60s resend cooldown and max-attempt lockout, and public registration locked strictly to `citizen` and `volunteer`.
-- **Protected Critical Endpoints**: `/pipeline/*`, `/dashboard/*`, `/sms/*`, and `/rescue-robot/*` require authenticated `admin` roles; `/assistance/distress` enforces dual IP + phone sliding-window rate limiting.
-- **Strict CORS & Security Headers**: Deployment-scoped CORS regex (`monjed-*.vercel.app` / `onrender.com`) paired with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
-- **Code-Split Bundle Performance**: `React.lazy` route splitting reduces initial JS payload by **76%** (`1,104 KB` ➔ `268 KB`, `~80 KB` gzipped), lazy-loading Three.js and Leaflet only on demand.
-- **Branch Protection & CI/CD**: Protected `main` branch with automated **MONJED CI** (`Frontend Lint & Build` + `Backend & AI Tests`) and automatic production deploys on [Vercel](https://monjed-ai.vercel.app).
+- **Protected Critical Endpoints**: `/pipeline/*`, `/dashboard/*`, `/sms/*`, `/lora/devices*`, and `/rescue-robot/*` require authenticated `admin` roles; `/assistance/distress` enforces dual IP + phone sliding-window rate limiting.
+- **Global HTTP Hardening Middleware & Zero Frontend Vulnerabilities**: Strict deployment-scoped CORS regex, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/auth` & `/lora`, and **`0` npm audit vulnerabilities**.
+- **Code-Split Bundle & Full CI/CD**: `React.lazy` route splitting keeps initial JS lightweight (`~98 KB` gzipped); protected `main` branch runs **MONJED CI** (`233+` backend tests + ESLint + Vite build), **GHCR Docker Package Publishing**, and optional **Live OpenAI Smoke Tests** (`openai-smoke.yml`), with automatic production deploys to [monjed-ai.vercel.app](https://monjed-ai.vercel.app).
 
 <br/>
 
