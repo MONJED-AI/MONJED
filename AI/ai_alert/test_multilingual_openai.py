@@ -48,6 +48,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+if __name__ != "__main__" and not os.getenv("OPENAI_API_KEY", "").strip():
+    pytest.skip(
+        "Live OpenAI multilingual validation requires OPENAI_API_KEY.",
+        allow_module_level=True,
+    )
+
 from dotenv import load_dotenv
 
 

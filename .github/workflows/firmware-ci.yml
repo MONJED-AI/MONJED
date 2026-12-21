@@ -1,0 +1,53 @@
+name: ESP32 LoRa Firmware Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Hardware/**"
+      - ".github/workflows/firmware-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "Hardware/**"
+      - ".github/workflows/firmware-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-esp32:
+    name: Compile ESP32 Transmitter & Receiver (.ino)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Configure ESP32 board index and install core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Install required Arduino libraries
+        run: |
+          arduino-cli lib install "LoRa"
+          arduino-cli lib install "U8g2"
+          arduino-cli lib install "DHT sensor library"
+          arduino-cli lib install "Adafruit Unified Sensor"
+          arduino-cli lib install "MPU6050"
+
+      - name: Prepare sketch folders and compile Transmitter & Receiver
+        run: |
+          mkdir -p /tmp/sketches/Transmitter /tmp/sketches/Receiver
+          cp Hardware/Transmitter.ino /tmp/sketches/Transmitter/Transmitter.ino
+          cp Hardware/Receiver.ino /tmp/sketches/Receiver/Receiver.ino
+          echo "=== Compiling Transmitter.ino ==="
+          arduino-cli compile --fqbn esp32:esp32:esp32 /tmp/sketches/Transmitter
+          echo "=== Compiling Receiver.ino ==="
+          arduino-cli compile --fqbn esp32:esp32:esp32 /tmp/sketches/Receiver

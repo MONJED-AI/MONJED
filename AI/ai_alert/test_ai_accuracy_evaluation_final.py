@@ -15,6 +15,12 @@ from openai import OpenAI
 
 load_dotenv()
 
+if __name__ != "__main__" and not os.getenv("OPENAI_API_KEY", "").strip():
+    pytest.skip(
+        "Live OpenAI 200-case benchmark requires OPENAI_API_KEY.",
+        allow_module_level=True,
+    )
+
 # =============================================================================
 # MONJED V7 — FINAL COMPREHENSIVE AI BENCHMARK
 # =============================================================================

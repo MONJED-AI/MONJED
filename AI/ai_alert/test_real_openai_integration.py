@@ -18,6 +18,15 @@ IMPORTANT:
     This test makes one real OpenAI API call and consumes API credits.
 """
 
+import os
+import pytest
+
+if __name__ != "__main__" and not os.getenv("OPENAI_API_KEY", "").strip():
+    pytest.skip(
+        "Live OpenAI production integration test requires OPENAI_API_KEY.",
+        allow_module_level=True,
+    )
+
 from copy import deepcopy
 from types import SimpleNamespace
 

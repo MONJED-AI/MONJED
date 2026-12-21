@@ -56,10 +56,9 @@ jobs:
       - name: Compile-check Python files
         run: python -m compileall -q backend database AI
 
-      - name: Run full backend pytest suite
-        working-directory: backend
+      - name: Run full backend & AI pytest suite
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/backend
           ENVIRONMENT: development
           DEMO_MODE: "true"
-        run: pytest app -v --ignore=app/routers/test_ui.py
+        run: pytest backend/app AI -v

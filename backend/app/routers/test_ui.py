@@ -993,3 +993,6 @@ async function matchTestAssistance() {
 
 </html>
 """
+
+
+test_ui.__test__ = False
