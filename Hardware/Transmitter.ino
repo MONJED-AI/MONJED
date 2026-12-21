@@ -202,7 +202,6 @@ bool initLoRa() {
   LoRa.setSpreadingFactor(7);
   LoRa.setSignalBandwidth(125E3);
   LoRa.setCodingRate4(5);
-  LoRa.setTxPower(20);
   LoRa.enableCrc();
 
   return true;

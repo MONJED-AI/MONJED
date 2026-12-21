@@ -101,10 +101,16 @@ bool initLoRa() {
 }
 
 String getValue(String packet, String key) {
-  String searchKey = key + "=";
-  int start = packet.indexOf(searchKey);
-  if (start == -1) return "";
-  start += searchKey.length();
+  String startKey = key + "=";
+  int start = -1;
+  if (packet.startsWith(startKey)) {
+    start = startKey.length();
+  } else {
+    String commaKey = "," + key + "=";
+    int idx = packet.indexOf(commaKey);
+    if (idx == -1) return "";
+    start = idx + commaKey.length();
+  }
   int end = packet.indexOf(",", start);
   if (end == -1) end = packet.length();
   return packet.substring(start, end);
