@@ -2,11 +2,13 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routers import pipeline
 from app.schemas.decision import FinalDecision
+from app.services.auth_service import get_current_user
 from AI.ai_alert import alert_service, validator
 from AI.ai_alert.alert_service import generate_alert
 from backend.app.services.ai_adapter import build_ai_payload
@@ -15,6 +17,34 @@ from backend.app.services.alert_normalizer import normalize_alert
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _auth_admin_override():
+    """Authenticate pipeline E2E requests as an admin user; restore after each test."""
+    app.dependency_overrides[get_current_user] = lambda: {
+        "user_id": "test_admin_e2e",
+        "role": "admin",
+        "is_verified": True,
+    }
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_pipeline_rejects_unauthenticated_alert_requests():
+    app.dependency_overrides.pop(get_current_user, None)
+    res = client.post(
+        "/pipeline/flood",
+        json={
+            "zone_id": "ZONE_UNAUTH",
+            "country": "Egypt",
+            "rainfall_1h_mm": 30.0,
+            "rainfall_24h_mm": 90.0,
+            "previous_rainfall_24h_mm": 25.0,
+            "data_age_minutes": 10,
+        },
+    )
+    assert res.status_code == 401
 
 
 # ============================================================

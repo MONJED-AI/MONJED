@@ -26,6 +26,14 @@ SMS / Voice
 
 
 import json
+import os
+import pytest
+
+if __name__ != "__main__" and not os.getenv("OPENAI_API_KEY", "").strip():
+    pytest.skip(
+        "Live NASA/OpenAI end-to-end smoke test requires OPENAI_API_KEY and external network.",
+        allow_module_level=True,
+    )
 
 
 

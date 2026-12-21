@@ -2,14 +2,55 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routers import pipeline
 from app.schemas.decision import FinalDecision
+from app.services.auth_service import get_current_user
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def _auth_admin_override():
+    """Authenticate pipeline E2E requests as an admin user; restore after each test."""
+    app.dependency_overrides[get_current_user] = lambda: {
+        "user_id": "test_admin_e2e",
+        "role": "admin",
+        "is_verified": True,
+    }
+    yield
+    app.dependency_overrides.pop(get_current_user, None)
+
+
+def test_pipeline_endpoints_reject_unauthenticated_requests():
+    app.dependency_overrides.pop(get_current_user, None)
+    flood_res = client.post(
+        "/pipeline/flood",
+        json={
+            "zone_id": "ZONE_UNAUTH",
+            "country": "Egypt",
+            "rainfall_1h_mm": 25.0,
+            "rainfall_24h_mm": 80.0,
+            "previous_rainfall_24h_mm": 20.0,
+            "data_age_minutes": 10,
+        },
+    )
+    assert flood_res.status_code == 401
+
+    eq_res = client.post(
+        "/pipeline/earthquake",
+        json={
+            "zone_id": "ZONE_UNAUTH",
+            "country": "Egypt",
+            "latitude": 30.0,
+            "longitude": 31.0,
+        },
+    )
+    assert eq_res.status_code == 401
 
 
 def _fake_flood_intelligence(data):

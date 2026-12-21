@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from app.routers import pipeline
 from app.schemas.decision import FinalDecision
-from app.schemas.risk import RiskAssessment
+from app.schemas.risk import FloodRiskInput, RiskAssessment
 from app.services.ai_adapter import build_ai_payload
 
 
@@ -213,9 +213,13 @@ def test_situation_context_is_attached_to_flood_assessment(
         fake_add_ai_alert,
     )
 
-    request = SimpleNamespace(
+    request = FloodRiskInput(
         zone_id="ZONE-1",
         country="Egypt",
+        rainfall_1h_mm=35.0,
+        rainfall_24h_mm=110.0,
+        previous_rainfall_24h_mm=20.0,
+        data_age_minutes=15,
         latitude=30.0,
         longitude=31.0,
     )

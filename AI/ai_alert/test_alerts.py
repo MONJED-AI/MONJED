@@ -1,4 +1,13 @@
 import copy
+import os
+import pytest
+
+if __name__ != "__main__" and not os.getenv("OPENAI_API_KEY", "").strip():
+    pytest.skip(
+        "Live OpenAI alert smoke test requires OPENAI_API_KEY.",
+        allow_module_level=True,
+    )
+
 import json
 
 from AI.ai_alert.alert_service import (

@@ -1,3 +1,12 @@
+import os
+import pytest
+
+if __name__ != "__main__" and not os.getenv("OPENAI_API_KEY", "").strip():
+    pytest.skip(
+        "Live OpenAI high-risk end-to-end smoke test requires OPENAI_API_KEY.",
+        allow_module_level=True,
+    )
+
 """
 MONJED AI - High Risk End-to-End Test
 

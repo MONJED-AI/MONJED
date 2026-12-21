@@ -56,17 +56,10 @@ jobs:
       - name: Compile-check Python files
         run: python -m compileall -q backend database AI
 
-      - name: Run pytest suite
+      - name: Run full backend pytest suite
         working-directory: backend
         env:
           PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/backend
           ENVIRONMENT: development
           DEMO_MODE: "true"
-        run: |
-          pytest \
-            app/test_hackathon_resilience.py \
-            app/test_lora_security.py \
-            app/services/test_volunteer_matching_safety.py \
-            app/services/test_alert_normalizer_phase8.py \
-            app/services/test_alert_dispatcher_phase8.py \
-            -v
+        run: pytest app -v --ignore=app/routers/test_ui.py

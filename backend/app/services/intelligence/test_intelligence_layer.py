@@ -1,6 +1,13 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta, timezone
+import pytest
+
+_requires_live_network = pytest.mark.skipif(
+    os.getenv("RUN_LIVE_NETWORK_TESTS", "").strip().lower() not in {"1", "true", "yes"},
+    reason="Live external USGS/NASA POWER API test; set RUN_LIVE_NETWORK_TESTS=1 to run.",
+)
 
 from app.services.intelligence.gdacs import GDACSSource
 from app.services.intelligence.intelligence_aggregator import (
@@ -44,6 +51,7 @@ def test_source_registry() -> None:
     print("PASS: Source Registry")
 
 
+@_requires_live_network
 def test_usgs_collection() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -71,6 +79,7 @@ def test_usgs_collection() -> None:
     print("PASS: USGS Collection")
 
 
+@_requires_live_network
 def test_nasa_power_collection() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -167,6 +176,7 @@ def test_gdacs_collection() -> None:
     print("PASS: GDACS Collection")
 
 
+@_requires_live_network
 def test_combined_collection() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -192,6 +202,7 @@ def test_combined_collection() -> None:
     print("PASS: Combined Collection")
 
 
+@_requires_live_network
 def test_intelligence_risk_separation() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -231,6 +242,7 @@ def test_intelligence_risk_separation() -> None:
     print("PASS: Intelligence/Risk separation")
 
 
+@_requires_live_network
 def test_multi_source_collection() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -310,6 +322,7 @@ def test_multi_source_collection() -> None:
     print("PASS: Multi-Source Collection")
 
 
+@_requires_live_network
 def test_collect_one() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -326,6 +339,7 @@ def test_collect_one() -> None:
     print("PASS: Single-Source Collection")
 
 
+@_requires_live_network
 def test_dataset_timestamps() -> None:
     aggregator = IntelligenceAggregator()
 
@@ -660,6 +674,7 @@ def test_evidence_correlation_does_not_calculate_risk() -> None:
     print("PASS: Correlation/Risk Separation")
 
 
+@_requires_live_network
 def test_collect_and_correlate() -> None:
     """
     Verify the complete intelligence integration path:
