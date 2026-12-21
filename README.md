@@ -7,7 +7,7 @@
 
 <!-- Animated Typing Tagline -->
 <a href="https://monjed-ai.vercel.app">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=820&lines=From+Risk+Intelligence+to+Resilient+Action.;The+System+Decides.+AI+Communicates.;Flood+%2B+Earthquake+Engines+%C2%B7+3D+Rescue+Robot+%C2%B7+SMS+%26+LoRa.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination.;Accessibility-First+Volunteer+Dispatch+%26+Offline+IoT+Resilience." alt="MONJED AI Animated Tagline" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=840&lines=Full-Stack+Multi-Hazard+Disaster+Detection+%26+Early+Warning+System.;The+System+Decides.+AI+Communicates.;Real-Time+Flood+%2B+Earthquake+Detection+%C2%B7+USGS+%C2%B7+NASA+%C2%B7+GDACS.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination.;Accessibility-First+Volunteer+Dispatch+%26+Offline+SMS+%2B+LoRa+IoT." alt="MONJED AI Animated Tagline" />
 </a>
 
 <br/>
@@ -26,7 +26,7 @@
   <a href="#-live-web-platform-tour">Web Tour</a> ·
   <a href="#-scientific-risk-engines">Risk Engines</a> ·
   <a href="#-controlled-multilingual-ai--zero-hallucination-contract">AI Safety</a> ·
-  <a href="#-3d-rescue-robot-digital-twin">3D Robot Twin</a> ·
+  <a href="#-accessibility-first--volunteer-auto-dispatch">Volunteer Dispatch</a> ·
   <a href="#-hardware-iot--lora-field-nodes">Hardware IoT</a> ·
   <a href="#-api-reference">API</a> ·
   <a href="#-quick-start--deployment">Quick Start</a>
@@ -34,10 +34,10 @@
 
 <br/>
 
-<!-- 3D Visual Command Center & Rescue Robot Showcase -->
-<img src="./assets/hero-3d.jpg" alt="MONJED AI 3D Holographic Command Table and Autonomous Rescue Robot" width="100%" />
+<!-- 3D Multi-Hazard Detection & Early Warning Showcase -->
+<img src="./assets/hero-3d.jpg" alt="MONJED AI 3D Holographic Multi-Hazard Disaster Detection and Early Warning Command Center" width="100%" />
 
-<sub><i>3D Holographic Risk Intelligence &amp; Autonomous Rescue Robot Digital Twin — Engineered for Real-World Disaster Resilience.</i></sub>
+<sub><i>3D Geospatial Multi-Hazard Detection &amp; Early Warning Intelligence — Real-Time Flood, Seismic, Satellite &amp; LoRa Sensor Correlation.</i></sub>
 
 </div>
 
@@ -65,7 +65,7 @@ Communities on the frontlines face compounding operational barriers:
 | **Decision Authority** | Uncontrolled AI or static templates | **Deterministic Backend Decision Core** — *"The system decides. AI communicates."* |
 | **AI Safety** | Prone to hallucinations & drift | Strict JSON schema + **Zero-Hallucination Output Validator** |
 | **Inclusivity** | One-size-fits-all English text | **4 Languages (`EN`, `AR`, `FR`, `SW`)** + Accessibility-adapted instructions |
-| **Last-Mile Action** | Stops at publishing an alert | **Volunteer Auto-Dispatch**, **SMS (Africa's Talking)**, **3D Rescue Robot Twin**, & **LoRa 433 MHz IoT** |
+| **Last-Mile Action** | Stops at publishing an alert | **Volunteer Auto-Dispatch**, **SMS (Africa's Talking)**, **Live Risk Map**, & **LoRa 433 MHz IoT** |
 
 <br/>
 
@@ -75,7 +75,7 @@ Communities on the frontlines face compounding operational barriers:
 
 > ### **"The system decides. AI communicates."**
 >
-> **`Risk Intelligence` ➔ `Community Evidence` ➔ `Deterministic Decision` ➔ `Controlled AI Communication` ➔ `Accessible Action` ➔ `Human & Robotic Rescue`**
+> **`Risk Intelligence` ➔ `Community Evidence` ➔ `Deterministic Decision` ➔ `Controlled AI Communication` ➔ `Accessible Action` ➔ `Coordinated Human Support`**
 
 Artificial Intelligence is **strictly prohibited** from calculating scientific risk, changing severity levels, inventing evacuation instructions, or overriding backend safety decisions. Every AI-generated alert is verified against protected backend values before delivery.
 
@@ -98,7 +98,7 @@ Artificial Intelligence is **strictly prohibited** from calculating scientific r
 | **03 · Decision Core** | `backend/app/engines/decision.py`, `AI/decision_engine/` | Deterministic source of truth that fuses scientific risk with recent community evidence to select `current_action`, `backup_action`, and human-review escalation. |
 | **04 · Accessibility & Distress** | `backend/app/services/accessibility_*.py`, `distress_intelligence.py` | Adapts guidance for mobility, visual, hearing, and cognitive needs and detects urgent rescue/medical escalation signals. |
 | **05 · Controlled AI & Gate** | `AI/ai_alert/`, `backend/app/services/ai_adapter.py` | Formats approved decisions into clear multilingual alerts via OpenAI Structured Outputs and validates every protected field before release. |
-| **06 · Resilient Action** | `frontend/`, `backend/app/services/sms/`, `auto_dispatch.py` | Delivers alerts and coordinates response across the Web Platform, 3D Rescue Robot Twin, Volunteer Auto-Dispatch, and Africa's Talking SMS. |
+| **06 · Resilient Action** | `frontend/`, `backend/app/services/sms/`, `auto_dispatch.py` | Delivers alerts and coordinates response across the Web Risk Map, Volunteer Auto-Dispatch, Africa's Talking SMS, and Ops Command Center. |
 
 <details>
 <summary><b>🔎 Expand End-to-End Lifecycle Sequence Diagram (Mermaid)</b></summary>
@@ -148,8 +148,8 @@ sequenceDiagram
       <p>Generates calm, plain-language, SMS-ready warnings in <b>English, Arabic (RTL), French, and Swahili</b> using OpenAI Structured Outputs — verified by a strict validator that blocks hallucinated risk scores or actions.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>🦾 3D Rescue Robot Digital Twin</h3>
-      <p>Interactive <b>Three.js</b> command center with autonomous A* pathfinding, ultrasonic obstacle avoidance, an articulated debris-clearing robotic arm, thermal/gas/battery telemetry, and backend mission mirroring.</p>
+      <h3>🛰️ Multi-Source Intelligence Correlation</h3>
+      <p>Cross-checks satellite precipitation (<b>NASA POWER</b>), live seismic feeds (<b>USGS</b> &amp; <b>GDACS</b>), local ground <b>ESP32/LoRa</b> sensor telemetry, and verified community reports into one unified situation picture.</p>
     </td>
   </tr>
   <tr>
@@ -182,7 +182,7 @@ Live Production URL: **[https://monjed-ai.vercel.app](https://monjed-ai.vercel.a
 | **`/volunteer`** | Public Auth | Dedicated Volunteer registration/login (with skills, vehicle type, passenger capacity) and Staff/Admin operations login tab. |
 | **`/volunteer/dashboard`** | Volunteer | Private responder inbox (`/assistance/volunteers/me/requests`), mission lifecycle controls (`Start` → `Resolve`), and availability toggle. |
 | **`/admin`** | Admin | Operations command center: live KPI overview, community report verification/resolution, assistance queue, user directory, and flood pipeline runner. |
-| **`/admin/rescue-robot`** | Admin | Full 3D Three.js Rescue Robot Digital Twin command center with Flood & Earthquake disaster scenarios, live telemetry, and mission dispatch. |
+| **`/admin/rescue-robot`** | Admin | Optional 3D Three.js Operations Simulation Sandbox for testing disaster scenarios and telemetry flows inside the admin suite. |
 | **`/about` & `/contact`** | Public | Platform mission overview and validated contact intake persisted in MongoDB. |
 
 <br/>
@@ -252,15 +252,9 @@ BACKUP: Do not walk or drive through floodwater. If safe movement is not possibl
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
-## 🦾 3D Rescue Robot Digital Twin
+## 🧪 Optional Admin Operations Simulation Sandbox
 
-Built in `frontend/src/lib/rescueRobot/` and `frontend/src/components/rescueRobot/`, the Rescue Robot Digital Twin is architected with clean hardware abstraction interfaces so the exact same mission controller can transition from Three.js simulation to physical ESP32/ROS hardware:
-
-- **Modular Hardware Interfaces (`interfaces.js`):** `MotorInterface`, `SensorInterface`, `ArmInterface`, `TelemetryInterface`, and `MissionInterface`.
-- **Autonomous Navigation (`navigation.js`):** 2D occupancy-grid **A\* pathfinding**, dynamic replanning around floodwater/rubble, collision-safe unstick recovery, and Return-to-Base (RTB).
-- **Articulated Debris-Clearing Arm (`engine.js` & `simulatedHardware.js`):** Full synchronized sequence (`MOVE_ARM` → `PICK_OBJECT` → `DROP_OBJECT`) that clears movable earthquake debris and recalculates routes in real time.
-- **Performance & Memory Safety:** Throttled React state snapshots (~20 FPS UI updates with 60 FPS WebGL rendering), cached pathline geometry updates, and full Three.js GPU resource disposal on unmount.
-- **API Telemetry Mirroring:** Admin-authenticated `/rescue-robot/missions` and `/rescue-robot/telemetry` endpoints keep backend operations synced with live robot state.
+Inside the Admin portal (`/admin/rescue-robot`), MONJED also includes an optional Three.js **Disaster Operations Simulation Sandbox** (`frontend/src/lib/rescueRobot/`) to visualize flood/earthquake scenario response, obstacle routing, and backend telemetry mirroring (`/rescue-robot/missions` & `/rescue-robot/telemetry`) alongside the core detection platform.
 
 <br/>
 

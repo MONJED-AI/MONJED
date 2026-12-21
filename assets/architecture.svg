@@ -102,7 +102,7 @@
     <rect width="212" height="146" rx="14" fill="url(#cardTeal)" stroke="#2DD4BF" stroke-width="1.6"/>
     <text x="106" y="34" text-anchor="middle" fill="#2DD4BF" font-family="'Consolas', monospace" font-size="11" font-weight="700">05 · RESILIENT ACTION</text>
     <text x="106" y="62" text-anchor="middle" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="16" font-weight="800">Multi-Channel</text>
-    <text x="106" y="84" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Web App + 3D Rescue Twin</text>
+    <text x="106" y="84" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Live Risk Map &amp; Web Alerts</text>
     <text x="106" y="104" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Volunteer Auto-Dispatch</text>
     <text x="106" y="124" text-anchor="middle" fill="#99F6E4" font-family="'Consolas', monospace" font-size="11">Africa's Talking SMS</text>
   </g>
