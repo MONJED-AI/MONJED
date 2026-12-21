@@ -1,17 +1,82 @@
-# Environment files
+# ============================================================
+# MONJED AI — Root .gitignore
+# ============================================================
+
+# --- Environment & Secrets ---
+.env
 **/.env
+.env.local
+**/.env.local
+.env.*.local
+**/.env.*.local
+*.pem
+*.key
+*.p12
+*.pfx
+**/secrets.h
+!.env.example
+!**/.env.example
+!frontend/.env.production
 
-# Python
-**/.venv/
+# --- Python & Testing ---
 **/__pycache__/
-**/*.pyc
+**/*.py[cod]
+**/*$py.class
+**/*.egg-info/
+.eggs/
+.venv/
+**/.venv/
+venv/
+**/venv/
+ENV/
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+pip-wheel-metadata/
 
-# Node / React
+# --- Node / React / Vite / Vercel ---
 **/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+.vercel/
+**/.vercel/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Editors
+# --- Hardware / ESP32 / Arduino / PlatformIO ---
+.pio/
+**/.pio/
+Hardware/build/
+**/*.bin
+**/*.elf
+**/*.hex
+
+# --- Logs, Archives & Local Dumps ---
+*.log
+logs/
+*.zip
+*.tar.gz
+*.sqlite
+*.sqlite3
+dump/
+
+# --- IDEs & Editors ---
 .vscode/
+.idea/
+*.swp
+*.swo
+*~
 
-# OS files
+# --- OS Files ---
 .DS_Store
+**/.DS_Store
 Thumbs.db
+**/Thumbs.db
+desktop.ini
