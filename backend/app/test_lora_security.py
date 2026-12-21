@@ -180,4 +180,75 @@ def test_admin_device_management_endpoints_require_auth():
     client = TestClient(app)
     assert client.get("/lora/devices").status_code == 401
     assert client.get("/lora/security-events").status_code == 401
+    assert client.get("/lora/security-overview").status_code == 401
     assert client.post("/lora/devices", json={"device_id": "N1", "zone_id": "KE"}).status_code == 401
+
+
+def test_encrypted_aes_ctr_hmac_envelope_accepted_and_tampering_blocked():
+    prov = sec.register_device(LoRaDeviceRegisterRequest(device_id="MONJED-ENC-01", zone_id="EG"))
+    client = TestClient(app)
+
+    env = sec.encrypt_lora_envelope(
+        device_id="MONJED-ENC-01",
+        device_secret=prov.device_secret,
+        seq=1,
+        timestamp=int(time.time()),
+        sensor_payload={
+            "dynamic_g": 0.02,
+            "water_distance_cm": 19.5,
+            "rain_adc": 1400,
+            "temperature_c": 26.0,
+            "humidity_pct": 70.0,
+            "mq2": 300,
+            "flame_count": 0,
+            "flame_direction": "NONE",
+        },
+    )
+    res = client.post("/lora/ingest/encrypted", json=env.model_dump())
+    assert res.status_code == 200, res.text
+    assert res.json()["hazard_flags"]["flood"] == "DANGER"
+
+    # Flip one hex char in ciphertext -> Encrypt-then-MAC must reject BEFORE decryption with 401
+    tampered = env.model_dump()
+    tampered["seq"] = 2
+    first_char = "a" if tampered["ciphertext"][0] != "a" else "b"
+    tampered["ciphertext"] = first_char + tampered["ciphertext"][1:]
+    assert client.post("/lora/ingest/encrypted", json=tampered).status_code == 401
+
+
+def test_byzantine_cross_node_consensus_mismatch_flagged():
+    p1 = sec.register_device(LoRaDeviceRegisterRequest(device_id="NODE-A", zone_id="KE"))
+    p2 = sec.register_device(LoRaDeviceRegisterRequest(device_id="NODE-B", zone_id="KE"))
+    client = TestClient(app)
+
+    # NODE-A reports normal water level
+    ok_pkt = _signed_packet("NODE-A", p1.device_secret, seq=1, water_distance_cm=48.0)
+    assert client.post("/lora/ingest", json=ok_pkt).status_code == 200
+
+    # NODE-B in same zone suddenly claims DANGER while peer NODE-A is NORMAL
+    anom_pkt = _signed_packet("NODE-B", p2.device_secret, seq=1, water_distance_cm=15.0)
+    res = client.post("/lora/ingest", json=anom_pkt)
+    assert res.status_code == 200
+    assert "single_node_flood_consensus_mismatch" in res.json()["anomalies"]
+
+
+def test_security_overview_and_http_hardening_headers():
+    prov = sec.register_device(LoRaDeviceRegisterRequest(device_id="MONJED-NODE-01", zone_id="KE"))
+    client = TestClient(app)
+
+    # Trigger one spoofing attempt
+    bad = _signed_packet("MONJED-NODE-01", "f" * 64, seq=1)
+    r = client.post("/lora/ingest", json=bad)
+    assert r.status_code == 401
+    assert r.headers.get("x-content-type-options") == "nosniff"
+    assert r.headers.get("x-frame-options") == "DENY"
+    assert r.headers.get("cache-control") == "no-store"
+
+    overview = sec.get_security_overview()
+    assert overview.threat_level == "elevated"
+    assert overview.blocked_spoofing_attempts == 1
+    assert overview.total_devices == 1
+
+    # Oversized payload (> 1 MB) rejected with 413
+    oversized = client.post("/lora/ingest", content=b"x" * 1_100_000, headers={"content-type": "application/json"})
+    assert oversized.status_code == 413

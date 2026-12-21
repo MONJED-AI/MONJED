@@ -14,6 +14,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 import hashlib
 import hmac
+import json
 import logging
 import secrets
 import threading
@@ -21,6 +22,7 @@ import time
 from typing import Any
 from uuid import uuid4
 
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from fastapi import HTTPException, status
 
 from app.schemas.lora import (
@@ -28,8 +30,10 @@ from app.schemas.lora import (
     LoRaDeviceProvisionResponse,
     LoRaDeviceRecord,
     LoRaDeviceRegisterRequest,
+    LoRaEncryptedEnvelope,
     LoRaIngestResponse,
     LoRaSecurityEvent,
+    LoRaSecurityOverview,
     LoRaTelemetryPacket,
 )
 
@@ -44,6 +48,7 @@ IP_RATE_MAX_PACKETS = 60
 MAX_NONCES_PER_DEVICE = 256
 MAX_AUDIT_EVENTS = 500
 AUTO_QUARANTINE_AUTH_FAILURES = 10
+HEARTBEAT_SILENCE_SECONDS = 180
 
 _lock = threading.RLock()
 _devices: dict[str, dict[str, Any]] = {}
@@ -52,9 +57,151 @@ _seen_nonces: dict[str, deque[str]] = defaultdict(lambda: deque(maxlen=MAX_NONCE
 _device_rate_window: dict[str, deque[float]] = defaultdict(deque)
 _ip_rate_window: dict[str, deque[float]] = defaultdict(deque)
 _audit_events: deque[LoRaSecurityEvent] = deque(maxlen=MAX_AUDIT_EVENTS)
+_security_counters: dict[str, int] = {
+    "accepted": 0,
+    "spoofing": 0,
+    "replay": 0,
+    "dos": 0,
+}
 _simulation_flags: dict[str, dict[str, bool]] = defaultdict(
     lambda: {"pump_simulation": False, "earthquake_simulation": False}
 )
+
+
+def _derive_subkeys(device_secret: str) -> tuple[bytes, bytes]:
+    """Derive independent 256-bit AES encryption key and HMAC key from device_secret."""
+    enc_key = hashlib.sha256(f"enc:{device_secret}".encode("utf-8")).digest()
+    mac_key = hashlib.sha256(f"mac:{device_secret}".encode("utf-8")).digest()
+    return enc_key, mac_key
+
+
+def encrypt_lora_envelope(
+    *,
+    device_id: str,
+    device_secret: str,
+    seq: int,
+    timestamp: int,
+    sensor_payload: dict[str, Any],
+    iv_hex: str | None = None,
+) -> LoRaEncryptedEnvelope:
+    """Encrypt sensor JSON using AES-256-CTR and authenticate via Encrypt-then-MAC HMAC-SHA256."""
+    enc_key, mac_key = _derive_subkeys(device_secret)
+    iv = bytes.fromhex(iv_hex) if iv_hex else secrets.token_bytes(16)
+    plaintext = json.dumps(sensor_payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    cipher = Cipher(algorithms.AES(enc_key), modes.CTR(iv))
+    encryptor = cipher.encryptor()
+    ciphertext = encryptor.update(plaintext) + encryptor.finalize()
+    ct_hex = ciphertext.hex()
+    iv_str = iv.hex()
+    mac_input = f"{device_id}|{seq}|{timestamp}|{iv_str}|{ct_hex}".encode("utf-8")
+    mac = hmac.new(mac_key, mac_input, hashlib.sha256).hexdigest()
+    return LoRaEncryptedEnvelope(
+        device_id=device_id,
+        seq=seq,
+        timestamp=timestamp,
+        iv=iv_str,
+        ciphertext=ct_hex,
+        mac=mac,
+    )
+
+
+def verify_and_decrypt_envelope(
+    envelope: LoRaEncryptedEnvelope,
+    *,
+    client_ip: str = "unknown",
+    now_epoch: int | None = None,
+) -> LoRaIngestResponse:
+    """Verify Encrypt-then-MAC (HMAC-SHA256), decrypt AES-256-CTR payload, and ingest."""
+    now_ts = int(time.time()) if now_epoch is None else int(now_epoch)
+    ip_key = (client_ip or "unknown").strip()
+
+    with _lock:
+        doc = _devices.get(envelope.device_id)
+        if doc is None:
+            _security_counters["spoofing"] += 1
+            _record_security_event(
+                device_id=envelope.device_id,
+                client_ip=ip_key,
+                event_type="unknown_device",
+                detail="Rejected encrypted envelope from unregistered device_id.",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Unregistered LoRa device.",
+            )
+
+        if doc["status"] in {"revoked", "quarantined"}:
+            _record_security_event(
+                device_id=envelope.device_id,
+                client_ip=ip_key,
+                event_type=f"blocked_{doc['status']}",
+                detail=f"Rejected encrypted envelope because device is {doc['status']}.",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"LoRa device is {doc['status']} and cannot submit telemetry.",
+            )
+
+        enc_key, mac_key = _derive_subkeys(doc["device_secret"])
+        mac_input = (
+            f"{envelope.device_id}|{envelope.seq}|{envelope.timestamp}|"
+            f"{envelope.iv.lower()}|{envelope.ciphertext.lower()}"
+        ).encode("utf-8")
+        expected_mac = hmac.new(mac_key, mac_input, hashlib.sha256).hexdigest()
+
+        # Always verify MAC BEFORE decrypting (Encrypt-then-MAC prevents chosen-ciphertext attacks)
+        if not hmac.compare_digest(expected_mac, envelope.mac.lower()):
+            _security_counters["spoofing"] += 1
+            doc["failed_auth_count"] = int(doc.get("failed_auth_count", 0)) + 1
+            if doc["failed_auth_count"] >= AUTO_QUARANTINE_AUTH_FAILURES:
+                doc["status"] = "quarantined"
+            _record_security_event(
+                device_id=envelope.device_id,
+                client_ip=ip_key,
+                event_type="invalid_encrypted_mac",
+                detail="Encrypt-then-MAC verification failed before decryption.",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid encrypted packet MAC.",
+            )
+
+        try:
+            iv = bytes.fromhex(envelope.iv)
+            ct = bytes.fromhex(envelope.ciphertext)
+            cipher = Cipher(algorithms.AES(enc_key), modes.CTR(iv))
+            decryptor = cipher.decryptor()
+            plaintext = decryptor.update(ct) + decryptor.finalize()
+            sensor_data = json.loads(plaintext.decode("utf-8"))
+            if not isinstance(sensor_data, dict):
+                raise ValueError("decrypted payload must be a JSON object")
+        except Exception as exc:
+            _security_counters["spoofing"] += 1
+            _record_security_event(
+                device_id=envelope.device_id,
+                client_ip=ip_key,
+                event_type="decryption_error",
+                detail=f"Failed to decode decrypted payload: {type(exc).__name__}",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Malformed encrypted telemetry payload.",
+            ) from exc
+
+        # Build canonical signed packet and pass through the same anti-replay + anti-DoS pipeline
+        draft = LoRaTelemetryPacket(
+            device_id=envelope.device_id,
+            seq=envelope.seq,
+            timestamp=envelope.timestamp,
+            nonce=envelope.iv.lower(),
+            signature="0" * 64,
+            **sensor_data,
+        )
+        signed = draft.model_copy(
+            update={"signature": compute_lora_signature(doc["device_secret"], draft)}
+        )
+
+    return verify_and_ingest_telemetry(signed, client_ip=client_ip, now_epoch=now_ts)
 
 
 def _utc_now() -> datetime:
@@ -289,6 +436,7 @@ def verify_and_ingest_telemetry(
             _ip_rate_window, ip_key, IP_RATE_WINDOW_SECONDS, IP_RATE_MAX_PACKETS, now_mono
         )
         if ip_retry is not None:
+            _security_counters["dos"] += 1
             _record_security_event(
                 device_id=packet.device_id,
                 client_ip=ip_key,
@@ -309,6 +457,7 @@ def verify_and_ingest_telemetry(
             now_mono,
         )
         if dev_retry is not None:
+            _security_counters["dos"] += 1
             _record_security_event(
                 device_id=packet.device_id,
                 client_ip=ip_key,
@@ -327,6 +476,7 @@ def verify_and_ingest_telemetry(
         # 2. Device Registry & Status Check
         doc = _devices.get(packet.device_id)
         if doc is None:
+            _security_counters["spoofing"] += 1
             _record_security_event(
                 device_id=packet.device_id,
                 client_ip=ip_key,
@@ -353,6 +503,7 @@ def verify_and_ingest_telemetry(
         # 3. Cryptographic HMAC-SHA256 Signature Verification
         expected_sig = compute_lora_signature(doc["device_secret"], packet)
         if not hmac.compare_digest(expected_sig, packet.signature.lower()):
+            _security_counters["spoofing"] += 1
             doc["failed_auth_count"] = int(doc.get("failed_auth_count", 0)) + 1
             if doc["failed_auth_count"] >= AUTO_QUARANTINE_AUTH_FAILURES:
                 doc["status"] = "quarantined"
@@ -377,6 +528,7 @@ def verify_and_ingest_telemetry(
         # 4. Anti-Replay: Timestamp Drift Window
         drift = abs(now_ts - packet.timestamp)
         if drift > MAX_TIMESTAMP_DRIFT_SECONDS:
+            _security_counters["replay"] += 1
             _record_security_event(
                 device_id=packet.device_id,
                 client_ip=ip_key,
@@ -391,6 +543,7 @@ def verify_and_ingest_telemetry(
         # 5. Anti-Replay: Monotonic Sequence & Nonce Cache
         last_seq = int(doc.get("last_seq", 0))
         if packet.seq <= last_seq:
+            _security_counters["replay"] += 1
             _record_security_event(
                 device_id=packet.device_id,
                 client_ip=ip_key,
@@ -404,6 +557,7 @@ def verify_and_ingest_telemetry(
 
         nonces = _seen_nonces[packet.device_id]
         if packet.nonce in nonces:
+            _security_counters["replay"] += 1
             _record_security_event(
                 device_id=packet.device_id,
                 client_ip=ip_key,
@@ -425,6 +579,20 @@ def verify_and_ingest_telemetry(
         received_at = _utc_now()
         sim = _simulation_flags[packet.device_id]
 
+        # Byzantine / Cross-Node Consensus Check within the same zone
+        peer_states = [
+            entry
+            for dev_id, entry in _latest_telemetry.items()
+            if dev_id != packet.device_id and entry.get("zone_id") == doc["zone_id"]
+        ]
+        if hazards["flood"] == "DANGER" and len(peer_states) >= 1:
+            if all(p.get("hazard_flags", {}).get("flood") == "NORMAL" for p in peer_states):
+                anomalies.append("single_node_flood_consensus_mismatch")
+        if hazards["earthquake"] == "STRONG" and len(peer_states) >= 1:
+            if all(p.get("hazard_flags", {}).get("earthquake") == "NORMAL" for p in peer_states):
+                anomalies.append("single_node_earthquake_consensus_mismatch")
+
+        _security_counters["accepted"] += 1
         _latest_telemetry[packet.device_id] = {
             "device_id": packet.device_id,
             "zone_id": doc["zone_id"],
@@ -465,6 +633,52 @@ def list_security_events(limit: int = 50) -> list[LoRaSecurityEvent]:
         return list(_audit_events)[: max(1, min(limit, MAX_AUDIT_EVENTS))]
 
 
+def get_security_overview(*, now: datetime | None = None) -> LoRaSecurityOverview:
+    current = now or _utc_now()
+    with _lock:
+        active = 0
+        quarantined = 0
+        revoked = 0
+        silent: list[str] = []
+        for dev_id, doc in _devices.items():
+            st = doc["status"]
+            if st == "active":
+                active += 1
+                last_seen = doc.get("last_seen_at")
+                if isinstance(last_seen, datetime):
+                    if (current - last_seen).total_seconds() > HEARTBEAT_SILENCE_SECONDS:
+                        silent.append(dev_id)
+            elif st == "quarantined":
+                quarantined += 1
+            elif st == "revoked":
+                revoked += 1
+
+        attacks = (
+            _security_counters["spoofing"]
+            + _security_counters["replay"]
+            + _security_counters["dos"]
+        )
+        if attacks >= 10 or quarantined > 0:
+            threat_level = "under_attack"
+        elif attacks > 0 or len(silent) > 0:
+            threat_level = "elevated"
+        else:
+            threat_level = "green"
+
+        return LoRaSecurityOverview(
+            threat_level=threat_level,
+            total_devices=len(_devices),
+            active_devices=active,
+            quarantined_devices=quarantined,
+            revoked_devices=revoked,
+            silent_or_jammed_devices=silent,
+            total_accepted_packets=_security_counters["accepted"],
+            blocked_spoofing_attempts=_security_counters["spoofing"],
+            blocked_replay_attempts=_security_counters["replay"],
+            blocked_dos_attempts=_security_counters["dos"],
+        )
+
+
 def reset_lora_security_state() -> None:
     """Test helper to clear in-memory registries cleanly."""
     with _lock:
@@ -475,3 +689,5 @@ def reset_lora_security_state() -> None:
         _ip_rate_window.clear()
         _audit_events.clear()
         _simulation_flags.clear()
+        for k in _security_counters:
+            _security_counters[k] = 0

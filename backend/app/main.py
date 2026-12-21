@@ -17,8 +17,9 @@ if str(_REPO_ROOT) not in sys.path:
 if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.community_reports import router as community_reports_router
 from app.routers.flood import router as flood_router
@@ -152,6 +153,27 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+_MAX_REQUEST_BODY_BYTES = 1_048_576  # 1 MB anti-DoS payload guard
+
+
+@app.middleware("http")
+async def security_hardening_middleware(request: Request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > _MAX_REQUEST_BODY_BYTES:
+        return JSONResponse(
+            status_code=413,
+            content={"detail": "Request payload exceeds maximum allowed size (1 MB)."},
+        )
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
+    if request.url.path.startswith(("/auth", "/lora")):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 # ============================================================

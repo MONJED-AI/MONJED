@@ -32,6 +32,7 @@ import {
 } from "../lib/api.js";
 import RiskBadge from "../components/ui/RiskBadge.jsx";
 import FloodAssessPanel from "../components/FloodAssessPanel.jsx";
+import LoRaSecurityPanel from "../components/LoRaSecurityPanel.jsx";
 import DashboardShell from "../components/DashboardShell.jsx";
 import {
   BarChart,
@@ -346,6 +347,7 @@ export default function AdminPage() {
       count: volunteers.length,
     },
     { id: "engine", label: "Flood engine", icon: Waves },
+    { id: "lora-security", label: "LoRa security", icon: Shield },
     { id: "rescue-robot", label: "AI rescue robot", icon: Box },
   ];
 
@@ -357,6 +359,7 @@ export default function AdminPage() {
     users: "Platform users",
     network: "Volunteer network",
     engine: "Flood engine",
+    "lora-security": "LoRa & IoT Security Shield",
     "rescue-robot": "AI rescue robot",
   };
 
@@ -1036,6 +1039,8 @@ export default function AdminPage() {
           <FloodAssessPanel allowPipeline />
         </div>
       )}
+
+      {section === "lora-security" && <LoRaSecurityPanel />}
     </DashboardShell>
   );
 }

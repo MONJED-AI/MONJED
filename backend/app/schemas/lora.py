@@ -86,6 +86,16 @@ class LoRaIngestResponse(BaseModel):
     earthquake_simulation: bool = False
 
 
+class LoRaEncryptedEnvelope(BaseModel):
+    """Encrypt-then-MAC (AES-256-CTR + HMAC-SHA256) LoRa/IoT packet envelope."""
+    device_id: str = Field(..., min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    seq: int = Field(..., ge=1, le=2_147_483_647)
+    timestamp: int = Field(..., ge=1_600_000_000, le=4_102_444_800)
+    iv: str = Field(..., min_length=32, max_length=32, pattern=r"^[0-9a-fA-F]{32}$")
+    ciphertext: str = Field(..., min_length=2, max_length=4096, pattern=r"^[0-9a-fA-F]+$")
+    mac: str = Field(..., min_length=64, max_length=64, pattern=r"^[0-9a-fA-F]{64}$")
+
+
 class LoRaSecurityEvent(BaseModel):
     event_id: str
     timestamp: datetime
@@ -93,3 +103,17 @@ class LoRaSecurityEvent(BaseModel):
     client_ip: str
     event_type: str
     detail: str
+
+
+class LoRaSecurityOverview(BaseModel):
+    threat_level: Literal["green", "elevated", "under_attack"]
+    total_devices: int
+    active_devices: int
+    quarantined_devices: int
+    revoked_devices: int
+    silent_or_jammed_devices: list[str] = Field(default_factory=list)
+    total_accepted_packets: int
+    blocked_spoofing_attempts: int
+    blocked_replay_attempts: int
+    blocked_dos_attempts: int
+    encryption_mode: str = "AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC)"

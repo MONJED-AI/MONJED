@@ -10,8 +10,10 @@ from app.schemas.lora import (
     LoRaDeviceRecord,
     LoRaDeviceRegisterRequest,
     LoRaDeviceStatusUpdate,
+    LoRaEncryptedEnvelope,
     LoRaIngestResponse,
     LoRaSecurityEvent,
+    LoRaSecurityOverview,
     LoRaTelemetryPacket,
 )
 from app.services import lora_security as security
@@ -30,6 +32,25 @@ def ingest_lora_telemetry(
     """Ingest HMAC-SHA256 authenticated, anti-replay verified telemetry from a LoRa field node."""
     client_ip = request.client.host if request.client else "unknown"
     return security.verify_and_ingest_telemetry(payload, client_ip=client_ip)
+
+
+@router.post("/ingest/encrypted", response_model=LoRaIngestResponse)
+def ingest_encrypted_lora_telemetry(
+    payload: LoRaEncryptedEnvelope,
+    request: Request,
+) -> LoRaIngestResponse:
+    """Ingest AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC) encrypted telemetry from a LoRa field node."""
+    client_ip = request.client.host if request.client else "unknown"
+    return security.verify_and_decrypt_envelope(payload, client_ip=client_ip)
+
+
+@router.get(
+    "/security-overview",
+    response_model=LoRaSecurityOverview,
+    dependencies=_admin_only,
+)
+def get_lora_security_overview() -> LoRaSecurityOverview:
+    return security.get_security_overview()
 
 
 @router.post(

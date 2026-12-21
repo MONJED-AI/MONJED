@@ -506,6 +506,34 @@ export function listRescueMissions() {
   return get("/rescue-robot/missions");
 }
 
+/** LoRa / IoT Cybersecurity Gateway */
+export function getLoRaSecurityOverview() {
+  return get("/lora/security-overview");
+}
+
+export function listLoRaDevices() {
+  return get("/lora/devices");
+}
+
+export function registerLoRaDevice(payload) {
+  return post("/lora/devices", payload);
+}
+
+export function setLoRaDeviceStatus(deviceId, status, reason) {
+  return patch(`/lora/devices/${encodeURIComponent(deviceId)}/status`, {
+    status,
+    reason,
+  });
+}
+
+export function rotateLoRaDeviceSecret(deviceId) {
+  return post(`/lora/devices/${encodeURIComponent(deviceId)}/rotate-secret`);
+}
+
+export function listLoRaSecurityEvents(limit = 30) {
+  return get(`/lora/security-events?limit=${encodeURIComponent(limit)}`);
+}
+
 export const api = {
   get,
   post,
@@ -560,6 +588,13 @@ export const api = {
   mirrorRescueTelemetry,
   getRescueTelemetryLatest,
   listRescueMissions,
+
+  getLoRaSecurityOverview,
+  listLoRaDevices,
+  registerLoRaDevice,
+  setLoRaDeviceStatus,
+  rotateLoRaDeviceSecret,
+  listLoRaSecurityEvents,
 };
 
 export default api;
