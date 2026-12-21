@@ -11,13 +11,18 @@ export default function ProtectedRoute({
   role,
   roles,
   loginTo = "/login",
+  loginState,
 }) {
   const { session } = useAuth();
   const location = useLocation();
 
   if (!session) {
     return (
-      <Navigate to={loginTo} replace state={{ from: location.pathname }} />
+      <Navigate
+        to={loginTo}
+        replace
+        state={{ from: location.pathname, ...(loginState || {}) }}
+      />
     );
   }
 

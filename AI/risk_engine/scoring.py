@@ -99,6 +99,9 @@ def calculate_confidence(
 # ============================================================
 
 
+import math
+
+
 def normalize(
     value,
     min_val,
@@ -109,23 +112,23 @@ def normalize(
 
         value = float(value)
 
-    except:
+    except (TypeError, ValueError):
 
         return 0.0
 
+    if math.isnan(value) or math.isinf(value):
+        return 0.0
 
+    if max_val <= min_val:
+        return 0.0
 
     if value <= min_val:
 
         return 0.0
 
-
-
     if value >= max_val:
 
         return 100.0
-
-
 
     return (
         (value - min_val)

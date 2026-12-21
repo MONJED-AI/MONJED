@@ -216,7 +216,6 @@ def validate_auth_configuration() -> None:
         "1", "true", "yes", "on"
     }
     if environment == "production" and demo_mode:
-        # Pitch / demo deployments may keep a fixed OTP. Turn DEMO_MODE off after.
         logger.warning(
-            "DEMO_MODE is enabled in production — DEMO_MASTER_OTP will be accepted"
+            "DEMO_MODE is set in production; DEMO_MASTER_OTP is ignored when ENVIRONMENT=production."
         )

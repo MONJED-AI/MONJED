@@ -129,7 +129,12 @@ export async function request(
     }
   }
 
-  if (response.status === 401) {
+  const isAuthAttempt =
+    path.startsWith("/auth/login") ||
+    path.startsWith("/auth/admin") ||
+    path.startsWith("/auth/verify-otp");
+
+  if (response.status === 401 && !isAuthAttempt) {
     localStorage.removeItem("monjed_session");
 
     window.dispatchEvent(

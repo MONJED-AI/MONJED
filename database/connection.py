@@ -4,6 +4,7 @@ MONJED MongoDB Connection
 Central MongoDB connection manager.
 """
 
+import logging
 import os
 import threading
 from pathlib import Path
@@ -12,6 +13,8 @@ from dotenv import load_dotenv
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
+logger = logging.getLogger(__name__)
+
 
 # Load backend/.env whether the app is started from backend/ or repo root.
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -19,19 +22,28 @@ _BACKEND_DIR = _REPO_ROOT / "backend"
 load_dotenv(_BACKEND_DIR / ".env")
 
 
-MONGO_URI = os.getenv(
-    "MONGO_URI",
-    "mongodb://localhost:27017/",
-)
+def _current_mongo_uri() -> str:
+    return os.getenv("MONGO_URI", "mongodb://localhost:27017/").strip()
 
-DB_NAME = os.getenv(
-    "MONGO_DB_NAME",
-    "monjed",
-)
 
-if os.getenv("ENVIRONMENT", "development").strip().lower() == "production":
-    if MONGO_URI.startswith("mongodb://localhost"):
-        raise RuntimeError("Production cannot use the default local MONGO_URI")
+def _current_db_name() -> str:
+    return os.getenv("MONGO_DB_NAME", "Monjed").strip() or "Monjed"
+
+
+def _validate_mongo_uri(uri: str) -> None:
+    if os.getenv("ENVIRONMENT", "development").strip().lower() == "production":
+        lowered = uri.lower()
+        if lowered.startswith((
+            "mongodb://localhost",
+            "mongodb://127.0.0.1",
+            "mongodb://[::1]",
+        )):
+            raise RuntimeError("Production cannot use a local loopback MONGO_URI")
+
+
+MONGO_URI = _current_mongo_uri()
+DB_NAME = _current_db_name()
+_validate_mongo_uri(MONGO_URI)
 
 
 client = None
@@ -44,11 +56,15 @@ def connect_to_mongodb():
     Connect to MongoDB and return MONJED database.
     """
 
-    global client, db
+    global client, db, MONGO_URI, DB_NAME
 
     with _connection_lock:
         if db is not None:
             return db
+
+        MONGO_URI = _current_mongo_uri()
+        DB_NAME = _current_db_name()
+        _validate_mongo_uri(MONGO_URI)
 
         candidate = None
         try:
@@ -63,7 +79,7 @@ def connect_to_mongodb():
             candidate.admin.command("ping")
             client = candidate
             db = client[DB_NAME]
-            print(f"MongoDB connected successfully: {DB_NAME}")
+            logger.info("MongoDB connected successfully: %s", DB_NAME)
             return db
         except PyMongoError as exc:
             if candidate is not None:

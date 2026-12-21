@@ -90,7 +90,7 @@ def get_user(user_id: str) -> Optional[Dict[str, Any]]:
 # ============================================================
 
 def get_user_by_email(email: Optional[str]) -> Optional[Dict[str, Any]]:
-    """Fetch user by email or work_email (case-insensitive)."""
+    """Fetch user by primary login email (case-insensitive)."""
     if not email:
         return None
 
@@ -99,14 +99,7 @@ def get_user_by_email(email: Optional[str]) -> Optional[Dict[str, Any]]:
         return None
 
     collection = get_users_collection()
-    return collection.find_one(
-        {
-            "$or": [
-                {"email": normalized_email},
-                {"work_email": normalized_email},
-            ]
-        }
-    )
+    return collection.find_one({"email": normalized_email})
 
 
 # ============================================================

@@ -17,7 +17,7 @@ import {
 import { useAuth } from "../lib/auth.jsx";
 import {
   healthCheck,
-  listVolunteerInbox,
+  listMyVolunteerInbox,
   startAssistanceRequest,
   resolveAssistanceRequest,
   ApiError,
@@ -156,20 +156,12 @@ export default function VolunteerDashboardPage() {
   const [busyId, setBusyId] = useState("");
   const actionInFlight = useRef(false);
 
-  const volunteerId = session?.volunteer_id || session?.id;
-
   const refresh = useCallback(async () => {
     setLoadError("");
-    if (!volunteerId) {
-      setRequests([]);
-      setApiStatus("down");
-      setLoadError("No volunteer profile linked to this account.");
-      return;
-    }
     try {
       const [ok, inbox] = await Promise.all([
         healthCheck().then(() => true).catch(() => false),
-        listVolunteerInbox(volunteerId),
+        listMyVolunteerInbox(),
       ]);
       setApiStatus(ok ? "ok" : "down");
       setRequests(Array.isArray(inbox) ? inbox : []);
@@ -180,12 +172,19 @@ export default function VolunteerDashboardPage() {
       );
       setRequests([]);
     }
-  }, [volunteerId]);
+  }, []);
 
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, 15000);
-    return () => clearInterval(id);
+    const startTimer = setTimeout(() => {
+      void refresh();
+    }, 0);
+    const id = setInterval(() => {
+      void refresh();
+    }, 15000);
+    return () => {
+      clearTimeout(startTimer);
+      clearInterval(id);
+    };
   }, [refresh]);
 
   const mine = useMemo(() => requests, [requests]);
@@ -558,7 +557,18 @@ export default function VolunteerDashboardPage() {
             <input
               type="checkbox"
               checked={!!session.available}
-              onChange={(e) => setAvailability(e.target.checked)}
+              onChange={async (e) => {
+                setLoadError("");
+                try {
+                  await setAvailability(e.target.checked);
+                } catch (err) {
+                  setLoadError(
+                    err instanceof ApiError
+                      ? err.message
+                      : "Could not update availability."
+                  );
+                }
+              }}
               className="accent-amber size-4"
             />
             <span>

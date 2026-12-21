@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import logging
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from app.services.auth_service import require_roles
 
 from app.schemas.risk import (
     FloodRiskInput,
@@ -722,6 +724,7 @@ def add_ai_alert(
 @router.post(
     "/flood",
     response_model=MonjedAssessment,
+    dependencies=[Depends(require_roles("admin"))],
 )
 def flood_pipeline(
     data: FloodRiskInput,
@@ -836,6 +839,7 @@ def flood_pipeline(
 @router.post(
     "/earthquake",
     response_model=MonjedAssessment,
+    dependencies=[Depends(require_roles("admin"))],
 )
 def earthquake_pipeline(
     data: EarthquakeRiskInput,

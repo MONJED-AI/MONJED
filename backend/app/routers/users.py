@@ -5,6 +5,7 @@ from fastapi import (
     Query,
     status,
 )
+from pymongo.errors import DuplicateKeyError
 
 from app.services.auth_service import get_current_user, require_roles
 
@@ -237,6 +238,8 @@ def update_user_profile(
             cleaned = _clean_optional_text(updates[field_name])
             if cleaned is not None:
                 updates[field_name] = cleaned
+            else:
+                updates.pop(field_name, None)
 
     if "work_email" in updates:
         updates["work_email"] = updates["work_email"].lower()
@@ -252,7 +255,13 @@ def update_user_profile(
         updates["notifications_enabled"] = consent
 
     if updates:
-        update_user(user_id, updates)
+        try:
+            update_user(user_id, updates)
+        except DuplicateKeyError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email or phone number is already in use by another account.",
+            ) from exc
 
     updated_user = get_user(user_id)
 

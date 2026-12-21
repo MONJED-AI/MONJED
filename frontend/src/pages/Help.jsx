@@ -20,10 +20,10 @@ const NEEDS = [
 /** Most specific type wins for volunteer matching when several are selected. */
 const NEED_PRIORITY = ["mobility_assistance", "transportation", "other"];
 
-function toggleItem(current, id) {
+function toggleItem(current, id, { allowEmpty = false } = {}) {
   if (current.includes(id)) {
     const next = current.filter((x) => x !== id);
-    return next.length ? next : current;
+    return allowEmpty || next.length ? next : current;
   }
   return [...current, id];
 }
@@ -72,7 +72,10 @@ export default function HelpPage() {
     if (!session) return "";
     return [session.zone, session.country].filter(Boolean).join(", ");
   });
-  const [phone, setPhone] = useState(session?.phone || "");
+  const [phone, setPhone] = useState(() => {
+    const raw = session?.phone || "";
+    return raw.includes("*") ? "" : raw;
+  });
   const [details, setDetails] = useState("");
   const [people, setPeople] = useState("1");
   const [latitude, setLatitude] = useState(null);
@@ -278,8 +281,11 @@ export default function HelpPage() {
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={on}
                     onClick={() =>
-                      setAccessibilityNeeds((prev) => toggleItem(prev, opt.id))
+                      setAccessibilityNeeds((prev) =>
+                        toggleItem(prev, opt.id, { allowEmpty: true })
+                      )
                     }
                     className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
                       on
@@ -318,7 +324,11 @@ export default function HelpPage() {
                     key={opt.id}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setSupportNeeds((prev) => toggleItem(prev, opt.id))}
+                    onClick={() =>
+                      setSupportNeeds((prev) =>
+                        toggleItem(prev, opt.id, { allowEmpty: true })
+                      )
+                    }
                     className={`flex min-h-[72px] items-center gap-3 rounded-xl border px-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber ${
                       on
                         ? "border-teal/70 bg-teal/10 text-bone"

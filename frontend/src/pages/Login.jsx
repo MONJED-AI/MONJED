@@ -15,8 +15,14 @@ function homeForRole(role, fallback = "/map") {
 }
 
 export default function LoginPage() {
-  const { isSignedIn, session, loginAsUser, signupUser, setSession } =
-    useAuth();
+  const {
+    isSignedIn,
+    session,
+    loginAsUser,
+    signupUser,
+    setSession,
+    finishVolunteerLogin,
+  } = useAuth();
   const { go } = useNavLoad();
   const location = useLocation();
   const redirected = useRef(false);
@@ -127,8 +133,13 @@ export default function LoginPage() {
         user_id: pendingOtpUser?.userId,
         code: otpCode.trim(),
       });
-      if (setSession) setSession(res);
       const role = res?.user?.role;
+      redirected.current = true;
+      if (role === "volunteer" && finishVolunteerLogin) {
+        await finishVolunteerLogin(res);
+      } else if (setSession) {
+        setSession(res);
+      }
       const dest = homeForRole(role, afterLogin);
       go(dest, {
         label:

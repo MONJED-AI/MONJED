@@ -47,19 +47,27 @@ from openai import (
 
 load_dotenv()
 
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 
-OPENAI_MODEL = os.getenv(
-    "OPENAI_MODEL",
-    "gpt-5.6-sol",
-)
+def _get_openai_api_key() -> str:
+    return (os.getenv("OPENAI_API_KEY") or "").strip()
 
-OPENAI_TIMEOUT = float(
-    os.getenv(
-        "OPENAI_TIMEOUT",
-        "60",
-    )
-)
+
+def _get_openai_model() -> str:
+    return (os.getenv("OPENAI_MODEL") or "gpt-5.6-sol").strip() or "gpt-5.6-sol"
+
+
+def _get_openai_timeout() -> float:
+    raw = (os.getenv("OPENAI_TIMEOUT") or "60").strip()
+    try:
+        value = float(raw)
+        return value if value > 0 else 60.0
+    except ValueError:
+        return 60.0
+
+
+OPENAI_API_KEY = _get_openai_api_key()
+OPENAI_MODEL = _get_openai_model()
+OPENAI_TIMEOUT = _get_openai_timeout()
 
 
 # ============================================================
@@ -90,20 +98,16 @@ def get_client() -> OpenAI:
     if _client is not None:
         return _client
 
-    if not OPENAI_API_KEY:
+    api_key = _get_openai_api_key()
+    if not api_key:
         raise RuntimeError(
             "OPENAI_API_KEY is not configured."
         )
 
-    if not OPENAI_API_KEY.strip():
-        raise RuntimeError(
-            "OPENAI_API_KEY is empty."
-        )
-
     try:
         _client = OpenAI(
-            api_key=OPENAI_API_KEY,
-            timeout=OPENAI_TIMEOUT,
+            api_key=api_key,
+            timeout=_get_openai_timeout(),
             # MONJED owns retry policy explicitly below.
             max_retries=0,
         )
@@ -398,7 +402,7 @@ def generate_structured(
         try:
 
             response = client.responses.create(
-                model=OPENAI_MODEL,
+                model=_get_openai_model(),
 
                 instructions=instructions,
 

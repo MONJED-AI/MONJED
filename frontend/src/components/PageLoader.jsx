@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const NavLoadContext = createContext(null);
@@ -9,17 +9,33 @@ export function NavLoadProvider({ children }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [label, setLabel] = useState("Connecting…");
+  const navTimerRef = useRef(null);
+  const hideTimerRef = useRef(null);
+
+  const clearTimers = useCallback(() => {
+    if (navTimerRef.current) {
+      window.clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
+    if (hideTimerRef.current) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
 
   const go = useCallback(
     (to, { replace = false, label: nextLabel = "Connecting…", delay = DEFAULT_MS } = {}) => {
+      clearTimers();
       setLabel(nextLabel);
       setLoading(true);
-      window.setTimeout(() => {
+      navTimerRef.current = window.setTimeout(() => {
         navigate(to, { replace });
-        window.setTimeout(() => setLoading(false), 180);
+        hideTimerRef.current = window.setTimeout(() => setLoading(false), 180);
       }, delay);
     },
-    [navigate]
+    [navigate, clearTimers]
   );
 
   const value = useMemo(
@@ -28,14 +44,16 @@ export function NavLoadProvider({ children }) {
       label,
       go,
       start(nextLabel = "Connecting…") {
+        clearTimers();
         setLabel(nextLabel);
         setLoading(true);
       },
       stop() {
+        clearTimers();
         setLoading(false);
       },
     }),
-    [loading, label, go]
+    [loading, label, go, clearTimers]
   );
 
   return (
@@ -46,6 +64,7 @@ export function NavLoadProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useNavLoad() {
   const ctx = useContext(NavLoadContext);
   if (!ctx) throw new Error("useNavLoad must be used within NavLoadProvider");

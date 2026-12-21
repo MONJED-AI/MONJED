@@ -22,6 +22,61 @@ from datetime import datetime, timezone
 from app.schemas.decision import DecisionInput
 
 
+def _get_flood_base_actions(risk_level: str) -> tuple[str, str]:
+    if risk_level == "critical":
+        return (
+            "Move away from flood-prone and low-lying areas "
+            "and relocate to a safer elevated location if it is safe to do so.",
+            "Do not walk or drive through floodwater. If safe movement is not "
+            "possible, remain in the safest available elevated location and request assistance.",
+        )
+    if risk_level == "high":
+        return (
+            "Stay away from low-lying areas and floodwater, and prepare to move "
+            "to a safer elevated location before conditions become more dangerous.",
+            "Do not enter flooded roads or moving water. If water begins rising "
+            "around you, move to higher ground if it is safe to do so.",
+        )
+    if risk_level == "moderate":
+        return (
+            "Avoid low-lying and flood-prone areas and keep a safe route to higher ground available.",
+            "Stay away from floodwater. If water levels begin to rise or nearby "
+            "routes become unsafe, move to a safer elevated location.",
+        )
+    return (
+        "Stay away from floodwater and avoid low-lying areas where water may collect.",
+        "If local water levels begin rising, move away from the affected area "
+        "and use a safe route toward higher ground.",
+    )
+
+
+def _get_earthquake_base_actions(risk_level: str) -> tuple[str, str]:
+    if risk_level == "critical":
+        return (
+            "Stay away from visibly damaged buildings, unstable structures, and falling hazards. "
+            "If you are inside a damaged building and can leave safely, move outside and away from it.",
+            "Do not re-enter damaged buildings. Be ready for aftershocks; "
+            "if shaking starts again, Drop, Cover, and Hold On.",
+        )
+    if risk_level == "high":
+        return (
+            "Move away from visibly damaged buildings, unstable structures, and other falling hazards "
+            "if it is safe to do so.",
+            "Do not enter damaged structures. Be ready for aftershocks; "
+            "if shaking starts again, Drop, Cover, and Hold On.",
+        )
+    if risk_level == "moderate":
+        return (
+            "Stay away from visibly damaged structures, broken glass, and other nearby hazards.",
+            "Be alert for aftershocks. If shaking starts again, Drop, Cover, and Hold On.",
+        )
+    return (
+        "Check your immediate surroundings for damage or falling hazards and stay away from "
+        "any structure that appears unsafe.",
+        "Be alert for aftershocks. If shaking starts again, Drop, Cover, and Hold On.",
+    )
+
+
 # ============================================================
 # EVIDENCE POLICY
 # ============================================================

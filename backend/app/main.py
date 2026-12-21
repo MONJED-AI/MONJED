@@ -1,6 +1,7 @@
 import sys
 import os
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -49,6 +50,13 @@ from app.services.sms.config import (
 
 logger = logging.getLogger(__name__)
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Fail fast when required security or persistence setup is unsafe."""
+    initialize_application()
+    yield
+
+
 app = FastAPI(
     title="MONJED API",
     description=(
@@ -56,10 +64,10 @@ app = FastAPI(
         "and action support platform"
     ),
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 
-@app.on_event("startup")
 def initialize_application():
     """Fail fast when required security or persistence setup is unsafe."""
 
@@ -129,10 +137,10 @@ allowed_origins = list(
     )
 )
 
-# Preview / alias hosts (Vercel deployments, Render static sites)
+# Preview / alias hosts scoped strictly to MONJED deployments
 _cors_origin_regex = os.getenv(
     "CORS_ORIGIN_REGEX",
-    r"https://([a-z0-9-]+\.)*(vercel\.app|onrender\.com)",
+    r"^https://monjed(-[a-z0-9-]+)?\.(vercel\.app|onrender\.com)$",
 )
 
 app.add_middleware(
@@ -235,14 +243,6 @@ def health_check():
             )
             if AFRICAS_TALKING_USERNAME
             else "disabled",
-        },
-        "otp_demo": {
-            "enabled": os.getenv("DEMO_MODE", "true").strip().lower()
-            in {"1", "true", "yes", "on"},
-            "master_otp_configured": len(
-                (os.getenv("DEMO_MASTER_OTP", "123456").strip() or "123456")
-            )
-            == 6,
         },
     }
 

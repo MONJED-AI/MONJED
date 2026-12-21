@@ -71,7 +71,7 @@ export function planPath(start, goal, entities, opts = {}) {
   while (open.size && guard++ < 4000) {
     let bestK = null;
     let bestF = Infinity;
-    for (const [k, node] of open) {
+    for (const k of open.keys()) {
       const f = fScore.get(k) ?? Infinity;
       if (f < bestF) {
         bestF = f;

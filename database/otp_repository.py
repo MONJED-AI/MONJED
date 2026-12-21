@@ -118,6 +118,22 @@ def verify_otp_challenge(user_id: str, code: str, *, purpose: str = "login") -> 
     return False
 
 
+def has_active_otp_challenge(user_id: str, *, purpose: str = "login") -> bool:
+    """Return True if the user has an unused, unexpired OTP challenge."""
+    now = _utc_now()
+    existing = _collection().find_one(
+        {
+            "user_id": str(user_id).strip(),
+            "purpose": str(purpose).strip().lower(),
+            "used": False,
+            "expires_at": {"$gt": now},
+            "$expr": {"$lt": ["$attempts", "$max_attempts"]},
+        },
+        projection={"_id": 1},
+    )
+    return existing is not None
+
+
 def invalidate_user_otps(user_id: str, *, purpose: str | None = None) -> int:
     query: dict = {"user_id": str(user_id).strip(), "used": False}
     if purpose:

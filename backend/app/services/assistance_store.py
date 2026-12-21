@@ -1,4 +1,6 @@
 from datetime import datetime, timezone
+import logging
+import threading
 from uuid import uuid4
 
 from app.schemas.assistance import (
@@ -10,12 +12,15 @@ from app.schemas.assistance import (
     RequestType,
 )
 
+logger = logging.getLogger(__name__)
+
 
 # ============================================================
 # IN-MEMORY CACHE (+ optional Mongo persistence)
 # ============================================================
 
 _requests: list[AssistanceRequestRecord] = []
+_requests_lock = threading.RLock()
 
 
 def _mongo_enabled() -> bool:
@@ -44,11 +49,12 @@ def _doc_to_record(
 
 def _cache_record(record: AssistanceRequestRecord) -> None:
     """Keep the development cache consistent with Mongo's authoritative state."""
-    for index, cached in enumerate(_requests):
-        if cached.request_id == record.request_id:
-            _requests[index] = record
-            return
-    _requests.append(record)
+    with _requests_lock:
+        for index, cached in enumerate(_requests):
+            if cached.request_id == record.request_id:
+                _requests[index] = record
+                return
+        _requests.append(record)
 
 
 def _mongo_transition(
@@ -107,7 +113,8 @@ def _mongo_upsert(
 
 def _load_requests_from_mongo() -> list[AssistanceRequestRecord]:
     if not _mongo_enabled():
-        return list(_requests)
+        with _requests_lock:
+            return list(_requests)
 
     from database.assistance_repository import (
         get_all_assistance_requests,
@@ -115,8 +122,9 @@ def _load_requests_from_mongo() -> list[AssistanceRequestRecord]:
 
     docs = get_all_assistance_requests()
     records = [_doc_to_record(doc) for doc in docs]
-    _requests.clear()
-    _requests.extend(records)
+    with _requests_lock:
+        _requests.clear()
+        _requests.extend(records)
     return list(records)
 
 
@@ -290,14 +298,13 @@ def create_assistance_request(
     )
 
 
-    _requests.append(
-        request
-    )
+    with _requests_lock:
+        _requests.append(request)
 
     try:
         _mongo_insert(request)
     except Exception:
-        pass
+        logger.exception("Failed to persist assistance request %s to MongoDB", request.request_id)
 
     return request
 
@@ -341,7 +348,7 @@ def _find_existing_decision_request(
     }
 
 
-    for request in _requests:
+    for request in _load_requests_from_mongo():
 
 
         if request.source != "decision_engine":
@@ -527,14 +534,13 @@ def create_decision_assistance_request(
     )
 
 
-    _requests.append(
-        request
-    )
+    with _requests_lock:
+        _requests.append(request)
 
     try:
         _mongo_insert(request)
     except Exception:
-        pass
+        logger.exception("Failed to persist assistance request %s to MongoDB", request.request_id)
 
     return request
 
@@ -556,11 +562,6 @@ def get_request(
         return None
 
 
-    for request in _requests:
-
-        if request.request_id == request_id:
-            return request
-
     if _mongo_enabled():
         try:
             from database.assistance_repository import (
@@ -570,10 +571,16 @@ def get_request(
             doc = mongo_get(request_id)
             if doc is not None:
                 record = _doc_to_record(doc)
-                _requests.append(record)
+                _cache_record(record)
                 return record
+            return None
         except Exception:
-            pass
+            logger.exception("Failed to fetch assistance request %s from MongoDB", request_id)
+
+    with _requests_lock:
+        for request in _requests:
+            if request.request_id == request_id:
+                return request
 
     return None
 

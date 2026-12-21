@@ -22,10 +22,16 @@ export default function ContactPage() {
     const data = new FormData(e.target);
     try {
       const phoneRaw = String(data.get("phone") || "").trim();
+      const phoneE164 = phoneRaw ? toE164(phoneRaw) : undefined;
+      if (phoneRaw && !phoneE164) {
+        setError("Enter a valid phone number with country code (e.g. +201012345678), or leave it blank.");
+        setBusy(false);
+        return;
+      }
       await submitContact({
         name: String(data.get("name") || "").trim(),
         email: String(data.get("email") || "").trim(),
-        phone: toE164(phoneRaw) || undefined,
+        phone: phoneE164,
         subject: TOPICS.find((t) => t.id === topic)?.label || topic,
         message: String(data.get("message") || "").trim(),
       });

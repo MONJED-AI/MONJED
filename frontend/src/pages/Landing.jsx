@@ -43,10 +43,13 @@ const LEVEL_COLOR = {
 };
 
 function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false
+  );
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
     const fn = (e) => setReduced(e.matches);
     mq.addEventListener?.("change", fn);
     return () => mq.removeEventListener?.("change", fn);

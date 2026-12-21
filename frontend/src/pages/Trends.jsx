@@ -70,7 +70,12 @@ function buildTrendsFromSnapshots(snapshots) {
   }
 
   let series = [...byDay.values()]
-    .map(({ _hasFlood, _hasQuake, ...rest }) => rest)
+    .map((entry) => {
+      const rest = { ...entry };
+      delete rest._hasFlood;
+      delete rest._hasQuake;
+      return rest;
+    })
     .sort((a, b) => String(a.day).localeCompare(String(b.day)));
 
   // Fallback: chronological last-N flood vs quake if date grouping is sparse

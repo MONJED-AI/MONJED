@@ -14,8 +14,10 @@ from database.connection import (
 router = APIRouter(
     prefix="/dashboard",
     tags=["Dashboard"],
-    dependencies=[Depends(require_roles("admin"))],
 )
+
+_admin_only = [Depends(require_roles("admin"))]
+_member_or_admin = [Depends(require_roles("user", "citizen", "volunteer", "admin"))]
 
 
 def _clean_document(
@@ -50,7 +52,8 @@ def _clean_documents(
 
 
 @router.get(
-    "/overview"
+    "/overview",
+    dependencies=_admin_only,
 )
 def dashboard_overview():
 
@@ -177,7 +180,8 @@ def dashboard_overview():
 
 
 @router.get(
-    "/risks"
+    "/risks",
+    dependencies=_member_or_admin,
 )
 def dashboard_risks(
     zone_id: str | None = None,
@@ -225,7 +229,8 @@ def dashboard_risks(
 
 
 @router.get(
-    "/decisions"
+    "/decisions",
+    dependencies=_admin_only,
 )
 def dashboard_decisions(
     zone_id: str | None = None,
@@ -273,7 +278,8 @@ def dashboard_decisions(
 
 
 @router.get(
-    "/alerts"
+    "/alerts",
+    dependencies=_admin_only,
 )
 def dashboard_alerts(
     zone_id: str | None = None,
@@ -321,7 +327,8 @@ def dashboard_alerts(
 
 
 @router.get(
-    "/zones/{zone_id}"
+    "/zones/{zone_id}",
+    dependencies=_admin_only,
 )
 def dashboard_zone(
     zone_id: str,
@@ -443,7 +450,8 @@ def dashboard_zone(
 
 
 @router.get(
-    "/recipients/count"
+    "/recipients/count",
+    dependencies=_admin_only,
 )
 def recipient_count(
     zone_id: str,
@@ -455,17 +463,20 @@ def recipient_count(
         "users"
     ].count_documents(
         {
-            "zone_id":
-                zone_id,
-
-            "$or": [
+            "zone_id": zone_id,
+            "is_verified": True,
+            "$and": [
                 {
-                    "notification_consent":
-                        True
+                    "$or": [
+                        {"notification_consent": True},
+                        {"notifications_enabled": True},
+                    ]
                 },
                 {
-                    "notifications_enabled":
-                        True
+                    "$or": [
+                        {"phone": {"$type": "string", "$ne": ""}},
+                        {"phone_number": {"$type": "string", "$ne": ""}},
+                    ]
                 },
             ],
         }

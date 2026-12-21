@@ -4,7 +4,6 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 RegisterRole = Literal[
     "citizen",
     "volunteer",
-    "admin",
 ]
 
 # تعريف المهارات المقبولة بالظبط كما يطلبها الـ Validation

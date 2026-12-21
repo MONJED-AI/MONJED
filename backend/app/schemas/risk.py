@@ -151,4 +151,8 @@ class RiskAssessment(BaseModel):
 
     reasons: list[str]
 
+    current_action: str | None = None
+
+    backup_action: str | None = None
+
     evaluated_at: datetime

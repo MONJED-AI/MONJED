@@ -128,6 +128,7 @@ export default function RescueScene({ snapshot }) {
       pathLine,
       status: "IDLE",
       lastWorldId: null,
+      lastPathKey: "",
     };
 
     return () => {
@@ -138,6 +139,10 @@ export default function RescueScene({ snapshot }) {
       window.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("wheel", onWheel);
+      clearGroup(worldGroup);
+      clearGroup(robotGroup);
+      pathLine.geometry?.dispose?.();
+      pathLine.material?.dispose?.();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) {
         mount.removeChild(renderer.domElement);
@@ -194,11 +199,16 @@ export default function RescueScene({ snapshot }) {
 
     const path = snapshot.path || [];
     if (path.length >= 2) {
-      const pts = path.map((p) => new THREE.Vector3(p.x, 0.1, p.z));
-      api.pathLine.geometry.dispose();
-      api.pathLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+      const pathKey = `${path.length}:${path[0].x.toFixed(2)},${path[0].z.toFixed(2)}:${path[path.length - 1].x.toFixed(2)},${path[path.length - 1].z.toFixed(2)}`;
+      if (api.lastPathKey !== pathKey) {
+        const pts = path.map((p) => new THREE.Vector3(p.x, 0.1, p.z));
+        api.pathLine.geometry.dispose();
+        api.pathLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        api.lastPathKey = pathKey;
+      }
       api.pathLine.visible = true;
     } else {
+      api.lastPathKey = "";
       api.pathLine.visible = false;
     }
   }, [snapshot]);

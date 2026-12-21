@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
 from pydantic import BaseModel, Field
+from pymongo.errors import DuplicateKeyError
 
 from app.schemas.auth import AuthResponse, AuthUserResponse, LoginRequest, RegisterRequest
 from app.schemas.contact import ContactRequest, ContactResponse
@@ -19,6 +20,7 @@ from database.contact_repository import save_contact_message
 from database.otp_repository import (
     OtpRateLimitError,
     create_otp_challenge,
+    has_active_otp_challenge,
     invalidate_user_otps,
     verify_otp_challenge,
 )
@@ -55,8 +57,11 @@ class VerifyOTPRequest(BaseModel):
 
 def _safe_send_email_task(user_email: str, code: str) -> None:
     try:
-        if not send_otp_email(user_email, code):
-            logger.error("OTP email delivery failed for user domain")
+        result = send_otp_email(user_email, code)
+        ok = result[0] if isinstance(result, tuple) else bool(result)
+        err = result[1] if isinstance(result, tuple) and len(result) > 1 else None
+        if not ok:
+            logger.error("OTP email delivery failed: %s", err or "unknown error")
     except Exception:
         logger.exception("Unexpected OTP email delivery failure")
 
@@ -179,7 +184,13 @@ def register(
     }
     if phone:
         user["phone"] = phone
-    create_user(user)
+    try:
+        create_user(user)
+    except DuplicateKeyError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="An account with this email or phone number already exists.",
+        ) from exc
 
     _create_and_send_otp(
         user_id=user_id,
@@ -223,6 +234,7 @@ def verify_otp(payload: VerifyOTPRequest) -> AuthResponse:
         and demo_mode
         and len(master_otp) == 6
         and secrets.compare_digest(payload.code, master_otp)
+        and has_active_otp_challenge(user_id=user_id, purpose=OTP_PURPOSE)
     )
     valid = demo_valid or verify_otp_challenge(
         user_id=user_id,
@@ -241,12 +253,14 @@ def verify_otp(payload: VerifyOTPRequest) -> AuthResponse:
         skills = list(dict.fromkeys(updated_user.get("skills", []) or []))
         if "general_support" not in skills:
             skills.append("general_support")
+        zone_raw = updated_user.get("zone_id")
+        volunteer_zone = str(zone_raw).strip().upper() if zone_raw else "KE"
         ensure_volunteer_profile(
             {
                 "volunteer_id": f"volunteer_{uuid4().hex}",
                 "linked_user_id": user_id,
                 "name": updated_user.get("display_name") or "MONJED Volunteer",
-                "zone_id": str(updated_user["zone_id"]).strip().upper(),
+                "zone_id": volunteer_zone,
                 "latitude": None,
                 "longitude": None,
                 "available": True,

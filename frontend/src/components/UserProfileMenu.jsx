@@ -90,18 +90,21 @@ export function ProfilePanel({ open, onClose }) {
 
   useEffect(() => {
     if (!open || !session) return;
-
-    setForm({
-      name: session.name || "",
-      phone: session.phone || "",
-      zone: session.zone || "",
-      country: session.country || "",
-      countryCode: session.countryCode || "",
-      vehicleType: session.vehicleType || "",
-      capacity: session.capacity ?? "",
-    });
-    setMsg("");
-    setErr("");
+    const timer = setTimeout(() => {
+      const rawPhone = session.phone || "";
+      setForm({
+        name: session.name || "",
+        phone: rawPhone.includes("*") ? "" : rawPhone,
+        zone: session.zone || "",
+        country: session.country || "",
+        countryCode: session.countryCode || "",
+        vehicleType: session.vehicleType || "",
+        capacity: session.capacity ?? "",
+      });
+      setMsg("");
+      setErr("");
+    }, 0);
+    return () => clearTimeout(timer);
   }, [open, session]);
 
   if (!open || !session) return null;

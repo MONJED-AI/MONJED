@@ -232,7 +232,7 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
           {saved && (
             <div className="mt-6 rounded-xl border border-teal/30 bg-teal/10 p-5">
               <p className="font-mono text-[10px] text-teal tracking-widest">
-                SAVED · {saved.id}
+                SAVED · {saved.report_id || saved.id}
               </p>
               <button
                 type="button"

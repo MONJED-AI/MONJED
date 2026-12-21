@@ -70,7 +70,10 @@ export default function RiskMap({
   useEffect(() => {
     let cancelled = false;
     fetch(GEO_URL)
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
       .then((topology) => {
         if (cancelled) return;
         const fc = feature(topology, topology.objects.countries);
@@ -219,4 +222,5 @@ export default function RiskMap({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export { riskColor, RISK_COLOR };

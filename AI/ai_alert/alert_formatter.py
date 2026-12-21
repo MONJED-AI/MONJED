@@ -304,16 +304,11 @@ def format_sms_alert_expanded(
     # -------------------------
 
     for hazard in _get_hazards(alert):
+        if not isinstance(hazard, dict):
+            continue
 
-        hazard_type = hazard.get(
-            "type",
-            "unknown",
-        )
-
-        level = hazard.get(
-            "risk_level",
-            "unknown",
-        )
+        hazard_type = str(hazard.get("type") or "unknown")
+        level = str(hazard.get("risk_level") or "unknown")
 
         message += (
             f"{hazard_type.upper()} "
@@ -359,8 +354,9 @@ def format_sms_alert_expanded(
     )
 
     if backup:
+        backup_label = LANGUAGE_LABELS.get(_get_language(alert), LANGUAGE_LABELS["en"])["backup"].upper()
         message += (
-            f"{labels['avoid']}:\n"
+            f"{backup_label}:\n"
             f"{backup}\n\n"
         )
 
@@ -509,6 +505,17 @@ def format_voice_alert(
         "final_decision",
         {},
     )
+    if not isinstance(decision, dict):
+        decision = {}
+
+    severity_rank = {"unknown": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
+    priority = str(alert.get("risk_level") or "unknown").lower()
+    for hazard in _get_hazards(alert):
+        if not isinstance(hazard, dict):
+            continue
+        level = str(hazard.get("risk_level") or "unknown").lower()
+        if severity_rank.get(level, 0) > severity_rank.get(priority, 0):
+            priority = level
 
     return {
         "language":
@@ -517,10 +524,7 @@ def format_voice_alert(
             ),
 
         "priority":
-            alert.get(
-                "risk_level",
-                "unknown",
-            ),
+            priority,
 
         "message":
             alert.get(

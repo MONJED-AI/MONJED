@@ -191,10 +191,3 @@ def generate_alert(
     )
 
     raise ValueError(error_message)
-
-
-    # ========================================================
-    # 8. RETURN VALIDATED ALERT
-    # ========================================================
-
-    return ai_alert

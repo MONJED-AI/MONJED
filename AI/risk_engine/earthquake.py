@@ -226,13 +226,12 @@ def get_earthquakes(
 
 
 
-    except requests.RequestException:
+    except (requests.RequestException, ValueError):
 
-        # Fail safely.
-        # MONJED should continue with empty evidence.
-
+        # Fail safely while marking upstream outage explicitly.
         return {
-            "features": []
+            "features": [],
+            "data_available": False,
         }
 
 
@@ -253,28 +252,16 @@ def parse_earthquakes(
     earthquakes = []
 
 
-    for feature in data.get(
+    for feature in (data or {}).get(
         "features",
         [],
-    ):
+    ) or []:
+        if not isinstance(feature, dict):
+            continue
 
-
-        properties = feature.get(
-            "properties",
-            {},
-        )
-
-
-        geometry = feature.get(
-            "geometry",
-            {},
-        )
-
-
-        coordinates = geometry.get(
-            "coordinates",
-            [],
-        )
+        properties = feature.get("properties") or {}
+        geometry = feature.get("geometry") or {}
+        coordinates = geometry.get("coordinates") or []
 
 
         if len(coordinates) < 3:

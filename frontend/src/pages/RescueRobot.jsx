@@ -25,11 +25,21 @@ export default function RescueRobotPage() {
     objective: "Inspect affected area / locate victims",
   });
   const lastMirror = useRef(0);
+  const dispatchTimerRef = useRef(null);
 
   useEffect(() => {
     const engine = createEngine("flood");
     engineRef.current = engine;
-    const unsub = engine.subscribe(setSnapshot);
+    let lastEmit = 0;
+    let lastStatus = "";
+    const unsub = engine.subscribe((next) => {
+      const now = performance.now();
+      if (next.status !== lastStatus || now - lastEmit >= 50) {
+        lastEmit = now;
+        lastStatus = next.status;
+        setSnapshot(next);
+      }
+    });
 
     let raf = 0;
     const loop = (t) => {
@@ -40,6 +50,7 @@ export default function RescueRobotPage() {
 
     return () => {
       cancelAnimationFrame(raf);
+      if (dispatchTimerRef.current) clearTimeout(dispatchTimerRef.current);
       unsub();
       engineRef.current = null;
     };
@@ -93,7 +104,7 @@ export default function RescueRobotPage() {
             >
               <ArrowLeft size={16} /> Admin
             </Link>
-            <MonjedLogo className="h-7" />
+            <MonjedLogo size="sm" />
             <div>
               <p className="font-mono text-[10px] tracking-[0.18em] text-amber uppercase">
                 AI rescue robot
@@ -134,7 +145,8 @@ export default function RescueRobotPage() {
             onCreateMission={onCreateMission}
             onDispatch={() => {
               onCreateMission();
-              setTimeout(() => eng()?.dispatch(), 50);
+              if (dispatchTimerRef.current) clearTimeout(dispatchTimerRef.current);
+              dispatchTimerRef.current = setTimeout(() => eng()?.dispatch(), 50);
             }}
             onPause={() => eng()?.pause()}
             onResume={() => eng()?.resume()}

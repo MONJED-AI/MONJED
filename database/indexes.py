@@ -54,6 +54,7 @@ def create_indexes() -> dict[str, list[str]]:
     add("community_reports", [("zone_id", ASCENDING), ("created_at", DESCENDING)], name="ix_report_zone_time")
     add("community_reports", [("analysis.hazard_type", ASCENDING), ("created_at", DESCENDING)], name="ix_report_hazard_time")
     add("community_reports", [("resolved", ASCENDING), ("created_at", DESCENDING)], name="ix_report_resolution_time")
+    add("community_reports", [("_dedupe_hash", ASCENDING), ("created_at", DESCENDING)], name="ix_report_dedupe_time")
 
     add("assistance_requests", [("request_id", ASCENDING)], unique=True, name="uq_request_id")
     add("assistance_requests", [("zone_id", ASCENDING), ("status", ASCENDING), ("priority", DESCENDING), ("created_at", ASCENDING)], name="ix_request_matching_queue")

@@ -55,6 +55,13 @@ export default function VolunteerAuthPage() {
   const [mode, setMode] = useState(
     location.state?.mode === "staff" ? "staff" : "login"
   );
+
+  useEffect(() => {
+    if (location.state?.mode === "staff") {
+      const timer = setTimeout(() => setMode("staff"), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [location.state?.mode]);
   const [error, setError] = useState("");
   // Store canonical API values in state, never the display labels.
   const [skills, setSkills] = useState([]);

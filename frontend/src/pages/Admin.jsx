@@ -148,9 +148,16 @@ export default function AdminPage() {
   }, []);
 
   useEffect(() => {
-    loadLive();
-    const id = setInterval(loadLive, 20000);
-    return () => clearInterval(id);
+    const startTimer = setTimeout(() => {
+      void loadLive();
+    }, 0);
+    const id = setInterval(() => {
+      void loadLive();
+    }, 20000);
+    return () => {
+      clearTimeout(startTimer);
+      clearInterval(id);
+    };
   }, [loadLive]);
 
   const pending = reports.filter((r) => r.status === "new").length;
@@ -919,7 +926,8 @@ export default function AdminPage() {
               Citizens {citizenUsers}
             </span>
           </div>
-          <div className="rounded-xl border border-line overflow-hidden">
+          <div className="rounded-xl border border-line overflow-x-auto">
+            <div className="min-w-[600px]">
             <div className="grid grid-cols-[1.2fr_1fr_0.6fr_0.5fr_0.7fr] gap-2 px-4 py-2.5 bg-raised/40 font-mono text-[10px] tracking-wide text-slate border-b border-line">
               <span>NAME</span>
               <span>CONTACT</span>
@@ -965,6 +973,7 @@ export default function AdminPage() {
                 </span>
               </div>
             ))}
+            </div>
           </div>
         </div>
       )}

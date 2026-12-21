@@ -8,6 +8,7 @@ real-time 3D tick loop to the database.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import threading
 from uuid import uuid4
 
 from app.schemas.rescue_robot import (
@@ -17,6 +18,8 @@ from app.schemas.rescue_robot import (
     RescueTelemetryRecord,
 )
 
+_MAX_MISSIONS = 200
+_lock = threading.RLock()
 _missions: dict[str, RescueMissionRecord] = {}
 _latest_telemetry: RescueTelemetryRecord | None = None
 _event_log: list[dict] = []
@@ -27,30 +30,36 @@ def _now() -> datetime:
 
 
 def create_mission(payload: RescueMissionCreate) -> RescueMissionRecord:
-    now = _now()
-    mid = payload.mission_id or f"MISSION-{uuid4().hex[:6].upper()}"
-    rec = RescueMissionRecord(
-        mission_id=mid,
-        mission_type=payload.mission_type,
-        hazard=payload.hazard,
-        priority=payload.priority,
-        target_label=payload.target_label,
-        objective=payload.objective,
-        robot_id=payload.robot_id,
-        status="created",
-        created_at=now,
-        updated_at=now,
-    )
-    _missions[mid] = rec
-    _event_log.insert(
-        0,
-        {
-            "ts": now.isoformat(),
-            "message": f"Mission {mid} created ({payload.hazard})",
-        },
-    )
-    _event_log[:] = _event_log[:200]
-    return rec
+    with _lock:
+        now = _now()
+        mid = payload.mission_id or f"MISSION-{uuid4().hex[:6].upper()}"
+        if mid in _missions:
+            mid = f"{mid}-{uuid4().hex[:4].upper()}"
+        rec = RescueMissionRecord(
+            mission_id=mid,
+            mission_type=payload.mission_type,
+            hazard=payload.hazard,
+            priority=payload.priority,
+            target_label=payload.target_label,
+            objective=payload.objective,
+            robot_id=payload.robot_id,
+            status="created",
+            created_at=now,
+            updated_at=now,
+        )
+        _missions[mid] = rec
+        if len(_missions) > _MAX_MISSIONS:
+            oldest_id = min(_missions, key=lambda k: _missions[k].created_at)
+            _missions.pop(oldest_id, None)
+        _event_log.insert(
+            0,
+            {
+                "ts": now.isoformat(),
+                "message": f"Mission {mid} created ({payload.hazard})",
+            },
+        )
+        _event_log[:] = _event_log[:200]
+        return rec
 
 
 def list_missions() -> list[RescueMissionRecord]:

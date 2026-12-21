@@ -297,12 +297,20 @@ export function createEngine(initialScenario = "flood") {
   function beginUnstick(message) {
     const pose = motors.getPose();
     const goal = state.mission?.goal || world.base;
-    // Instant geometric backoff so Return-to-Base is not stuck forever
-    // against a wall/debris (sensors alone can thrash in corners).
-    const backX = clampNum(pose.x - Math.sin(pose.yaw) * 2.0, -15, 15);
-    const backZ = clampNum(pose.z - Math.cos(pose.yaw) * 2.0, -15, 15);
     const newYaw = pose.yaw + 1.1;
-    motors.teleport(backX, backZ, newYaw);
+    // Try geometric backoff distances without teleporting inside obstacles.
+    let targetX = pose.x;
+    let targetZ = pose.z;
+    for (const stepDist of [2.0, 1.2, 0.6]) {
+      const cx = clampNum(pose.x - Math.sin(pose.yaw) * stepDist, -15, 15);
+      const cz = clampNum(pose.z - Math.cos(pose.yaw) * stepDist, -15, 15);
+      if (!wouldCollide(cx, cz, world.entities)) {
+        targetX = cx;
+        targetZ = cz;
+        break;
+      }
+    }
+    motors.teleport(targetX, targetZ, newYaw);
 
     state._escapeUntil = Date.now() + 600;
     state._ignoreObstaclesUntil = Date.now() + 700;
@@ -332,6 +340,13 @@ export function createEngine(initialScenario = "flood") {
     emit();
   }
 
+  async function waitArmIdle(maxMs = 2000) {
+    const deadline = Date.now() + maxMs;
+    while (arm.isBusy() && Date.now() < deadline) {
+      await wait(60);
+    }
+  }
+
   async function tryArmClearDebris() {
     const pose = motors.getPose();
     const debris = nearestMovableDebris(pose, world.entities, 2.4);
@@ -340,18 +355,20 @@ export function createEngine(initialScenario = "flood") {
     setStatus("ARM_ACTIVE");
     log(`Arm: approaching debris ${debris.id}`);
     await arm.execute("MOVE_ARM");
-    await wait(200);
+    await waitArmIdle();
     const pick = await arm.execute("PICK_OBJECT", { objectId: debris.id });
     if (pick.ok) {
       debris.held = true;
       state.armHoldingId = debris.id;
       log("Arm: CLOSE_GRIPPER / PICK_OBJECT");
+      await waitArmIdle();
       // Drop aside
       debris.x = pose.x + Math.sin(pose.yaw + 1.2) * 1.5;
       debris.z = pose.z + Math.cos(pose.yaw + 1.2) * 1.5;
       debris.held = false;
       debris.passable = true;
       await arm.execute("DROP_OBJECT");
+      await waitArmIdle();
       log("Arm: debris cleared from path");
       state.armHoldingId = null;
       // Replan
@@ -588,7 +605,7 @@ export function createEngine(initialScenario = "flood") {
       }
     }
 
-    if (["COMPLETED", "FAILED", "EMERGENCY"].includes(state.status) && state.status !== "EMERGENCY") {
+    if (["COMPLETED", "FAILED"].includes(state.status)) {
       motors.stop();
       emit();
       return getSnapshot();

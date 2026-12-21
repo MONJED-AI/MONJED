@@ -78,6 +78,9 @@ def _is_number(value: Any) -> bool:
     )
 
 
+import math
+
+
 def _values_equal(
     ai_value: Any,
     backend_value: Any,
@@ -85,9 +88,10 @@ def _values_equal(
     """
     Compare backend-controlled values.
 
-    Backend-owned values require exact equality.
+    Backend-owned values require exact equality (with float tolerance).
     """
-
+    if _is_number(ai_value) and _is_number(backend_value):
+        return math.isclose(float(ai_value), float(backend_value), rel_tol=1e-6, abs_tol=1e-6)
     return ai_value == backend_value
 
 
@@ -1037,37 +1041,7 @@ def validate_alert(
         )
 
     # ========================================================
-    # 11. DEFENSIVE BACKEND DECISION CHECK
-    # ========================================================
-
-    if backend_decision:
-
-        if (
-            "decision_status"
-            not in backend_decision
-        ):
-            errors.append(
-                "Backend decision is missing decision_status."
-            )
-
-        if (
-            "current_action"
-            not in backend_decision
-        ):
-            errors.append(
-                "Backend decision is missing current_action."
-            )
-
-        if (
-            "backup_action"
-            not in backend_decision
-        ):
-            errors.append(
-                "Backend decision is missing backup_action."
-            )
-
-    # ========================================================
-    # 12. FINAL RESULT
+    # 11. FINAL RESULT
     # ========================================================
 
     return {

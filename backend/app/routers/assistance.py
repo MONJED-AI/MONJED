@@ -104,25 +104,45 @@ def _guest_request_priority(request_type: str) -> str:
 
 
 _distress_attempts: dict[str, deque[float]] = defaultdict(deque)
+_distress_ip_attempts: dict[str, deque[float]] = defaultdict(deque)
 _distress_lock = Lock()
 _DISTRESS_WINDOW_SECONDS = 600
 _DISTRESS_LIMIT = 3
+_DISTRESS_IP_LIMIT = 6
 
 
-def _enforce_distress_rate_limit(client_key: str) -> None:
+def _prune_window(bucket: dict[str, deque[float]], now: float) -> None:
+    if len(bucket) <= 500:
+        return
+    expired = [k for k, dq in bucket.items() if not dq or now - dq[-1] >= _DISTRESS_WINDOW_SECONDS]
+    for k in expired:
+        bucket.pop(k, None)
+
+
+def _check_bucket(bucket: dict[str, deque[float]], key: str, limit: int, now: float) -> None:
+    attempts = bucket[key]
+    while attempts and now - attempts[0] >= _DISTRESS_WINDOW_SECONDS:
+        attempts.popleft()
+    if len(attempts) >= limit:
+        retry_after = max(1, int(_DISTRESS_WINDOW_SECONDS - (now - attempts[0])))
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many distress submissions. Please wait before trying again.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+def _enforce_distress_rate_limit(client_ip: str, phone: str) -> None:
     now = monotonic()
+    ip_key = client_ip.strip() or "unknown"
+    pair_key = f"{ip_key}:{phone.strip()}"
     with _distress_lock:
-        attempts = _distress_attempts[client_key]
-        while attempts and now - attempts[0] >= _DISTRESS_WINDOW_SECONDS:
-            attempts.popleft()
-        if len(attempts) >= _DISTRESS_LIMIT:
-            retry_after = max(1, int(_DISTRESS_WINDOW_SECONDS - (now - attempts[0])))
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many distress submissions. Please wait before trying again.",
-                headers={"Retry-After": str(retry_after)},
-            )
-        attempts.append(now)
+        _prune_window(_distress_attempts, now)
+        _prune_window(_distress_ip_attempts, now)
+        _check_bucket(_distress_ip_attempts, ip_key, _DISTRESS_IP_LIMIT, now)
+        _check_bucket(_distress_attempts, pair_key, _DISTRESS_LIMIT, now)
+        _distress_ip_attempts[ip_key].append(now)
+        _distress_attempts[pair_key].append(now)
 
 
 def _assign_best_available(request_record: AssistanceRequestRecord):
@@ -194,7 +214,7 @@ def _authorize_volunteer_or_admin(current_user: dict, volunteer_id: str) -> None
 # ============================================================
 
 @router.post("/distress", response_model=dict)
-async def create_distress_signal(
+def create_distress_signal(
     payload: DistressRequest,
     request: Request,
     background_tasks: BackgroundTasks
@@ -205,7 +225,7 @@ async def create_distress_signal(
     and logs the emergency request.
     """
     client_ip = request.client.host if request.client else "unknown"
-    _enforce_distress_rate_limit(f"{client_ip}:{payload.phone.strip()}")
+    _enforce_distress_rate_limit(client_ip, payload.phone)
 
     # 1. Automatic Guest Account Provisioning
     user = get_or_create_guest_user(payload.phone)

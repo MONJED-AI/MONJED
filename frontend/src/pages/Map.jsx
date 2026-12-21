@@ -205,7 +205,10 @@ export default function MapPage() {
 }, []);
 
   useEffect(() => {
-    loadMapRisk();
+    const timer = setTimeout(() => {
+      void loadMapRisk();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadMapRisk]);
 
   const homeCountry = useMemo(
@@ -214,9 +217,14 @@ export default function MapPage() {
   );
 
   useEffect(() => {
-    setSelected(homeCountry);
-    setFocusedHome(true);
-  }, [homeCountry]);
+    const timer = setTimeout(() => {
+      setSelected((prev) => {
+        if (!prev) return homeCountry;
+        return countries.find((c) => c.code === prev.code) || homeCountry;
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [countries, homeCountry]);
 
   function selectCountry(c) {
     setSelected(c);

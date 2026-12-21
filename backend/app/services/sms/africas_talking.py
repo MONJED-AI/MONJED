@@ -34,9 +34,21 @@ from app.services.sms.config import (
 # ============================================================
 
 
-AFRICAS_TALKING_SMS_URL = (
+AFRICAS_TALKING_SANDBOX_URL = (
     "https://api.sandbox.africastalking.com/version1/messaging"
 )
+AFRICAS_TALKING_LIVE_URL = (
+    "https://api.africastalking.com/version1/messaging"
+)
+
+
+def _resolve_sms_url() -> str:
+    if (AFRICAS_TALKING_USERNAME or "").strip().lower() == "sandbox":
+        return AFRICAS_TALKING_SANDBOX_URL
+    return AFRICAS_TALKING_LIVE_URL
+
+
+AFRICAS_TALKING_SMS_URL = _resolve_sms_url()
 
 
 REQUEST_TIMEOUT_SECONDS = 15

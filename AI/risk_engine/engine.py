@@ -110,7 +110,9 @@ def _build_risk_result(
             features,
 
         "data_available":
-            True,
+            bool(features.get("data_available", True))
+            if isinstance(features, dict)
+            else True,
 
         "data_source":
             data_source,

@@ -63,19 +63,23 @@ function ProfilePanel({ open, onClose }) {
 
   useEffect(() => {
     if (!open || !session) return;
-    setForm({
-      name: session.name || "",
-      phone: session.phone || "",
-      email: session.email || "",
-      organization: session.organization || "",
-      title: session.title || "",
-      zone: session.zone || "",
-      country: session.country || "",
-      vehicleType: session.vehicleType || "",
-      capacity: session.capacity ?? "",
-    });
-    setMsg("");
-    setErr("");
+    const timer = setTimeout(() => {
+      const rawPhone = session.phone || "";
+      setForm({
+        name: session.name || "",
+        phone: rawPhone.includes("*") ? "" : rawPhone,
+        email: session.email || "",
+        organization: session.organization || "",
+        title: session.title || "",
+        zone: session.zone || "",
+        country: session.country || "",
+        vehicleType: session.vehicleType || "",
+        capacity: session.capacity ?? "",
+      });
+      setMsg("");
+      setErr("");
+    }, 0);
+    return () => clearTimeout(timer);
   }, [open, session]);
 
   if (!open) return null;
