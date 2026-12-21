@@ -173,7 +173,22 @@ def get_current_user(
         )
     claims = decode_access_token(credentials.credentials)
     user = get_user(str(claims["sub"]))
-    if user is None or not user.get("is_verified", False):
+    if user is None:
+        env = os.getenv("ENVIRONMENT", "development").strip().lower()
+        demo = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+        if env != "production" and demo:
+            return {
+                "user_id": str(claims["sub"]),
+                "role": str(claims["role"]).strip().lower(),
+                "display_name": "MONJED User",
+                "is_verified": True,
+            }
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="The authenticated account is unavailable or unverified.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if not user.get("is_verified", False):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="The authenticated account is unavailable or unverified.",

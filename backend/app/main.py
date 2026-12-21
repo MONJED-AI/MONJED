@@ -103,14 +103,15 @@ def initialize_application():
         admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
         if admin_email and len(admin_password) >= 8:
-            from uuid import uuid4
+            import hashlib
             from app.services.auth_service import hash_password
             from database.users_repository import create_user, get_user_by_email
 
             if get_user_by_email(admin_email) is None:
+                stable_admin_id = f"admin_{hashlib.sha256(admin_email.encode('utf-8')).hexdigest()[:24]}"
                 create_user(
                     {
-                        "user_id": f"admin_{uuid4().hex}",
+                        "user_id": stable_admin_id,
                         "display_name": os.getenv("ADMIN_DISPLAY_NAME", "MONJED Admin").strip() or "MONJED Admin",
                         "email": admin_email,
                         "password_hash": hash_password(admin_password),
