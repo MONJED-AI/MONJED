@@ -51,6 +51,22 @@ db = None
 _connection_lock = threading.RLock()
 
 
+def _is_demo_fallback_allowed() -> bool:
+    env = os.getenv("ENVIRONMENT", "development").strip().lower()
+    demo = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+    return env != "production" and demo
+
+
+def _use_mongomock_database():
+    global client, db
+    import mongomock
+
+    client = mongomock.MongoClient()
+    db = client[DB_NAME]
+    logger.warning("Using in-memory mongomock database (DEMO_MODE=true): %s", DB_NAME)
+    return db
+
+
 def connect_to_mongodb():
     """
     Connect to MongoDB and return MONJED database.
@@ -65,6 +81,16 @@ def connect_to_mongodb():
         MONGO_URI = _current_mongo_uri()
         DB_NAME = _current_db_name()
         _validate_mongo_uri(MONGO_URI)
+
+        # In DEMO_MODE without an explicit external MONGO_URI, use in-memory mongomock immediately.
+        if _is_demo_fallback_allowed() and (
+            not os.getenv("MONGO_URI", "").strip()
+            or MONGO_URI.lower().startswith(("mongodb://localhost", "mongodb://127.0.0.1"))
+        ):
+            try:
+                return _use_mongomock_database()
+            except ImportError:
+                pass
 
         candidate = None
         try:
@@ -86,6 +112,11 @@ def connect_to_mongodb():
                 candidate.close()
             client = None
             db = None
+            if _is_demo_fallback_allowed():
+                try:
+                    return _use_mongomock_database()
+                except ImportError:
+                    pass
             raise RuntimeError(
                 "MongoDB connection failed. Check MONGO_URI, network access, "
                 "TLS settings, and database credentials."
@@ -130,7 +161,10 @@ def check_database_health() -> dict:
     """Return a secret-safe MongoDB readiness result."""
     try:
         active_db = get_database()
-        active_db.command("ping")
+        try:
+            active_db.command("ping")
+        except NotImplementedError:
+            return {"ok": True, "database": active_db.name, "mode": "in_memory_demo"}
         return {"ok": True, "database": active_db.name}
     except Exception as exc:
         return {

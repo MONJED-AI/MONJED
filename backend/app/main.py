@@ -99,6 +99,32 @@ def initialize_application():
             len(created_indexes),
         )
 
+        # Auto-seed initial admin account when ADMIN_EMAIL & ADMIN_PASSWORD are provided.
+        admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+        admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
+        if admin_email and len(admin_password) >= 8:
+            from uuid import uuid4
+            from app.services.auth_service import hash_password
+            from database.users_repository import create_user, get_user_by_email
+
+            if get_user_by_email(admin_email) is None:
+                create_user(
+                    {
+                        "user_id": f"admin_{uuid4().hex}",
+                        "display_name": os.getenv("ADMIN_DISPLAY_NAME", "MONJED Admin").strip() or "MONJED Admin",
+                        "email": admin_email,
+                        "password_hash": hash_password(admin_password),
+                        "role": "admin",
+                        "zone_id": os.getenv("ADMIN_ZONE_ID", "KE").strip() or "KE",
+                        "country": "Kenya",
+                        "preferred_language": "en",
+                        "notification_consent": True,
+                        "notifications_enabled": True,
+                        "is_verified": True,
+                    }
+                )
+                logger.info("Seeded initial admin account for %s", admin_email)
+
     except Exception:
 
         if environment == "production" or not demo_mode:
