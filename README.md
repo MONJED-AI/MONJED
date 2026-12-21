@@ -7,7 +7,7 @@
 
 <!-- Animated Typing Tagline -->
 <a href="https://monjed-ai.vercel.app">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=780&lines=From+Risk+Intelligence+to+Resilient+Action.;The+System+Decides.+AI+Communicates.;Flood+%2B+Earthquake+Engines+%C2%B7+3D+Rescue+Robot+%C2%B7+SMS+%26+LoRa.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination." alt="MONJED AI Animated Tagline" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=820&lines=From+Risk+Intelligence+to+Resilient+Action.;The+System+Decides.+AI+Communicates.;Flood+%2B+Earthquake+Engines+%C2%B7+3D+Rescue+Robot+%C2%B7+SMS+%26+LoRa.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination.;Accessibility-First+Volunteer+Dispatch+%26+Offline+IoT+Resilience." alt="MONJED AI Animated Tagline" />
 </a>
 
 <br/>
@@ -16,14 +16,28 @@
 [![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-ai.vercel.app)
 [![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED-AI?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED-AI/releases/tag/v1.0.0)
 [![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED-AI/ci.yml?branch=main&label=CI%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED-AI/actions/workflows/ci.yml)
-[![Languages](https://img.shields.io/badge/ALERTS-EN%20%7C%20AR%20%7C%20FR%20%7C%20SW-F59E0B?style=for-the-badge&logo=googletranslate&logoColor=white)](#-controlled-multilingual-ai-communication)
+[![Languages](https://img.shields.io/badge/ALERTS-EN%20%7C%20AR%20%7C%20FR%20%7C%20SW-F59E0B?style=for-the-badge&logo=googletranslate&logoColor=white)](#-controlled-multilingual-ai--zero-hallucination-contract)
+
+<!-- Quick Navigation Bar -->
+<p>
+  <a href="#-the-problem--why-monjed">The Problem</a> ·
+  <a href="#%EF%B8%8F-animated-system-architecture">Architecture</a> ·
+  <a href="#-platform-capabilities">Capabilities</a> ·
+  <a href="#-live-web-platform-tour">Web Tour</a> ·
+  <a href="#-scientific-risk-engines">Risk Engines</a> ·
+  <a href="#-controlled-multilingual-ai--zero-hallucination-contract">AI Safety</a> ·
+  <a href="#-3d-rescue-robot-digital-twin">3D Robot Twin</a> ·
+  <a href="#-hardware-iot--lora-field-nodes">Hardware IoT</a> ·
+  <a href="#-api-reference">API</a> ·
+  <a href="#-quick-start--deployment">Quick Start</a>
+</p>
 
 <br/>
 
 <!-- 3D Visual Command Center & Rescue Robot Showcase -->
-<img src="./assets/hero-3d.jpg" alt="MONJED AI 3D Holographic Command Table and Autonomous Rescue Robot" width="100%" style="border-radius: 16px;" />
+<img src="./assets/hero-3d.jpg" alt="MONJED AI 3D Holographic Command Table and Autonomous Rescue Robot" width="100%" />
 
-<sub><i>3D Holographic Risk Intelligence &amp; Autonomous Rescue Robot Digital Twin — Built for Real-World Disaster Resilience.</i></sub>
+<sub><i>3D Holographic Risk Intelligence &amp; Autonomous Rescue Robot Digital Twin — Engineered for Real-World Disaster Resilience.</i></sub>
 
 </div>
 
@@ -31,15 +45,39 @@
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
-## 🎯 Core Philosophy
+## 🚨 The Problem & Why MONJED
+
+During floods and earthquakes, **receiving a raw warning is rarely enough to save a life.**
+
+Communities on the frontlines face compounding operational barriers:
+- **Zero or degraded internet connectivity** during storms and infrastructure outages.
+- **Blocked roads, damaged bridges, and rapidly changing local hazards** not yet reflected in satellite feeds.
+- **Technical jargon and language barriers** that slow down life-saving decisions.
+- **Unmet accessibility and medical needs** (mobility limitations, visual/hearing impairments, pregnancy, diabetes, or children needing safe evacuation).
+- **Disconnected emergency response** where distress calls never reach the nearest qualified local volunteer or rescue unit.
+
+### Traditional Warning Systems vs. MONJED AI
+
+| Dimension | Traditional Early Warning | 🌍 MONJED AI Platform |
+| :--- | :--- | :--- |
+| **Hazard Modeling** | Single-hazard, opaque alerts | Independent **Flood** & **Earthquake** scientific engines (`0–100` score + confidence + reasons) |
+| **Local Ground Truth** | Ignored or manually delayed | Real-time **Community Reports** correlated with **USGS**, **NASA POWER**, and **GDACS** |
+| **Decision Authority** | Uncontrolled AI or static templates | **Deterministic Backend Decision Core** — *"The system decides. AI communicates."* |
+| **AI Safety** | Prone to hallucinations & drift | Strict JSON schema + **Zero-Hallucination Output Validator** |
+| **Inclusivity** | One-size-fits-all English text | **4 Languages (`EN`, `AR`, `FR`, `SW`)** + Accessibility-adapted instructions |
+| **Last-Mile Action** | Stops at publishing an alert | **Volunteer Auto-Dispatch**, **SMS (Africa's Talking)**, **3D Rescue Robot Twin**, & **LoRa 433 MHz IoT** |
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🎯 Core Architectural Principle
 
 > ### **"The system decides. AI communicates."**
 >
-> Traditional warning systems stop at publishing raw hazard scores. **MONJED AI** bridges the entire human survival journey:
->
-> **`Risk Intelligence` ➔ `Deterministic Decision` ➔ `Controlled AI Communication` ➔ `Accessible Action` ➔ `Human & Robotic Rescue`**
+> **`Risk Intelligence` ➔ `Community Evidence` ➔ `Deterministic Decision` ➔ `Controlled AI Communication` ➔ `Accessible Action` ➔ `Human & Robotic Rescue`**
 
-Artificial Intelligence is **never** allowed to calculate scientific risk, invent emergency actions, or override backend safety decisions. Every AI-generated alert passes a strict schema and value-integrity validator before reaching a single citizen.
+Artificial Intelligence is **strictly prohibited** from calculating scientific risk, changing severity levels, inventing evacuation instructions, or overriding backend safety decisions. Every AI-generated alert is verified against protected backend values before delivery.
 
 <br/>
 
@@ -51,21 +89,38 @@ Artificial Intelligence is **never** allowed to calculate scientific risk, inven
   <img src="./assets/architecture.svg" alt="MONJED AI Animated Layered Architecture" width="100%" />
 </div>
 
+### Layer-by-Layer Architecture Breakdown
+
+| Layer | Module(s) | Core Responsibility |
+| :--- | :--- | :--- |
+| **01 · Signal & Telemetry** | `backend/app/services/intelligence/`, `Hardware/` | Ingests USGS seismic feeds, NASA POWER rainfall, GDACS global alerts, community reports, and ESP32/LoRa field sensors. |
+| **02 · Scientific Risk** | `AI/risk_engine/`, `backend/app/services/*_risk.py` | Independently calculates flood and earthquake risk scores (`0–100`), levels (`low` / `moderate` / `high` / `critical`), confidence, and explainable reasons. |
+| **03 · Decision Core** | `backend/app/engines/decision.py`, `AI/decision_engine/` | Deterministic source of truth that fuses scientific risk with recent community evidence to select `current_action`, `backup_action`, and human-review escalation. |
+| **04 · Accessibility & Distress** | `backend/app/services/accessibility_*.py`, `distress_intelligence.py` | Adapts guidance for mobility, visual, hearing, and cognitive needs and detects urgent rescue/medical escalation signals. |
+| **05 · Controlled AI & Gate** | `AI/ai_alert/`, `backend/app/services/ai_adapter.py` | Formats approved decisions into clear multilingual alerts via OpenAI Structured Outputs and validates every protected field before release. |
+| **06 · Resilient Action** | `frontend/`, `backend/app/services/sms/`, `auto_dispatch.py` | Delivers alerts and coordinates response across the Web Platform, 3D Rescue Robot Twin, Volunteer Auto-Dispatch, and Africa's Talking SMS. |
+
 <details>
-<summary><b>🔎 Expand Interactive Architecture Graph (Mermaid)</b></summary>
+<summary><b>🔎 Expand End-to-End Lifecycle Sequence Diagram (Mermaid)</b></summary>
 
 ```mermaid
-flowchart LR
-    A["🛰️ External & Field Signals\nUSGS · NASA POWER · GDACS\nCommunity Reports · ESP32 LoRa"] --> B1["🌊 Flood Risk Engine"]
-    A --> B2["🌎 Earthquake Engine"]
-    B1 --> C["⚖️ Deterministic Decision Engine\n(Single Source of Truth)"]
-    B2 --> C
-    C --> D["♿ Accessibility Context\nMobility · Visual · Hearing · Cognitive"]
-    D --> E["🤖 Controlled AI Layer\nStrict JSON Schema (EN · AR · FR · SW)"]
-    E --> F["🛡️ Output Validator\nZero-Hallucination Gate"]
-    F --> G1["🌐 React Web Platform\nMap · Help · Admin · Volunteer"]
-    F --> G2["🤖 3D Rescue Robot Twin\nThree.js · A* Nav · Debris Arm"]
-    F --> G3["📱 Low-Connectivity SMS\nAfrica's Talking"]
+sequenceDiagram
+    autonumber
+    participant Ext as 🛰️ USGS / NASA / Community
+    participant Risk as 🌊 Risk Engine
+    participant Dec as ⚖️ Decision Engine
+    participant AI as 🤖 Controlled AI + Validator
+    participant DB as 🗄️ MongoDB
+    participant Out as 📱 SMS / Web / Volunteers
+
+    Ext->>Risk: Environmental + seismic + field signals
+    Risk->>Dec: Independent RiskAssessment (score, level, confidence)
+    Dec->>DB: Load recent verified community evidence
+    Dec->>Dec: Compute deterministic actions + escalation flag
+    Dec->>AI: Protected decision payload + accessibility context
+    AI->>AI: Generate structured multilingual alert & validate integrity
+    AI->>DB: Persist risk snapshot, decision, alert, and AI log
+    AI->>Out: Dispatch web alert, Africa's Talking SMS, & auto-match volunteers
 ```
 
 </details>
@@ -80,34 +135,179 @@ flowchart LR
   <tr>
     <td width="50%" valign="top">
       <h3>🌊 Independent Multi-Hazard Engines</h3>
-      <p>Flood and earthquake hazards are modeled independently using live <b>NASA POWER</b>, <b>USGS</b>, and <b>GDACS</b> datasets — producing transparent <code>0–100</code> risk scores, confidence metrics, and explainable scientific reasons.</p>
+      <p>Flood and earthquake hazards are evaluated separately so neither masks the other. Integrates live <b>NASA POWER</b>, <b>USGS</b>, and <b>GDACS</b> feeds with resilient outage handling and <code>NaN</code>-safe normalization.</p>
     </td>
     <td width="50%" valign="top">
       <h3>⚖️ Deterministic Decision Core</h3>
-      <p>Backend rules combine scientific risk with verified <b>Community Reports</b> (flooded roads, trapped people, damaged structures) to produce authoritative <code>current_action</code>, <code>backup_action</code>, and human-review escalation.</p>
+      <p>Combines scientific risk with verified <b>Community Reports</b> (rising water, blocked roads, structural damage, people trapped) to output authoritative safety actions and automatic <code>human_review_required</code> escalation.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <h3>🤖 Controlled Multilingual AI Alerts</h3>
-      <p>Translates approved backend decisions into calm, clear, SMS-ready alerts in <b>English, Arabic, French, and Swahili</b> — guarded by a strict output validator that rejects any altered risk level or action.</p>
+      <p>Generates calm, plain-language, SMS-ready warnings in <b>English, Arabic (RTL), French, and Swahili</b> using OpenAI Structured Outputs — verified by a strict validator that blocks hallucinated risk scores or actions.</p>
     </td>
     <td width="50%" valign="top">
       <h3>🦾 3D Rescue Robot Digital Twin</h3>
-      <p>Real-time <b>Three.js</b> command center featuring autonomous A* pathfinding, ultrasonic obstacle avoidance, an articulated debris-clearing robotic arm, thermal/gas sensors, and live API telemetry mirroring.</p>
+      <p>Interactive <b>Three.js</b> command center with autonomous A* pathfinding, ultrasonic obstacle avoidance, an articulated debris-clearing robotic arm, thermal/gas/battery telemetry, and backend mission mirroring.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <h3>♿ Accessibility &amp; Volunteer Auto-Dispatch</h3>
-      <p>Citizens can submit public distress requests (with mobility, visual, hearing, cognitive, pregnancy, or diabetes needs) and get automatically matched to the best available qualified volunteer responder.</p>
+      <p>Supports public guest distress requests (no login required) with accessibility and medical needs (<code>mobility</code>, <code>visual</code>, <code>hearing</code>, <code>cognitive</code>, <code>pregnant</code>, <code>diabetes</code>) and atomically matches the best qualified responder.</p>
     </td>
     <td width="50%" valign="top">
       <h3>📡 Low-Connectivity SMS &amp; LoRa IoT</h3>
-      <p>Reaches communities with zero internet via <b>Africa's Talking SMS</b> broadcasts and <b>ESP32 + SX1278 LoRa (433 MHz)</b> field sensor nodes with ultrasonic flood, MPU6050 seismic, MQ-2 gas, and flame detection.</p>
+      <p>Delivers alerts even when internet fails via <b>Africa's Talking SMS</b> (auto-switching Sandbox/Live URLs) and <b>ESP32 + SX1278 LoRa (433 MHz)</b> field nodes with ultrasonic flood, MPU6050 seismic, MQ-2 gas, and flame sensors.</p>
     </td>
   </tr>
 </table>
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🌐 Live Web Platform Tour
+
+Live Production URL: **[https://monjed-ai.vercel.app](https://monjed-ai.vercel.app)**
+
+| Route | Access Role | What It Does |
+| :--- | :--- | :--- |
+| **`/`** | Public | High-impact landing page with live multilingual SMS alert preview (`EN`, `SW`, `FR`, `AR`), dark/light mode, and platform walkthrough. |
+| **`/help`** | Public (No Login) | Rapid distress & assistance intake with GPS capture, optional accessibility & medical support chips, and instant volunteer matching. |
+| **`/map`** | Members (`citizen` / `volunteer` / `admin`) | Interactive Leaflet multi-zone risk map across 12 African & MENA zones with live flood/earthquake assessments and flood assessment simulator. |
+| **`/report`** | Members | Community hazard reporting with AI-assisted report analysis (detecting trapped people, blocked roads, rising water) saved to MongoDB. |
+| **`/trends`** | Members | Historical flood vs. earthquake risk trend visualizations powered by `/dashboard/risks`. |
+| **`/volunteer`** | Public Auth | Dedicated Volunteer registration/login (with skills, vehicle type, passenger capacity) and Staff/Admin operations login tab. |
+| **`/volunteer/dashboard`** | Volunteer | Private responder inbox (`/assistance/volunteers/me/requests`), mission lifecycle controls (`Start` → `Resolve`), and availability toggle. |
+| **`/admin`** | Admin | Operations command center: live KPI overview, community report verification/resolution, assistance queue, user directory, and flood pipeline runner. |
+| **`/admin/rescue-robot`** | Admin | Full 3D Three.js Rescue Robot Digital Twin command center with Flood & Earthquake disaster scenarios, live telemetry, and mission dispatch. |
+| **`/about` & `/contact`** | Public | Platform mission overview and validated contact intake persisted in MongoDB. |
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🔬 Scientific Risk Engines
+
+### 🌊 Flood Risk Engine
+- **Inputs:** `rainfall_1h_mm`, `rainfall_24h_mm`, `previous_rainfall_24h_mm`, `data_age_minutes`, geographic coordinates (`latitude`, `longitude`), and NASA POWER precipitation history.
+- **Outputs:** Deterministic `risk_score` (`0–100`), `risk_level` (`low` / `moderate` / `high` / `critical`), `confidence` (`0.0–1.0`), human-readable `reasons`, `current_action`, and `backup_action`.
+- **Resilience:** Explicitly flags `data_available: false` when upstream feeds return fill values (`-999`) instead of masking outages as safe.
+
+### 🌎 Earthquake Risk Engine
+- **Inputs:** Live **USGS** seismic GeoJSON events (magnitude, depth, distance from zone) corroborated with **GDACS** multi-source hazard intelligence.
+- **Safety Guards:** Handles malformed upstream JSON, `null` geometries/properties, network outages, and `NaN` / `inf` values safely without false escalation.
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🤖 Controlled Multilingual AI & Zero-Hallucination Contract
+
+MONJED's AI communication layer (`AI/ai_alert/`) operates under a **strict safety contract**:
+
+| Protected Backend Field | AI Allowed to Modify? | Validation Enforcement |
+| :--- | :---: | :--- |
+| `risk_score` & `risk_level` | ❌ **NEVER** | Verified with float-safe equality against backend payload |
+| `confidence` & `hazards` | ❌ **NEVER** | Exact hazard type & score integrity check |
+| `current_action` & `backup_action` | ❌ **NEVER** | Must preserve backend-approved protective guidance |
+| `notification_required` | ❌ **NEVER** | AI cannot downgrade a backend-required alert |
+| `alert_message` & SMS copy | ✅ **YES** | Rewritten into calm, accessible, plain-language `EN / AR / FR / SW` |
+
+<details>
+<summary><b>📄 View Sample Validated Alert Output & SMS Format</b></summary>
+
+```json
+{
+  "language": "en",
+  "hazards": [
+    {
+      "type": "flood",
+      "risk_level": "critical",
+      "risk_score": 88,
+      "message": "Severe flash flooding detected in low-lying roads near your zone."
+    }
+  ],
+  "final_decision": {
+    "decision_status": "action_adjusted",
+    "notification_required": true,
+    "current_action": "Move away from flood-prone and low-lying areas and relocate to a safer elevated location if it is safe to do so.",
+    "backup_action": "Do not walk or drive through floodwater. If safe movement is not possible, remain in the safest available elevated location and request assistance."
+  }
+}
+```
+
+Formatted SMS output:
+```text
+MONJED ALERT — FLOOD RISK: CRITICAL
+DO: Move away from flood-prone and low-lying areas and relocate to a safer elevated location if it is safe to do so.
+BACKUP: Do not walk or drive through floodwater. If safe movement is not possible, remain in the safest available elevated location and request assistance.
+```
+
+</details>
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🦾 3D Rescue Robot Digital Twin
+
+Built in `frontend/src/lib/rescueRobot/` and `frontend/src/components/rescueRobot/`, the Rescue Robot Digital Twin is architected with clean hardware abstraction interfaces so the exact same mission controller can transition from Three.js simulation to physical ESP32/ROS hardware:
+
+- **Modular Hardware Interfaces (`interfaces.js`):** `MotorInterface`, `SensorInterface`, `ArmInterface`, `TelemetryInterface`, and `MissionInterface`.
+- **Autonomous Navigation (`navigation.js`):** 2D occupancy-grid **A\* pathfinding**, dynamic replanning around floodwater/rubble, collision-safe unstick recovery, and Return-to-Base (RTB).
+- **Articulated Debris-Clearing Arm (`engine.js` & `simulatedHardware.js`):** Full synchronized sequence (`MOVE_ARM` → `PICK_OBJECT` → `DROP_OBJECT`) that clears movable earthquake debris and recalculates routes in real time.
+- **Performance & Memory Safety:** Throttled React state snapshots (~20 FPS UI updates with 60 FPS WebGL rendering), cached pathline geometry updates, and full Three.js GPU resource disposal on unmount.
+- **API Telemetry Mirroring:** Admin-authenticated `/rescue-robot/missions` and `/rescue-robot/telemetry` endpoints keep backend operations synced with live robot state.
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## ♿ Accessibility-First & Volunteer Auto-Dispatch
+
+When a citizen submits a distress signal via `/help` (`POST /assistance/distress` or `POST /assistance/requests`):
+1. **Guest Provisioning:** Citizens without an account can still request emergency help using only their phone number and zone.
+2. **Need-Aware Skill Matching:** Selecting medical support needs (e.g., `pregnant` or `diabetes`) automatically enforces matching with a responder who holds `medical_support` skills; `mobility_assistance` and `transportation` prioritize responders with matching skills and vehicle capacity.
+3. **Atomic Concurrency Safety:** Volunteers are claimed atomically (`claim_volunteer`) so two concurrent emergencies never double-book the same responder.
+4. **Priority Queue Draining:** Higher-priority emergencies (`critical` → `high` → `moderate`) are automatically dispatched as soon as responders become available or resolve active missions.
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 📡 Hardware IoT & LoRa Field Nodes
+
+Located in [`Hardware/`](./Hardware/), MONJED includes ESP32-based offline disaster telemetry nodes for areas without cellular or internet coverage:
+
+| Node | File | Hardware Components | Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Field Sensor Transmitter** | `Hardware/Transmitter.ino` | ESP32, SX1278 LoRa (433 MHz), JSN-SR04T Waterproof Ultrasonic, MPU6050 IMU, MQ-2 Gas, Flame Sensors, DHT11, SH1106 OLED, Relays | Continuous flood depth, seismic vibration (`dynamicG`), fire/gas/rain sensing, local OLED + LED/buzzer alerts, LoRa packet broadcast, and cloud sync. |
+| **Local Alert Receiver** | `Hardware/Receiver.ino` | ESP32, SX1278 LoRa (433 MHz), SH1106 128×64 OLED, Dual Buzzers, Status LEDs | Receives 433 MHz LoRa hazard packets offline, parses EQ/Water/Fire/Gas/Rain telemetry, cycles 4 live OLED monitor pages, and drives local visual/audio alarms. |
+
+<br/>
+
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🔌 API Reference
+
+The FastAPI backend (`backend/app/main.py`) exposes modular, OpenAPI-documented endpoints:
+
+| Domain | Endpoints | Auth |
+| :--- | :--- | :--- |
+| **Health & Root** | `GET /`, `GET /health` | Public |
+| **Authentication** | `POST /auth/register`, `POST /auth/login`, `POST /auth/admin`, `POST /auth/verify-otp`, `POST /auth/contact` | Public (Admin registration blocked) |
+| **Users & Profiles** | `GET /users`, `GET /users/{id}/profile`, `PATCH /users/{id}/profile` | JWT (`self` or `admin`) |
+| **Risk Assessment** | `POST /risk/flood`, `POST /risk/earthquake` | Public |
+| **Decision & Accessibility** | `POST /decision/from-risk`, `POST /accessibility/adapt` | Public |
+| **Community Reports** | `POST /api/community-reports/analyze`, `POST /api/community-reports/submit`, `GET /api/community-reports`, `PATCH .../verify`, `PATCH .../resolve` | Submit: Public · Ops: `admin` |
+| **Assistance & Volunteers** | `POST /assistance/distress`, `POST /assistance/requests`, `GET /assistance/volunteers/me/requests`, `POST /assistance/requests/{id}/start`, `POST .../resolve` | Distress: Public (rate-limited) · Ops: JWT |
+| **Operations Pipelines** | `POST /pipeline/flood`, `POST /pipeline/earthquake` | `admin` only |
+| **Dashboard & Analytics** | `GET /dashboard/overview`, `GET /dashboard/risks`, `GET /dashboard/decisions`, `GET /dashboard/alerts`, `GET /dashboard/zones/{zone_id}`, `GET /dashboard/recipients/count` | `/risks`: Members · Others: `admin` |
+| **Rescue Robot Twin** | `GET /rescue-robot/health`, `POST /rescue-robot/missions`, `GET /rescue-robot/missions`, `POST /rescue-robot/telemetry`, `GET /rescue-robot/events` | `/health`: Public · Ops: `admin` |
+| **SMS Delivery** | `POST /sms/simulate`, `GET /sms/status` | `admin` only |
 
 <br/>
 
@@ -125,14 +325,15 @@ flowchart LR
 ![Leaflet](https://img.shields.io/badge/Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
-#### Backend, AI & Data
+#### Backend, AI & Persistence
 ![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic_v2-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
 ![OpenAI](https://img.shields.io/badge/OpenAI_Structured_Outputs-412991?style=for-the-badge&logo=openai&logoColor=white)
 ![Render](https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)
 
-#### Hardware & Automation
+#### Hardware & DevOps
 ![ESP32](https://img.shields.io/badge/ESP32-E7352C?style=for-the-badge&logo=espressif&logoColor=white)
 ![LoRa](https://img.shields.io/badge/LoRa_433MHz-0B3D91?style=for-the-badge&logo=radio&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions_CI-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
@@ -143,29 +344,48 @@ flowchart LR
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
-## 📂 Repository Structure
+## 📂 Repository Blueprint
 
 ```text
 MONJED-AI/
-├── frontend/               # React 19 + Vite + Tailwind + Leaflet + Three.js Rescue Robot Twin
-├── backend/                # FastAPI API, RBAC/JWT Auth, Pipelines, Volunteer Dispatch, SMS
-├── AI/                     # Independent Flood/Earthquake Risk Engines, Decision Core & AI Validator
-├── database/               # MongoDB Repositories, Deterministic Indexes & Connection Manager
-├── Hardware/               # ESP32 + SX1278 LoRa Field Transmitter & Alert Receiver Firmware
-├── docs/                   # Rescue Robot Digital Twin & Concept Architecture PDF Reports
-├── assets/                 # Animated SVG Banners, Architecture Diagrams & 3D Visuals
-└── .github/workflows/      # Automated CI (ESLint + Vite Build + Pytest) & Issue Auto-Assign
+├── assets/                          # Animated SVG banners, 3D hero showcase & architecture visuals
+│   ├── banner.svg                   # Animated 3D radar hero header
+│   ├── architecture.svg             # Animated 5-layer resilience pipeline
+│   ├── divider.svg                  # Animated glowing horizon pulse divider
+│   └── hero-3d.jpg                  # 3D holographic command table & rescue robot showcase
+├── frontend/                        # React 19 + Vite + Tailwind + Leaflet + Three.js
+│   ├── src/pages/                   # Landing, Map, Help, Report, Trends, Volunteer, Admin, RescueRobot
+│   ├── src/components/              # RiskMap, FloodAssessPanel, RescueScene, CommandCenter, Shells
+│   ├── src/lib/rescueRobot/         # Digital twin engine, A* navigation, simulated hardware interfaces
+│   └── vercel.json                  # SPA rewrites + HTTP security headers
+├── backend/                         # FastAPI production API
+│   ├── app/routers/                 # Auth, Users, Flood, Earthquake, Pipeline, Assistance, Dashboard, SMS, Robot
+│   ├── app/services/                # Intelligence layer (USGS/NASA/GDACS), SMS, Voice, Auth, Stores
+│   ├── app/engines/                 # Deterministic decision engine & volunteer matching engine
+│   └── scripts/                     # Admin seeding & OTP diagnostics
+├── AI/                              # Standalone AI & Risk Intelligence modules
+│   ├── ai_alert/                    # OpenAI client, prompts, schemas, strict validator, formatters
+│   ├── decision_engine/             # Deterministic operational decision logic
+│   └── risk_engine/                 # Independent flood & earthquake scoring engines
+├── database/                        # MongoDB repositories, deterministic indexes & connection manager
+├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (.ino)
+├── docs/                            # Digital Twin & Concept Budget PDF engineering reports
+├── render.yaml                      # Render production blueprint
+└── .github/workflows/               # MONJED CI (ESLint + Vite Build + Pytest) & Auto-Assign Issues
 ```
 
 <br/>
 
-## 🚀 Quick Start
+<img src="./assets/divider.svg" width="100%" alt="" />
+
+## 🚀 Quick Start & Deployment
 
 <details open>
-<summary><b>⚡ Run Frontend (React + Vite)</b></summary>
+<summary><b>⚡ 1. Run Frontend Locally (React + Vite)</b></summary>
 
 ```bash
-cd frontend
+git clone https://github.com/MONJED-AI/MONJED-AI.git
+cd MONJED-AI/frontend
 npm ci
 npm run dev
 ```
@@ -173,26 +393,51 @@ npm run dev
 </details>
 
 <details>
-<summary><b>🧠 Run Backend API (FastAPI + MongoDB)</b></summary>
+<summary><b>🧠 2. Run Backend API Locally (FastAPI + MongoDB)</b></summary>
 
 ```bash
-cd backend
+cd MONJED-AI/backend
 cp .env.example .env
 pip install -r requirements-dev.txt
 python -m uvicorn app.main:app --reload --port 8000
 ```
 
+Seed an initial administrator account:
+```bash
+cd MONJED-AI/backend
+python scripts/seed_admin.py
+```
+
 </details>
 
 <details>
-<summary><b>🧪 Run Automated Test Suite</b></summary>
+<summary><b>🔑 3. Key Environment Variables</b></summary>
+
+| Variable | Service | Purpose |
+| :--- | :--- | :--- |
+| `MONGO_URI` / `MONGO_DB_NAME` | Backend | MongoDB Atlas or local connection string (`Monjed`) |
+| `JWT_SECRET` | Backend | 32+ character signing key for HS256 access tokens |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | Backend / AI | Structured multilingual alert generation |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Backend | HTTPS email OTP delivery (preferred on Render) |
+| `AFRICAS_TALKING_USERNAME` / `AFRICAS_TALKING_API_KEY` | Backend | SMS delivery (`sandbox` auto-routes to sandbox; live username routes to production) |
+| `CORS_ORIGINS` / `CORS_ORIGIN_REGEX` | Backend | Allowed frontend origins |
+| `VITE_API_BASE_URL` | Frontend | Backend API base URL (defaults to `https://monjed.onrender.com` in production) |
+
+</details>
+
+<details>
+<summary><b>🧪 4. Run Automated Tests & Checks</b></summary>
 
 ```bash
-# Frontend lint & production build
+# Frontend ESLint + Production Build
 cd frontend && npm run lint && npm run build
 
-# Backend resilience, matching & alert tests
-cd backend && pytest app/test_hackathon_resilience.py app/services/test_volunteer_matching_safety.py app/services/test_alert_normalizer_phase8.py app/services/test_alert_dispatcher_phase8.py -v
+# Backend Pytest Suite (50+ resilience, matching & alert tests)
+cd backend && pytest \
+  app/test_hackathon_resilience.py \
+  app/services/test_volunteer_matching_safety.py \
+  app/services/test_alert_normalizer_phase8.py \
+  app/services/test_alert_dispatcher_phase8.py -v
 ```
 
 </details>
@@ -201,26 +446,45 @@ cd backend && pytest app/test_hackathon_resilience.py app/services/test_voluntee
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
-## 🛡️ Security & Production Engineering
+## 🛡️ Security & Engineering Standards
 
-- **Hardened RBAC & JWT Auth**: PBKDF2-SHA256 (`310,000` iterations), signed HS256 JWTs, OTP verification with rate-limiting and challenge binding, and restricted public registration (`citizen` / `volunteer` only).
-- **Protected Critical Pipelines**: Admin-gated `/pipeline/*`, `/dashboard/*`, and `/rescue-robot/*` endpoints with IP + phone distress rate limiting.
-- **Strict CORS & Security Headers**: Deployment-scoped CORS regex, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy`.
-- **Code-Split Production Bundle**: Route-level `React.lazy` splitting keeps the initial JS bundle lightweight (`~80 KB` gzipped) while lazy-loading Three.js and Leaflet on demand.
-- **Automated CI/CD**: Every push and PR runs **MONJED CI** (ESLint, Vite build, Python compile checks, and 50+ pytest tests) with automatic production deploys to [monjed-ai.vercel.app](https://monjed-ai.vercel.app).
+- **Hardened Authentication & RBAC**: PBKDF2-SHA256 (`310,000` iterations), signed HS256 JWTs verified against live DB roles, OTP challenges with 60s resend cooldown and max-attempt lockout, and public registration locked strictly to `citizen` and `volunteer`.
+- **Protected Critical Endpoints**: `/pipeline/*`, `/dashboard/*`, `/sms/*`, and `/rescue-robot/*` require authenticated `admin` roles; `/assistance/distress` enforces dual IP + phone sliding-window rate limiting.
+- **Strict CORS & Security Headers**: Deployment-scoped CORS regex (`monjed-*.vercel.app` / `onrender.com`) paired with `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Code-Split Bundle Performance**: `React.lazy` route splitting reduces initial JS payload by **76%** (`1,104 KB` ➔ `268 KB`, `~80 KB` gzipped), lazy-loading Three.js and Leaflet only on demand.
+- **Branch Protection & CI/CD**: Protected `main` branch with automated **MONJED CI** (`Frontend Lint & Build` + `Backend & AI Tests`) and automatic production deploys on [Vercel](https://monjed-ai.vercel.app).
 
 <br/>
-
-<div align="center">
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
+## 🗺️ Roadmap
+
+- [x] **Phase 1 — Core Engines & Persistence**: Independent Flood & Earthquake risk engines, deterministic Decision Core, MongoDB repositories & indexes.
+- [x] **Phase 2 — Controlled Multilingual AI & SMS**: OpenAI Structured Outputs (`EN`, `AR`, `FR`, `SW`), strict output validator, and Africa's Talking SMS integration.
+- [x] **Phase 3 — Web Platform, Volunteer Dispatch & 3D Twin**: React 19 + Leaflet Risk Map, Accessibility-aware Help & Volunteer Auto-Dispatch, Three.js Rescue Robot Digital Twin, Security Hardening, GitHub Actions CI, and Vercel Production Launch (`v1.0.0`).
+- [ ] **Phase 4 — Physical Hardware Bridge & Voice TTS**: Live ESP32/LoRa gateway streaming directly into `/rescue-robot/telemetry` and multilingual neural Voice TTS alerts for low-literacy & visually impaired communities.
+
 <br/>
 
-### 🌍 Built by **[MONJED AI](https://github.com/MONJED-AI)**
+<img src="./assets/divider.svg" width="100%" alt="" />
 
-[![Visit Live App](https://img.shields.io/badge/OPEN_MONJED_AI-https%3A%2F%2Fmonjed--ai.vercel.app-2563EB?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-ai.vercel.app)
+## 👥 Built by MONJED AI
 
-<sub>From Risk Intelligence to Resilient Action.</sub>
+<div align="center">
+
+<a href="https://github.com/MONJED-AI">
+  <img src="https://img.shields.io/badge/ORGANIZATION-MONJED--AI-1D4ED8?style=for-the-badge&logo=github&logoColor=white" alt="MONJED AI Organization" />
+</a>
+<a href="https://monjed-ai.vercel.app">
+  <img src="https://img.shields.io/badge/LAUNCH_WEB_APP-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch MONJED AI" />
+</a>
+<a href="https://github.com/MONJED-AI/MONJED-AI/releases/tag/v1.0.0">
+  <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.0.0-F59E0B?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.0.0" />
+</a>
+
+<br/><br/>
+
+<sub><b>MONJED AI</b> — <i>From Risk Intelligence to Resilient Action.</i></sub>
 
 </div>
