@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { Phone, Mail, KeyRound } from "lucide-react";
+import { Phone, Mail } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
-import { ApiError, verifyOtp } from "../lib/api.js";
+import { ApiError } from "../lib/api.js";
 import { useNavLoad } from "../components/PageLoader.jsx";
 import TextField from "../components/ui/TextField.jsx";
 import PasswordField from "../components/ui/PasswordField.jsx";
@@ -44,9 +44,6 @@ export default function VolunteerAuthPage() {
     signupVolunteer,
     loginAsVolunteer,
     loginAsAdmin,
-    setSession,
-    finishVolunteerLogin,
-    finishVolunteerAfterOtp,
   } = useAuth();
   const { go } = useNavLoad();
   const location = useLocation();
@@ -70,11 +67,6 @@ export default function VolunteerAuthPage() {
   const [zoneId, setZoneId] = useState("KE");
   const [busy, setBusy] = useState(false);
 
-  // OTP step (login + signup)
-  const [pendingOtpUser, setPendingOtpUser] = useState(null);
-  const [otpCode, setOtpCode] = useState("");
-  const [otpIntent, setOtpIntent] = useState("volunteer"); // admin | volunteer | signup
-
   useEffect(() => {
     if (redirected.current) return;
     if (isVolunteer) {
@@ -86,12 +78,6 @@ export default function VolunteerAuthPage() {
     }
   }, [isVolunteer, isAdmin, go]);
 
-  function homeForRole(role) {
-    if (role === "admin") return "/admin";
-    if (role === "volunteer") return "/volunteer/dashboard";
-    return "/map";
-  }
-
   async function onLogin(e) {
     e.preventDefault();
     setError("");
@@ -101,29 +87,11 @@ export default function VolunteerAuthPage() {
     const password = String(data.get("password") || "");
     try {
       if (mode === "staff") {
-        const res = await loginAsAdmin(identifier, password);
-        if (res?.requires_otp) {
-          setPendingOtpUser({
-            userId: res.user_id || res.user?.user_id,
-            email: res.email || identifier,
-          });
-          setOtpIntent("admin");
-          setMode("verify_otp");
-          return;
-        }
+        await loginAsAdmin(identifier, password);
         go("/admin", { label: "Opening operations…" });
         return;
       }
-      const res = await loginAsVolunteer(identifier, password);
-      if (res?.requires_otp) {
-        setPendingOtpUser({
-          userId: res.user_id || res.user?.user_id,
-          email: res.email || identifier,
-        });
-        setOtpIntent("volunteer");
-        setMode("verify_otp");
-        return;
-      }
+      await loginAsVolunteer(identifier, password);
       go(location.state?.from || "/volunteer/dashboard", {
         label: "Opening dashboard…",
       });
@@ -159,8 +127,7 @@ export default function VolunteerAuthPage() {
         throw new Error("Enter a vehicle passenger capacity between 1 and 100.");
       }
 
-      // 1. استدعاء الدالة من الـ Context المصلّح
-      const res = await signupVolunteer({
+      await signupVolunteer({
         name: String(data.get("name") || "").trim(),
         email: emailVal,
         phone: String(data.get("phone") || "").trim(),
@@ -172,77 +139,9 @@ export default function VolunteerAuthPage() {
         skills: selectedSkills,
       });
 
-      const targetUserId =
-        res?.user_id ||
-        res?.user?.user_id ||
-        res?.data?.user_id ||
-        res?.data?.user?.user_id;
-
-      const requiresOtp = Boolean(
-        res?.requires_otp ?? 
-        res?.data?.requires_otp ?? 
-        !res?.access_token
-      );
-
-      if (requiresOtp && targetUserId) {
-        setPendingOtpUser({ userId: targetUserId, email: emailVal });
-        setOtpIntent("signup");
-        setMode("verify_otp");
-      } else {
-        go("/volunteer/dashboard", { label: "Opening dashboard…" });
-      }
+      go("/volunteer/dashboard", { label: "Opening dashboard…" });
     } catch (err) {
       setError(getErrorMessage(err, "Signup failed"));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onVerifyOtp(e) {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-
-    try {
-      const res = await verifyOtp({
-        user_id: pendingOtpUser?.userId,
-        code: otpCode.trim(),
-      });
-
-      const role = res?.user?.role || otpIntent;
-      const userId =
-        res?.user?.user_id || pendingOtpUser?.userId;
-
-      // The backend creates the linked volunteer profile during OTP verification.
-      if (role === "volunteer") {
-        if (otpIntent === "signup") {
-          await finishVolunteerAfterOtp(userId, res);
-        } else {
-          await finishVolunteerLogin(res);
-        }
-      } else if (setSession) {
-        setSession(res);
-      }
-
-      const dest =
-        otpIntent === "admin" || role === "admin"
-          ? "/admin"
-          : homeForRole(role === "signup" ? "volunteer" : role);
-
-      go(dest, {
-        label:
-          dest === "/admin"
-            ? "Opening operations…"
-            : dest === "/map"
-              ? "Opening your map…"
-              : "Opening dashboard…",
-      });
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : err.message || "Invalid OTP code"
-      );
     } finally {
       setBusy(false);
     }
@@ -251,11 +150,7 @@ export default function VolunteerAuthPage() {
   return (
     <div className="mx-auto max-w-md px-5 sm:px-8 py-12">
       <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-        {mode === "staff"
-          ? "OPERATIONS ACCESS"
-          : mode === "verify_otp"
-          ? "VERIFICATION REQUIRED"
-          : "VOLUNTEER ACCESS"}
+        {mode === "staff" ? "OPERATIONS ACCESS" : "VOLUNTEER ACCESS"}
       </p>
 
       <h1 className="mt-3 font-display text-3xl font-bold">
@@ -263,8 +158,6 @@ export default function VolunteerAuthPage() {
           ? "Become a volunteer"
           : mode === "staff"
           ? "Staff log in"
-          : mode === "verify_otp"
-          ? "Verify Email OTP"
           : "Log in"}
       </h1>
 
@@ -273,8 +166,6 @@ export default function VolunteerAuthPage() {
           ? "Create a volunteer account on the MONJED API. Matching happens on your private dashboard."
           : mode === "staff"
           ? "Sign in with an admin account email or phone and password."
-          : mode === "verify_otp"
-          ? `Enter the 6-digit code sent to ${pendingOtpUser?.email || "your email"} or check server logs.`
           : "Log in with the email or phone you registered as a volunteer."}
       </p>
 
@@ -284,59 +175,7 @@ export default function VolunteerAuthPage() {
         </p>
       )}
 
-      {mode === "verify_otp" ? (
-        <>
-          <form className="mt-6 space-y-4" onSubmit={onVerifyOtp}>
-            <TextField
-              name="otp_code"
-              label="6-Digit Verification Code"
-              icon={KeyRound}
-              required
-              maxLength={6}
-              placeholder="e.g. 849201"
-              value={otpCode}
-              onChange={(e) => setOtpCode(e.target.value)}
-            />
-
-            <button
-              type="submit"
-              disabled={busy || otpCode.trim().length < 6}
-              className="w-full rounded-md bg-amber py-2.5 text-sm font-semibold text-ink hover:bg-amber-bright disabled:opacity-60 transition-all"
-            >
-              {busy
-                ? "Verifying…"
-                : otpIntent === "admin"
-                  ? "Confirm & open operations"
-                  : "Confirm & continue"}
-            </button>
-          </form>
-
-          <p className="mt-5 text-center text-sm text-slate">
-            Didn't receive code?{" "}
-            <button
-              type="button"
-              onClick={() => {
-                setMode(
-                  otpIntent === "admin"
-                    ? "staff"
-                    : otpIntent === "signup"
-                      ? "signup"
-                      : "login"
-                );
-                setOtpCode("");
-                setError("");
-              }}
-              className="text-amber hover:underline font-medium"
-            >
-              {otpIntent === "admin"
-                ? "Back to staff login"
-                : otpIntent === "signup"
-                  ? "Back to sign up"
-                  : "Back to login"}
-            </button>
-          </p>
-        </>
-      ) : mode === "signup" ? (
+      {mode === "signup" ? (
         <>
           <form className="mt-6 space-y-4" onSubmit={onSignup}>
             <TextField name="name" label="Full name" required minLength={2} />

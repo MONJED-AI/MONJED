@@ -131,8 +131,7 @@ export async function request(
 
   const isAuthAttempt =
     path.startsWith("/auth/login") ||
-    path.startsWith("/auth/admin") ||
-    path.startsWith("/auth/verify-otp");
+    path.startsWith("/auth/admin");
 
   if (response.status === 401 && !isAuthAttempt) {
     localStorage.removeItem("monjed_session");
@@ -263,10 +262,6 @@ export function loginUser(payload) {
 
 export function loginAdmin(payload) {
   return post("/auth/admin", payload);
-}
-
-export function verifyOtp(payload) {
-  return post("/auth/verify-otp", payload);
 }
 
 /** Users */
@@ -554,7 +549,6 @@ export const api = {
   registerUser,
   loginUser,
   loginAdmin,
-  verifyOtp,
 
   listPlatformUsers,
   getUserProfile,

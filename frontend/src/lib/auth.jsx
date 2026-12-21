@@ -86,24 +86,14 @@ export function AuthProvider({ children }) {
       }
     }
 
-    // POST /auth/verify-otp creates and links the volunteer profile on the backend.
-    async function finishVolunteerAfterOtp(userId, auth) {
-      if (String(auth?.user?.user_id || "") !== String(userId || "")) {
-        throw new Error("The verified account does not match the signup request.");
-      }
-      return finishVolunteerLogin(auth);
-    }
-
     return {
       session,
       isSignedIn: !!session,
       isUser: session?.role === "user" || session?.role === "citizen",
       isAdmin: session?.role === "admin",
       isVolunteer: session?.role === "volunteer",
-      
-      // After OTP verify (or any AuthResponse) — persist client session
+
       setSession(sessionData, extras = {}) {
-        // Already a client session (role + id, no nested API user)
         if (sessionData?.role && sessionData?.id && !sessionData?.user) {
           const next = { ...sessionData, ...extras };
           persist(next);
@@ -119,10 +109,6 @@ export function AuthProvider({ children }) {
           identifier: String(identifier || "").trim(),
           password,
         });
-        // OTP gate — do not create a fake citizen session yet
-        if (auth?.requires_otp) {
-          return auth;
-        }
         const next = toClientSession(auth);
         persist(next);
         return next;
@@ -166,11 +152,6 @@ export function AuthProvider({ children }) {
         if (profile.country) payload.country = profile.country;
 
         const auth = await apiRegisterUser(payload);
-        
-        // إذا كان النظام يتطلب OTP
-        if (auth?.requires_otp) {
-          return auth;
-        }
 
         const next = toClientSession(auth, {
           zone: profile.zone || "",
@@ -185,7 +166,6 @@ export function AuthProvider({ children }) {
           identifier: String(identifier || "").trim(),
           password,
         });
-        if (auth?.requires_otp) return auth;
         return finishVolunteerLogin(auth);
       },
 
@@ -213,7 +193,6 @@ export function AuthProvider({ children }) {
           notification_consent: true,
         });
 
-        if (auth?.requires_otp && auth?.user_id) return auth;
         if (auth?.access_token && auth?.user?.role === "volunteer") {
           return finishVolunteerLogin(auth);
         }
@@ -221,16 +200,12 @@ export function AuthProvider({ children }) {
       },
 
       finishVolunteerLogin,
-      finishVolunteerAfterOtp,
 
       async loginAsAdmin(identifier, password) {
         const auth = await apiLoginAdmin({
           identifier: String(identifier || "").trim(),
           password,
         });
-        if (auth?.requires_otp) {
-          return auth;
-        }
         if (auth?.user?.role && auth.user.role !== "admin") {
           throw new Error("This account is not an admin account.");
         }

@@ -1,29 +1,17 @@
-﻿"""Authentication, email OTP verification, and contact endpoints."""
+﻿"""Direct authentication and contact endpoints (OTP disabled)."""
 
 from __future__ import annotations
 
-import logging
-import os
-import secrets
 from typing import Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Response, status
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, HTTPException
 from pymongo.errors import DuplicateKeyError
 
 from app.schemas.auth import AuthResponse, AuthUserResponse, LoginRequest, RegisterRequest
 from app.schemas.contact import ContactRequest, ContactResponse
 from app.services.auth_service import generate_access_token, hash_password, verify_password
-from app.services.email_service import send_otp_email
 from database.contact_repository import save_contact_message
-from database.otp_repository import (
-    OtpRateLimitError,
-    create_otp_challenge,
-    has_active_otp_challenge,
-    invalidate_user_otps,
-    verify_otp_challenge,
-)
 from database.users_repository import (
     create_user,
     get_user,
@@ -34,64 +22,7 @@ from database.users_repository import (
 from database.volunteers_repository import ensure_volunteer_profile
 
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/auth", tags=["Authentication"])
-OTP_PURPOSE = "authentication"
-
-
-class OTPRequiredResponse(BaseModel):
-    requires_otp: bool = True
-    user_id: str
-    email: str
-    message: str = "A 6-digit verification code has been sent to your email."
-
-    @property
-    def user(self) -> dict:
-        return {"user_id": self.user_id, "email": self.email}
-
-
-class VerifyOTPRequest(BaseModel):
-    user_id: str = Field(..., min_length=1, max_length=100)
-    code: str = Field(..., pattern=r"^\d{6}$", description="6-digit OTP code")
-
-
-def _safe_send_email_task(user_email: str, code: str) -> None:
-    try:
-        result = send_otp_email(user_email, code)
-        ok = result[0] if isinstance(result, tuple) else bool(result)
-        err = result[1] if isinstance(result, tuple) and len(result) > 1 else None
-        if not ok:
-            logger.error("OTP email delivery failed: %s", err or "unknown error")
-    except Exception:
-        logger.exception("Unexpected OTP email delivery failure")
-
-
-def _create_and_send_otp(
-    *,
-    user_id: str,
-    email: str,
-    background_tasks: BackgroundTasks,
-    response: Response,
-) -> None:
-    code = f"{secrets.randbelow(900_000) + 100_000}"
-    try:
-        create_otp_challenge(
-            user_id=user_id,
-            code=code,
-            purpose=OTP_PURPOSE,
-            ttl_minutes=10,
-        )
-    except OtpRateLimitError as exc:
-        response.headers["Retry-After"] = str(exc.retry_after_seconds)
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=(
-                "A verification code was requested recently. "
-                f"Try again in {exc.retry_after_seconds} seconds."
-            ),
-            headers={"Retry-After": str(exc.retry_after_seconds)},
-        ) from exc
-    background_tasks.add_task(_safe_send_email_task, email, code)
 
 
 def _safe_phone(phone: Optional[str]) -> Optional[str]:
@@ -121,37 +52,57 @@ def _find_user(identifier: str) -> dict | None:
     return get_user_by_email(identifier) if "@" in identifier else get_user_by_phone(identifier)
 
 
-def _authenticate_and_send_otp(
+def _ensure_volunteer_record(user_id: str, user: dict) -> None:
+    skills = list(dict.fromkeys(user.get("skills", []) or []))
+    if "general_support" not in skills:
+        skills.append("general_support")
+    zone_raw = user.get("zone_id")
+    volunteer_zone = str(zone_raw).strip().upper() if zone_raw else "KE"
+    ensure_volunteer_profile(
+        {
+            "volunteer_id": f"volunteer_{uuid4().hex}",
+            "linked_user_id": user_id,
+            "name": user.get("display_name") or "MONJED Volunteer",
+            "zone_id": volunteer_zone,
+            "latitude": None,
+            "longitude": None,
+            "available": True,
+            "responder_level": "volunteer",
+            "vehicle_type": user.get("vehicle_type"),
+            "capacity": user.get("capacity", 1),
+            "skills": skills,
+        }
+    )
+
+
+def _issue_session(user: dict) -> AuthResponse:
+    user_id = str(user["user_id"])
+    role = str(user.get("role", "citizen"))
+    if not user.get("is_verified"):
+        mark_user_as_verified(user_id)
+        user = get_user(user_id) or user
+    if role == "volunteer":
+        _ensure_volunteer_record(user_id, user)
+    return AuthResponse(
+        access_token=generate_access_token(user_id=user_id, role=role),
+        user=_build_auth_user(user),
+    )
+
+
+def _authenticate(
     data: LoginRequest,
-    background_tasks: BackgroundTasks,
-    response: Response,
     required_role: Optional[str] = None,
-) -> OTPRequiredResponse:
+) -> AuthResponse:
     user = _find_user(data.identifier)
     if user is None or not verify_password(data.password, user.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="Invalid credentials.")
     if required_role is not None and user.get("role") != required_role:
         raise HTTPException(status_code=403, detail="This account does not have the required role.")
-
-    user_id = str(user["user_id"])
-    user_email = user.get("email") or user.get("work_email")
-    if not user_email:
-        raise HTTPException(status_code=400, detail="No registered email is available for verification.")
-    _create_and_send_otp(
-        user_id=user_id,
-        email=user_email,
-        background_tasks=background_tasks,
-        response=response,
-    )
-    return OTPRequiredResponse(user_id=user_id, email=user_email)
+    return _issue_session(user)
 
 
-@router.post("/register", response_model=OTPRequiredResponse, status_code=201)
-def register(
-    data: RegisterRequest,
-    background_tasks: BackgroundTasks,
-    response: Response,
-) -> OTPRequiredResponse:
+@router.post("/register", response_model=AuthResponse, status_code=201)
+def register(data: RegisterRequest) -> AuthResponse:
     email = data.email.strip().lower()
     if data.role == "volunteer" and not data.zone_id:
         raise HTTPException(
@@ -180,7 +131,7 @@ def register(
         "capacity": data.capacity if data.role == "volunteer" else 1,
         "notification_consent": data.notification_consent,
         "notifications_enabled": data.notification_consent,
-        "is_verified": False,
+        "is_verified": True,
     }
     if phone:
         user["phone"] = phone
@@ -192,88 +143,17 @@ def register(
             detail="An account with this email or phone number already exists.",
         ) from exc
 
-    _create_and_send_otp(
-        user_id=user_id,
-        email=email,
-        background_tasks=background_tasks,
-        response=response,
-    )
-    return OTPRequiredResponse(user_id=user_id, email=email)
+    return _issue_session(user)
 
 
-@router.post("/login", response_model=OTPRequiredResponse)
-def login(
-    data: LoginRequest,
-    background_tasks: BackgroundTasks,
-    response: Response,
-) -> OTPRequiredResponse:
-    return _authenticate_and_send_otp(data, background_tasks, response)
+@router.post("/login", response_model=AuthResponse)
+def login(data: LoginRequest) -> AuthResponse:
+    return _authenticate(data)
 
 
-@router.post("/admin", response_model=OTPRequiredResponse)
-def admin_login(
-    data: LoginRequest,
-    background_tasks: BackgroundTasks,
-    response: Response,
-) -> OTPRequiredResponse:
-    return _authenticate_and_send_otp(data, background_tasks, response, required_role="admin")
-
-
-@router.post("/verify-otp", response_model=AuthResponse)
-def verify_otp(payload: VerifyOTPRequest) -> AuthResponse:
-    user_id = payload.user_id.strip()
-    user = get_user(user_id)
-    if user is None:
-        raise HTTPException(status_code=404, detail="User account not found.")
-
-    environment = os.getenv("ENVIRONMENT", "development").strip().lower()
-    demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
-    master_otp = os.getenv("DEMO_MASTER_OTP", "").strip()
-    demo_valid = (
-        environment != "production"
-        and demo_mode
-        and len(master_otp) == 6
-        and secrets.compare_digest(payload.code, master_otp)
-        and has_active_otp_challenge(user_id=user_id, purpose=OTP_PURPOSE)
-    )
-    valid = demo_valid or verify_otp_challenge(
-        user_id=user_id,
-        code=payload.code,
-        purpose=OTP_PURPOSE,
-    )
-    if not valid:
-        raise HTTPException(status_code=401, detail="Invalid, expired, or exhausted verification code.")
-
-    if demo_valid:
-        invalidate_user_otps(user_id, purpose=OTP_PURPOSE)
-    mark_user_as_verified(user_id)
-    updated_user = get_user(user_id) or user
-    role = str(updated_user.get("role", "citizen"))
-    if role == "volunteer":
-        skills = list(dict.fromkeys(updated_user.get("skills", []) or []))
-        if "general_support" not in skills:
-            skills.append("general_support")
-        zone_raw = updated_user.get("zone_id")
-        volunteer_zone = str(zone_raw).strip().upper() if zone_raw else "KE"
-        ensure_volunteer_profile(
-            {
-                "volunteer_id": f"volunteer_{uuid4().hex}",
-                "linked_user_id": user_id,
-                "name": updated_user.get("display_name") or "MONJED Volunteer",
-                "zone_id": volunteer_zone,
-                "latitude": None,
-                "longitude": None,
-                "available": True,
-                "responder_level": "volunteer",
-                "vehicle_type": updated_user.get("vehicle_type"),
-                "capacity": updated_user.get("capacity", 1),
-                "skills": skills,
-            }
-        )
-    return AuthResponse(
-        access_token=generate_access_token(user_id=user_id, role=role),
-        user=_build_auth_user(updated_user),
-    )
+@router.post("/admin", response_model=AuthResponse)
+def admin_login(data: LoginRequest) -> AuthResponse:
+    return _authenticate(data, required_role="admin")
 
 
 @router.post("/contact", response_model=ContactResponse, status_code=201)
