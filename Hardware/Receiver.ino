@@ -175,7 +175,10 @@ bool constantTimeEquals(const String& a, const String& b) {
 
 bool verifyPacketAuth(const String& packet) {
   int macIdx = packet.indexOf(",MAC=");
-  if (macIdx == -1) return false;
+  if (macIdx == -1) {
+    Serial.println("[SECURITY] Rejected packet: missing ,MAC= (flash latest Transmitter.ino)");
+    return false;
+  }
 
   String body = packet.substring(0, macIdx);
   String receivedMac = packet.substring(macIdx + 5);
@@ -184,11 +187,13 @@ bool verifyPacketAuth(const String& packet) {
 
   String expectedMac = computeHmacSha256Hex(body, LORA_HMAC_SECRET).substring(0, 16);
   if (!constantTimeEquals(expectedMac, receivedMac)) {
+    Serial.println("[SECURITY] Rejected packet: invalid HMAC-SHA256 (check LORA_HMAC_SECRET match)");
     return false;
   }
 
   String devId = getValue(body, "ID");
   if (devId != String(EXPECTED_DEVICE_ID)) {
+    Serial.println("[SECURITY] Rejected packet: unexpected DEVICE_ID=" + devId);
     return false;
   }
 
@@ -197,8 +202,10 @@ bool verifyPacketAuth(const String& packet) {
   uint32_t seq = (uint32_t)seqStr.toInt();
   if (seq == 0) return false;
 
-  // Reject replayed/out-of-order packets (allow clean resync only if transmitter rebooted to seq <= 3 after timeout)
-  if (seq <= lastValidSeq && !(seq <= 3 && !loraLinkActive)) {
+  // Reject replayed/out-of-order packets while link is active.
+  // If link timed out (!loraLinkActive), allow clean resync after valid HMAC-SHA256 + DEVICE_ID verification.
+  if (loraLinkActive && seq <= lastValidSeq) {
+    Serial.println("[SECURITY] Rejected replayed/out-of-order SEQ=" + String(seq) + " (last=" + String(lastValidSeq) + ")");
     return false;
   }
 
