@@ -608,16 +608,52 @@ void updateBuzzer() {
 }
 
 // =====================================================
-// CRYPTOGRAPHIC HMAC-SHA256 HELPER (ESP32 mbedTLS)
+// CRYPTOGRAPHIC HMAC-SHA256 HELPER (RFC 2104, ESP32 2.x/3.x/4.x)
 // =====================================================
-String computeHmacSha256Hex(const String& message, const char* secret) {
-  byte hmacResult[32];
+void sha256Raw(const unsigned char* data, size_t len, unsigned char out[32]) {
   mbedtls_md_context_t ctx;
   mbedtls_md_init(&ctx);
-  mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 1);
-  mbedtls_md_hmac_starts(&ctx, (const unsigned char*)secret, strlen(secret));
-  mbedtls_md_hmac_update(&ctx, (const unsigned char*)message.c_str(), message.length());
-  mbedtls_md_hmac_finish(&ctx, hmacResult);
+  mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 0);
+  mbedtls_md_starts(&ctx);
+  mbedtls_md_update(&ctx, data, len);
+  mbedtls_md_finish(&ctx, out);
+  mbedtls_md_free(&ctx);
+}
+
+String computeHmacSha256Hex(const String& message, const char* secret) {
+  unsigned char keyBlock[64];
+  memset(keyBlock, 0, sizeof(keyBlock));
+  size_t keyLen = strlen(secret);
+  if (keyLen > 64) {
+    sha256Raw((const unsigned char*)secret, keyLen, keyBlock);
+  } else {
+    memcpy(keyBlock, secret, keyLen);
+  }
+
+  unsigned char ipad[64];
+  unsigned char opad[64];
+  for (int i = 0; i < 64; i++) {
+    ipad[i] = keyBlock[i] ^ 0x36;
+    opad[i] = keyBlock[i] ^ 0x5c;
+  }
+
+  unsigned char innerHash[32];
+  mbedtls_md_context_t ctx;
+  mbedtls_md_init(&ctx);
+  mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 0);
+  mbedtls_md_starts(&ctx);
+  mbedtls_md_update(&ctx, ipad, 64);
+  mbedtls_md_update(&ctx, (const unsigned char*)message.c_str(), message.length());
+  mbedtls_md_finish(&ctx, innerHash);
+  mbedtls_md_free(&ctx);
+
+  unsigned char hmacResult[32];
+  mbedtls_md_init(&ctx);
+  mbedtls_md_setup(&ctx, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 0);
+  mbedtls_md_starts(&ctx);
+  mbedtls_md_update(&ctx, opad, 64);
+  mbedtls_md_update(&ctx, innerHash, 32);
+  mbedtls_md_finish(&ctx, hmacResult);
   mbedtls_md_free(&ctx);
 
   char hexOut[65];
