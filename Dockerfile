@@ -1,6 +1,6 @@
 FROM python:3.12-slim
 
-LABEL org.opencontainers.image.source="https://github.com/MONJED-AI/MONJED-AI"
+LABEL org.opencontainers.image.source="https://github.com/MONJED-AI/MONJED"
 LABEL org.opencontainers.image.title="MONJED AI API"
 LABEL org.opencontainers.image.description="Multi-hazard disaster detection, deterministic decision engine, and controlled AI alert API."
 

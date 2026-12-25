@@ -14,9 +14,11 @@
 
 <!-- Primary Action & Status Badges -->
 [![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-ai.vercel.app)
-[![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED-AI?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED-AI/releases/tag/v1.0.0)
-[![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED-AI/ci.yml?branch=main&label=CI%20233%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED-AI/actions/workflows/ci.yml)
-[![GHCR Package](https://img.shields.io/badge/GHCR-monjed--api-0EA5E9?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/MONJED-AI/MONJED-AI/pkgs/container/monjed-api)
+[![Live API](https://img.shields.io/badge/LIVE_API-monjed--ai--api.vercel.app-0284C7?style=for-the-badge&logo=fastapi&logoColor=white)](https://monjed-ai-api.vercel.app/health)
+[![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0)
+[![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/ci.yml?branch=main&label=CI%20233%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/ci.yml)
+[![ESP32 Firmware](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/firmware-ci.yml?branch=main&label=ESP32%20LORA%20CI&style=for-the-badge&logo=espressif&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/firmware-ci.yml)
+[![GHCR Package](https://img.shields.io/badge/GHCR-monjed--api-0EA5E9?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/MONJED-AI/MONJED/pkgs/container/monjed-api)
 [![Security](https://img.shields.io/badge/LORA_SECURITY-AES--256--CTR%20%2B%20HMAC-F59E0B?style=for-the-badge&logo=letsencrypt&logoColor=white)](#-security--cyber-defense-architecture)
 
 <!-- Quick Navigation Bar -->
@@ -343,12 +345,13 @@ The FastAPI backend (`backend/app/main.py`) exposes modular, OpenAPI-documented 
 ## 📂 Repository Blueprint
 
 ```text
-MONJED-AI/
+MONJED/
+├── api/                             # Vercel Python Serverless entrypoint (api/index.py)
 ├── assets/                          # Animated SVG banners, 3D hero showcase & architecture visuals
 │   ├── banner.svg                   # Animated 3D radar hero header
 │   ├── architecture.svg             # Animated 5-layer resilience pipeline
 │   ├── divider.svg                  # Animated glowing horizon pulse divider
-│   └── hero-3d.jpg                  # 3D holographic command table & rescue robot showcase
+│   └── hero-3d.jpg                  # 3D holographic multi-hazard detection command table
 ├── frontend/                        # React 19 + Vite + Tailwind + Leaflet + Three.js
 │   ├── src/pages/                   # Landing, Map, Help, Report, Trends, Volunteer, Admin, RescueRobot
 │   ├── src/components/              # RiskMap, FloodAssessPanel, LoRaSecurityPanel, RescueScene, Shells
@@ -358,17 +361,18 @@ MONJED-AI/
 │   ├── app/routers/                 # Auth, Users, Flood, Earthquake, Pipeline, Assistance, Dashboard, SMS, LoRa, Robot
 │   ├── app/services/                # Intelligence layer (USGS/NASA/GDACS), LoRa Security, SMS, Voice, Auth, Stores
 │   ├── app/engines/                 # Deterministic decision engine & volunteer matching engine
-│   └── scripts/                     # Admin seeding & OTP diagnostics
+│   └── scripts/                     # Admin seeding & diagnostics
 ├── AI/                              # Standalone AI & Risk Intelligence modules
 │   ├── ai_alert/                    # OpenAI client, prompts, schemas, strict validator, formatters
 │   ├── decision_engine/             # Deterministic operational decision logic
 │   └── risk_engine/                 # Independent flood & earthquake scoring engines
 ├── database/                        # MongoDB repositories, deterministic indexes & connection manager
 ├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (HMAC-SHA256 + Anti-Replay)
-├── docs/                            # Engineering & Concept Architecture PDF reports
+├── docs/                            # Executive Product Presentation (MONJED_AI_Presentation.pptx)
 ├── Dockerfile                       # Production FastAPI + AI container image (published to GHCR)
+├── vercel.json                      # Vercel Serverless Python API routing
 ├── render.yaml                      # Render production blueprint
-└── .github/workflows/               # MONJED CI (233+ tests), GHCR Docker Publish, OpenAI Smoke & Issue Auto-Assign
+└── .github/workflows/               # MONJED CI (233+ tests), ESP32 Firmware CI, GHCR Docker Publish & OpenAI Smoke
 ```
 
 <br/>
@@ -381,8 +385,8 @@ MONJED-AI/
 <summary><b>⚡ 1. Run Frontend Locally (React + Vite)</b></summary>
 
 ```bash
-git clone https://github.com/MONJED-AI/MONJED-AI.git
-cd MONJED-AI/frontend
+git clone https://github.com/MONJED-AI/MONJED.git
+cd MONJED/frontend
 npm ci
 npm run dev
 ```
@@ -393,7 +397,7 @@ npm run dev
 <summary><b>🧠 2. Run Backend API Locally (FastAPI + MongoDB)</b></summary>
 
 ```bash
-cd MONJED-AI/backend
+cd MONJED/backend
 cp .env.example .env
 pip install -r requirements-dev.txt
 python -m uvicorn app.main:app --reload --port 8000
@@ -401,7 +405,7 @@ python -m uvicorn app.main:app --reload --port 8000
 
 Seed an initial administrator account:
 ```bash
-cd MONJED-AI/backend
+cd MONJED/backend
 python scripts/seed_admin.py
 ```
 
@@ -428,7 +432,7 @@ docker run -p 8000:8000 --env-file backend/.env ghcr.io/monjed-ai/monjed-api:lat
 | `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Backend | HTTPS email OTP delivery (preferred on Render) |
 | `AFRICAS_TALKING_USERNAME` / `AFRICAS_TALKING_API_KEY` | Backend | SMS delivery (`sandbox` auto-routes to sandbox; live username routes to production) |
 | `CORS_ORIGINS` / `CORS_ORIGIN_REGEX` | Backend | Allowed frontend origins |
-| `VITE_API_BASE_URL` | Frontend | Backend API base URL (defaults to `https://monjed.onrender.com` in production) |
+| `VITE_API_BASE_URL` | Frontend | Backend API base URL (`https://monjed-ai-api.vercel.app` in production) |
 
 </details>
 
@@ -486,7 +490,7 @@ cd backend && pytest app --ignore=app/routers/test_ui.py -v
 <a href="https://monjed-ai.vercel.app">
   <img src="https://img.shields.io/badge/LAUNCH_WEB_APP-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch MONJED AI" />
 </a>
-<a href="https://github.com/MONJED-AI/MONJED-AI/releases/tag/v1.0.0">
+<a href="https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0">
   <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.0.0-F59E0B?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.0.0" />
 </a>
 
