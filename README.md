@@ -1,13 +1,13 @@
 <div align="center">
 
 <!-- Animated 3D Radar Hero Banner -->
-<img src="./assets/banner.svg" alt="MONJED AI — Multi-Hazard Early Warning & Community Resilience Platform" width="100%" />
+<img src="./assets/banner.svg" alt="MONJED — Multi-Hazard Early Warning & Community Resilience Platform" width="100%" />
 
 <br/><br/>
 
 <!-- Animated Typing Tagline -->
 <a href="https://monjed-ai.vercel.app">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=840&lines=Full-Stack+Multi-Hazard+Disaster+Detection+%26+Early+Warning+System.;The+System+Decides.+AI+Communicates.;Real-Time+Flood+%2B+Earthquake+Detection+%C2%B7+USGS+%C2%B7+NASA+%C2%B7+GDACS.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination.;Accessibility-First+Volunteer+Dispatch+%26+Offline+SMS+%2B+LoRa+IoT." alt="MONJED AI Animated Tagline" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=840&lines=Full-Stack+Multi-Hazard+Disaster+Detection+%26+Early+Warning+System.;The+System+Decides.+AI+Communicates.;Real-Time+Flood+%2B+Earthquake+Detection+%C2%B7+USGS+%C2%B7+NASA+%C2%B7+GDACS.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination.;Accessibility-First+Volunteer+Dispatch+%26+Offline+SMS+%2B+LoRa+IoT." alt="MONJED Animated Tagline" />
 </a>
 
 <br/>
@@ -38,7 +38,7 @@
 <br/>
 
 <!-- 3D Multi-Hazard Detection & Early Warning Showcase -->
-<img src="./assets/hero-3d.jpg" alt="MONJED AI 3D Holographic Multi-Hazard Disaster Detection and Early Warning Command Center" width="100%" />
+<img src="./assets/hero-3d.jpg" alt="MONJED 3D Holographic Multi-Hazard Disaster Detection and Early Warning Command Center" width="100%" />
 
 <sub><i>3D Geospatial Multi-Hazard Detection &amp; Early Warning Intelligence — Real-Time Flood, Seismic, Satellite &amp; LoRa Sensor Correlation.</i></sub>
 
@@ -59,9 +59,9 @@ Communities on the frontlines face compounding operational barriers:
 - **Unmet accessibility and medical needs** (mobility limitations, visual/hearing impairments, pregnancy, diabetes, or children needing safe evacuation).
 - **Disconnected emergency response** where distress calls never reach the nearest qualified local volunteer or rescue unit.
 
-### Traditional Warning Systems vs. MONJED AI
+### Traditional Warning Systems vs. MONJED
 
-| Dimension | Traditional Early Warning | 🌍 MONJED AI Platform |
+| Dimension | Traditional Early Warning | 🌍 MONJED Platform |
 | :--- | :--- | :--- |
 | **Hazard Modeling** | Single-hazard, opaque alerts | Independent **Flood** & **Earthquake** scientific engines (`0–100` score + confidence + reasons) |
 | **Local Ground Truth** | Ignored or manually delayed | Real-time **Community Reports** correlated with **USGS**, **NASA POWER**, and **GDACS** |
@@ -89,7 +89,7 @@ Artificial Intelligence is **strictly prohibited** from calculating scientific r
 ## 🏗️ Animated System Architecture
 
 <div align="center">
-  <img src="./assets/architecture.svg" alt="MONJED AI Animated Layered Architecture" width="100%" />
+  <img src="./assets/architecture.svg" alt="MONJED Animated Layered Architecture" width="100%" />
 </div>
 
 ### Layer-by-Layer Architecture Breakdown
@@ -480,15 +480,15 @@ cd backend && pytest app --ignore=app/routers/test_ui.py -v
 
 <img src="./assets/divider.svg" width="100%" alt="" />
 
-## 👥 Built by MONJED AI
+## 👥 Built by MONJED
 
 <div align="center">
 
 <a href="https://github.com/MONJED-AI">
-  <img src="https://img.shields.io/badge/ORGANIZATION-MONJED--AI-1D4ED8?style=for-the-badge&logo=github&logoColor=white" alt="MONJED AI Organization" />
+  <img src="https://img.shields.io/badge/ORGANIZATION-MONJED-1D4ED8?style=for-the-badge&logo=github&logoColor=white" alt="MONJED Organization" />
 </a>
 <a href="https://monjed-ai.vercel.app">
-  <img src="https://img.shields.io/badge/LAUNCH_WEB_APP-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch MONJED AI" />
+  <img src="https://img.shields.io/badge/LAUNCH_WEB_APP-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch MONJED" />
 </a>
 <a href="https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0">
   <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.0.0-F59E0B?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.0.0" />
@@ -496,6 +496,6 @@ cd backend && pytest app --ignore=app/routers/test_ui.py -v
 
 <br/><br/>
 
-<sub><b>MONJED AI</b> — <i>From Risk Intelligence to Resilient Action.</i></sub>
+<sub><b>MONJED</b> — <i>From Risk Intelligence to Resilient Action.</i></sub>
 
 </div>
