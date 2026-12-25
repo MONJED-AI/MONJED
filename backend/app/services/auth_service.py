@@ -41,12 +41,19 @@ def _b64url_decode(value: str) -> bytes:
 def _jwt_secret() -> bytes:
     secret = os.getenv("JWT_SECRET", "").strip()
     environment = os.getenv("ENVIRONMENT", "development").strip().lower()
+    demo_mode = os.getenv("DEMO_MODE", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
     if not secret:
         if environment == "production":
             raise RuntimeError("JWT_SECRET is required in production")
-        # Stable only within this Python process; development tokens are
-        # intentionally invalidated after restart when no secret is configured.
-        secret = _development_secret
+        if demo_mode:
+            seed = f"monjed-demo-jwt:{os.getenv('ADMIN_PASSWORD', '')}:{os.getenv('VERCEL_PROJECT_ID', 'local')}"
+            secret = hashlib.sha256(seed.encode("utf-8")).hexdigest()
+        else:
+            # Stable only within this Python process; development tokens are
+            # intentionally invalidated after restart when no secret is configured.
+            secret = _development_secret
     if environment == "production" and len(secret) < 32:
         raise RuntimeError("JWT_SECRET must contain at least 32 characters")
     return secret.encode("utf-8")

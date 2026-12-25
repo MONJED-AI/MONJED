@@ -147,7 +147,9 @@ export default function MapPage() {
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("All");
-  const [selected, setSelected] = useState(() => emptyCountry(ZONES[0]));
+  const [selected, setSelected] = useState(() =>
+    countryForSession(session, ZONES.map(emptyCountry))
+  );
   const [metric, setMetric] = useState("flood");
   const [listOpen, setListOpen] = useState(false);
   const [focusedHome, setFocusedHome] = useState(true);
@@ -219,12 +221,12 @@ export default function MapPage() {
   useEffect(() => {
     const timer = setTimeout(() => {
       setSelected((prev) => {
-        if (!prev) return homeCountry;
+        if (focusedHome || !prev) return homeCountry;
         return countries.find((c) => c.code === prev.code) || homeCountry;
       });
     }, 0);
     return () => clearTimeout(timer);
-  }, [countries, homeCountry]);
+  }, [countries, homeCountry, focusedHome]);
 
   function selectCountry(c) {
     setSelected(c);
@@ -501,12 +503,13 @@ export default function MapPage() {
             </div>
             <Link
               to="/help"
+              state={{ zone_id: selected.code, country: selected.name }}
               className="mt-6 block text-center rounded-lg bg-amber text-ink font-semibold py-2.5 text-sm"
             >
               Request help in {selected.name}
             </Link>
           </div>
-          <FloodAssessPanel />
+          <FloodAssessPanel defaultZoneId={selected.code} />
         </div>
       </div>
     </div>

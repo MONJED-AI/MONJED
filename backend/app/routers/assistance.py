@@ -201,10 +201,58 @@ def _dispatch_released_volunteer(
     return assigned
 
 
+def _is_serverless_demo_mode() -> bool:
+    import os
+    env = os.getenv("ENVIRONMENT", "development").strip().lower()
+    demo = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+    return env != "production" and demo
+
+
+def _client_ip_from_request(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip() or "unknown"
+    real_ip = request.headers.get("x-real-ip", "").strip()
+    if real_ip:
+        return real_ip
+    return request.client.host if request.client else "unknown"
+
+
+def _ensure_demo_volunteer_for_user(current_user: dict) -> dict | None:
+    user_id = str(current_user.get("user_id", "")).strip()
+    if not user_id:
+        return None
+    linked = get_volunteer_by_user(user_id)
+    if linked is not None:
+        return linked
+    if not _is_serverless_demo_mode() or str(current_user.get("role", "")).lower() != "volunteer":
+        return None
+    import hashlib
+    from database.volunteers_repository import ensure_volunteer_profile
+
+    stable_vol_id = f"vol_{hashlib.sha256(user_id.encode('utf-8')).hexdigest()[:24]}"
+    ensure_volunteer_profile(
+        {
+            "volunteer_id": stable_vol_id,
+            "linked_user_id": user_id,
+            "name": current_user.get("display_name") or "MONJED Volunteer",
+            "zone_id": str(current_user.get("zone_id") or "KE").strip().upper(),
+            "latitude": None,
+            "longitude": None,
+            "available": True,
+            "responder_level": "volunteer",
+            "vehicle_type": current_user.get("vehicle_type"),
+            "capacity": current_user.get("capacity", 1),
+            "skills": list(dict.fromkeys((current_user.get("skills") or []) + ["general_support"])),
+        }
+    )
+    return get_volunteer_by_user(user_id)
+
+
 def _authorize_volunteer_or_admin(current_user: dict, volunteer_id: str) -> None:
     if str(current_user.get("role", "")).lower() == "admin":
         return
-    linked = get_volunteer_by_user(str(current_user.get("user_id", "")))
+    linked = _ensure_demo_volunteer_for_user(current_user)
     if not linked or linked.get("volunteer_id") != volunteer_id:
         raise HTTPException(status_code=403, detail="You may access only your volunteer profile.")
 
@@ -224,7 +272,7 @@ def create_distress_signal(
     Automatically provisions/fetches a Guest account via phone number 
     and logs the emergency request.
     """
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _client_ip_from_request(request)
     _enforce_distress_rate_limit(client_ip, payload.phone)
 
     # 1. Automatic Guest Account Provisioning
@@ -350,7 +398,7 @@ def current_volunteer_profile(
     current_user: dict = Depends(require_roles("volunteer")),
 ) -> VolunteerRecord:
     """Return the volunteer profile linked to the authenticated user."""
-    linked = get_volunteer_by_user(str(current_user.get("user_id", "")))
+    linked = _ensure_demo_volunteer_for_user(current_user)
     volunteer_id = linked.get("volunteer_id") if linked else None
     volunteer = get_volunteer(volunteer_id) if volunteer_id else None
     if volunteer is None:
@@ -423,7 +471,7 @@ def current_volunteer_requests(
     current_user: dict = Depends(require_roles("volunteer")),
 ) -> List[AssistanceRequestRecord]:
     """Return only assignments belonging to the authenticated volunteer."""
-    linked = get_volunteer_by_user(str(current_user.get("user_id", "")))
+    linked = _ensure_demo_volunteer_for_user(current_user)
     volunteer_id = linked.get("volunteer_id") if linked else None
     if not volunteer_id or get_volunteer(volunteer_id) is None:
         raise HTTPException(status_code=404, detail="Volunteer profile not found.")
@@ -465,7 +513,7 @@ def volunteer_requests(
 def create_request(
     data: AssistanceRequestInput,
     background_tasks: BackgroundTasks,
-    _user: dict = Depends(require_roles("citizen", "volunteer", "admin")),
+    _user: dict = Depends(require_roles("user", "citizen", "volunteer", "admin")),
 ) -> AssistanceRequestRecord:
     record = create_assistance_request(data)
     assignments = dispatch_pending_requests()

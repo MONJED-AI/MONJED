@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Optional
 from uuid import uuid4
 
@@ -18,6 +19,7 @@ from database.users_repository import (
     get_user_by_email,
     get_user_by_phone,
     mark_user_as_verified,
+    update_user,
 )
 from database.volunteers_repository import ensure_volunteer_profile
 
@@ -58,9 +60,10 @@ def _ensure_volunteer_record(user_id: str, user: dict) -> None:
         skills.append("general_support")
     zone_raw = user.get("zone_id")
     volunteer_zone = str(zone_raw).strip().upper() if zone_raw else "KE"
+    stable_vol_id = f"vol_{hashlib.sha256(user_id.encode('utf-8')).hexdigest()[:24]}"
     ensure_volunteer_profile(
         {
-            "volunteer_id": f"volunteer_{uuid4().hex}",
+            "volunteer_id": stable_vol_id,
             "linked_user_id": user_id,
             "name": user.get("display_name") or "MONJED Volunteer",
             "zone_id": volunteer_zone,
@@ -112,10 +115,15 @@ def register(data: RegisterRequest) -> AuthResponse:
     if get_user_by_email(email) is not None:
         raise HTTPException(status_code=409, detail="An account with this email already exists.")
     phone = data.phone.strip() if data.phone else None
-    if phone and get_user_by_phone(phone) is not None:
+    existing_phone_user = get_user_by_phone(phone) if phone else None
+    if existing_phone_user is not None and not existing_phone_user.get("is_guest", False):
         raise HTTPException(status_code=409, detail="An account with this phone number already exists.")
 
-    user_id = f"user_{uuid4().hex}"
+    user_id = (
+        str(existing_phone_user["user_id"])
+        if existing_phone_user is not None
+        else f"user_{uuid4().hex}"
+    )
     user = {
         "user_id": user_id,
         "display_name": data.display_name.strip(),
@@ -132,11 +140,16 @@ def register(data: RegisterRequest) -> AuthResponse:
         "notification_consent": data.notification_consent,
         "notifications_enabled": data.notification_consent,
         "is_verified": True,
+        "is_guest": False,
     }
     if phone:
         user["phone"] = phone
     try:
-        create_user(user)
+        if existing_phone_user is not None:
+            patch = {k: v for k, v in user.items() if k != "user_id"}
+            update_user(user_id, patch)
+        else:
+            create_user(user)
     except DuplicateKeyError as exc:
         raise HTTPException(
             status_code=409,

@@ -56,6 +56,7 @@ export default function LoginPage() {
         String(data.get("identifier") || "").trim(),
         String(data.get("password") || "")
       );
+      redirected.current = true;
       const dest = homeForRole(res?.role, afterLogin);
       go(dest, {
         label:
@@ -91,6 +92,7 @@ export default function LoginPage() {
         zone: String(data.get("zone") || "").trim(),
         notification_consent: true,
       });
+      redirected.current = true;
       go(afterLogin, { label: "Opening your map…" });
     } catch (err) {
       setError(
@@ -132,7 +134,7 @@ export default function LoginPage() {
               minLength={3}
               placeholder="you@example.com or +2547…"
             />
-            <PasswordField label="Password" name="password" required minLength={8} />
+            <PasswordField label="Password" name="password" required minLength={1} />
             <button
               type="submit"
               disabled={busy}

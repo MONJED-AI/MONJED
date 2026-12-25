@@ -17,6 +17,7 @@ import {
 import { useAuth } from "../lib/auth.jsx";
 import {
   healthCheck,
+  getMyVolunteerProfile,
   listMyVolunteerInbox,
   startAssistanceRequest,
   resolveAssistanceRequest,
@@ -147,7 +148,7 @@ function isActiveStatus(status) {
 }
 
 export default function VolunteerDashboardPage() {
-  const { session, setAvailability } = useAuth();
+  const { session, setAvailability, setSession } = useAuth();
   const [section, setSection] = useState("overview");
   const [filter, setFilter] = useState("active");
   const [apiStatus, setApiStatus] = useState("checking");
@@ -157,14 +158,29 @@ export default function VolunteerDashboardPage() {
   const actionInFlight = useRef(false);
 
   const refresh = useCallback(async () => {
-    setLoadError("");
     try {
-      const [ok, inbox] = await Promise.all([
-        healthCheck().then(() => true).catch(() => false),
+      const [ok, inbox, profile] = await Promise.all([
+        healthCheck()
+          .then((r) => r?.status === "ok")
+          .catch(() => false),
         listMyVolunteerInbox(),
+        getMyVolunteerProfile().catch(() => null),
       ]);
       setApiStatus(ok ? "ok" : "down");
       setRequests(Array.isArray(inbox) ? inbox : []);
+      setLoadError("");
+      if (
+        profile &&
+        session &&
+        setSession &&
+        (profile.available !== session.available ||
+          profile.volunteer_id !== session.volunteer_id)
+      ) {
+        setSession(session, {
+          available: profile.available,
+          volunteer_id: profile.volunteer_id || session.volunteer_id,
+        });
+      }
     } catch (err) {
       setApiStatus("down");
       setLoadError(
@@ -172,7 +188,7 @@ export default function VolunteerDashboardPage() {
       );
       setRequests([]);
     }
-  }, []);
+  }, [session, setSession]);
 
   useEffect(() => {
     const startTimer = setTimeout(() => {

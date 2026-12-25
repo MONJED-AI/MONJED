@@ -96,6 +96,7 @@ export function applyProfileToSession(session, profile) {
     organization: profile.organization || session.organization,
     title: profile.role_title || session.title,
     zone_id: profile.zone_id || session.zone_id,
+    countryCode: profile.zone_id || session.countryCode,
     country: profile.country || session.country,
     preferred_language: profile.preferred_language || session.preferred_language,
     notification_consent: profile.notification_consent,

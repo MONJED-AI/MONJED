@@ -9,6 +9,7 @@ const PUBLIC_NAV = [{ to: "/map", label: "Map" }];
 
 const MEMBER_NAV = [
   { to: "/report", label: "Report" },
+  { to: "/trends", label: "Trends" },
   { to: "/help", label: "Request help" },
 ];
 

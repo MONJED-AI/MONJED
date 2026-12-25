@@ -208,6 +208,7 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={4}
+                maxLength={700}
                 placeholder="What you can see. Do not invent details."
                 className="w-full rounded-md border border-line bg-panel px-3 py-2.5 text-sm text-bone placeholder:text-muted focus:outline-none focus:border-amber"
               />

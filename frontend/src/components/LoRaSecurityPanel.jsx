@@ -30,7 +30,6 @@ export default function LoRaSecurityPanel() {
   const [nodeName, setNodeName] = useState("Field Sensor Node 01");
 
   const refresh = useCallback(async () => {
-    setError("");
     try {
       const [ov, devs, evs] = await Promise.all([
         getLoRaSecurityOverview(),
@@ -156,6 +155,13 @@ export default function LoRaSecurityPanel() {
           {error}
         </p>
       )}
+
+      {Array.isArray(overview?.silent_or_jammed_devices) &&
+        overview.silent_or_jammed_devices.length > 0 && (
+          <p className="rounded-lg border border-amber/40 bg-amber/10 px-4 py-2.5 text-sm text-amber">
+            RF Jamming / Silence Watchdog: {overview.silent_or_jammed_devices.join(", ")} have not reported recently.
+          </p>
+        )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-line bg-panel/50 p-4">

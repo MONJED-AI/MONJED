@@ -137,7 +137,12 @@ export default function RiskMap({
     });
   };
 
-  const geoKey = `${metric}-${isDark ? "d" : "l"}-${countries.map((c) => c.code).join(",")}-${selected?.code || ""}`;
+  const geoKey = `${metric}-${isDark ? "d" : "l"}-${countries
+    .map(
+      (c) =>
+        `${c.code}:${c[metric]}:${metric === "flood" ? c.floodScore : c.quakeScore}`
+    )
+    .join(",")}-${selected?.code || ""}`;
 
   const tileUrl = isDark
     ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"

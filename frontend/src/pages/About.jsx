@@ -37,7 +37,7 @@ export default function AboutPage() {
           {
             icon: ShieldCheck,
             t: "Alerts that reach phones",
-            d: "Accounts let us reach people where they live — Africa's Talking SMS later.",
+            d: "Accounts let us reach people where they live via web, mobile push, Africa's Talking SMS, and offline 433 MHz LoRa.",
           },
         ].map((item) => (
           <div

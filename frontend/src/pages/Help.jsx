@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { MapPin, Phone, ArrowRight, CheckCircle2, Droplets, Baby, HeartPulse, Check } from "lucide-react";
 import {
   createAssistanceRequest,
@@ -62,13 +62,26 @@ const SUPPORT_OPTIONS = [
 
 export default function HelpPage() {
   const { session } = useAuth();
+  const routeLocation = useLocation();
   const [needs, setNeeds] = useState(["other"]);
+  const [hazard, setHazard] = useState("flood");
   const [accessibilityNeeds, setAccessibilityNeeds] = useState(
     () => session?.accessibility_needs || []
   );
   const [supportNeeds, setSupportNeeds] = useState([]);
-  const [guestZoneId, setGuestZoneId] = useState("");
+  const [guestZoneId, setGuestZoneId] = useState(
+    () =>
+      String(
+        routeLocation.state?.zone_id ||
+          session?.zone_id ||
+          session?.countryCode ||
+          ""
+      )
+        .trim()
+        .toUpperCase()
+  );
   const [location, setLocation] = useState(() => {
+    if (routeLocation.state?.country) return routeLocation.state.country;
     if (!session) return "";
     return [session.zone, session.country].filter(Boolean).join(", ");
   });
@@ -111,9 +124,9 @@ export default function HelpPage() {
     setError("");
     const isGuest = !session?.access_token;
     const zone_id = String(
-      isGuest ? guestZoneId : session?.zone_id || session?.countryCode || ""
+      guestZoneId || session?.zone_id || session?.countryCode || ""
     ).trim().toUpperCase();
-    if (!zone_id || (isGuest && !ZONES.some((zone) => zone.code === zone_id))) {
+    if (!zone_id || !ZONES.some((zone) => zone.code === zone_id)) {
       setError("Select your country / zone before requesting help.");
       return;
     }
@@ -152,7 +165,7 @@ export default function HelpPage() {
       const common = {
         zone_id,
         location: locationText,
-        hazard: "flood",
+        hazard,
         request_type,
         people_count: peopleCount,
         accessibility_needs: accessibilityNeeds,
@@ -355,7 +368,7 @@ export default function HelpPage() {
             </div>
           </div>
 
-          {!session?.access_token && (
+          <div className="grid sm:grid-cols-2 gap-3">
             <label className="block">
               <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
                 Country / zone
@@ -372,7 +385,20 @@ export default function HelpPage() {
                 ))}
               </select>
             </label>
-          )}
+            <label className="block">
+              <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
+                Hazard type
+              </span>
+              <select
+                value={hazard}
+                onChange={(event) => setHazard(event.target.value)}
+                className="w-full rounded-md border border-line bg-panel px-3 py-2.5 text-sm"
+              >
+                <option value="flood">Flood</option>
+                <option value="earthquake">Earthquake</option>
+              </select>
+            </label>
+          </div>
 
           <TextField
             label="Where are you"

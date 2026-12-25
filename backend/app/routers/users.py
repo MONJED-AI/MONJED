@@ -188,6 +188,11 @@ def read_user_profile(
     user = get_user(user_id)
 
     if user is None:
+        import os
+        env = os.getenv("ENVIRONMENT", "development").strip().lower()
+        demo = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+        if env != "production" and demo and str(current_user.get("user_id")) == user_id:
+            return _build_profile(current_user)
         raise HTTPException(
             status_code=404,
             detail="User not found.",
@@ -216,10 +221,26 @@ def update_user_profile(
     existing_user = get_user(user_id)
 
     if existing_user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found.",
-        )
+        import os
+        env = os.getenv("ENVIRONMENT", "development").strip().lower()
+        demo = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+        if env != "production" and demo and str(current_user.get("user_id")) == user_id:
+            seed_doc = {
+                "user_id": user_id,
+                "display_name": current_user.get("display_name") or "MONJED User",
+                "role": current_user.get("role", "citizen"),
+                "is_verified": True,
+                "notification_consent": False,
+                "notifications_enabled": False,
+                "preferred_language": "en",
+            }
+            create_user(seed_doc)
+            existing_user = get_user(user_id) or seed_doc
+        else:
+            raise HTTPException(
+                status_code=404,
+                detail="User not found.",
+            )
 
     updates = data.model_dump(exclude_none=True)
 

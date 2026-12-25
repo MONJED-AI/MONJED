@@ -57,9 +57,19 @@ def _is_demo_fallback_allowed() -> bool:
     return env != "production" and demo
 
 
+def is_mongomock_active() -> bool:
+    return client is not None and type(client).__module__.startswith("mongomock")
+
+
 def _use_mongomock_database():
     global client, db
     import mongomock
+
+    if hasattr(mongomock, "ignore_feature"):
+        try:
+            mongomock.ignore_feature("collation")
+        except Exception:
+            pass
 
     client = mongomock.MongoClient()
     db = client[DB_NAME]

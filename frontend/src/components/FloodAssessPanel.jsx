@@ -287,6 +287,7 @@ export default function FloodAssessPanel({
           label="Data age (minutes)"
           type="number"
           min="0"
+          step="1"
           value={dataAge}
           onChange={(e) => setDataAge(e.target.value)}
         />

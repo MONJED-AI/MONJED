@@ -79,9 +79,13 @@ export default function App() {
                   <Route path="/trends" element={<TrendsPage />} />
                 </Route>
 
-                {/* Legacy fleet-map sim → AI rescue robot twin */}
+                {/* Legacy fleet-map sim & direct rescue-robot link */}
                 <Route
                   path="/simulation"
+                  element={<Navigate to="/admin/rescue-robot" replace />}
+                />
+                <Route
+                  path="/rescue-robot"
                   element={<Navigate to="/admin/rescue-robot" replace />}
                 />
 

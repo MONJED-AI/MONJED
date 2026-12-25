@@ -113,7 +113,7 @@ export default function AdminPage() {
     try {
       const [ok, helpResult, vols, community, platformUsers] = await Promise.all([
         healthCheck()
-          .then(() => true)
+          .then((r) => r?.status === "ok")
           .catch(() => false),
         listAssistanceRequests()
           .then((rows) => ({ rows, error: "" }))
@@ -259,9 +259,10 @@ export default function AdminPage() {
   async function reanalyze(report) {
     setAnalyzeError("");
     setAnalyzingId(report.id);
-    const report_text = report.notes?.trim()
-      ? `${report.category}. ${report.notes.trim()}`
-      : `${report.category || "Ground report"} reported at this location.`;
+    const report_text = (
+      report.notes?.trim() ||
+      `${report.category || "Ground report"} reported at this location.`
+    ).slice(0, 1000);
     const location = (report.location || "").trim() || "unknown location";
     const zone_id =
       report.zone_id || session?.zone_id || session?.countryCode || "KE";

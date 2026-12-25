@@ -88,10 +88,12 @@ export default function VolunteerAuthPage() {
     try {
       if (mode === "staff") {
         await loginAsAdmin(identifier, password);
+        redirected.current = true;
         go("/admin", { label: "Opening operations…" });
         return;
       }
       await loginAsVolunteer(identifier, password);
+      redirected.current = true;
       go(location.state?.from || "/volunteer/dashboard", {
         label: "Opening dashboard…",
       });
@@ -139,6 +141,7 @@ export default function VolunteerAuthPage() {
         skills: selectedSkills,
       });
 
+      redirected.current = true;
       go("/volunteer/dashboard", { label: "Opening dashboard…" });
     } catch (err) {
       setError(getErrorMessage(err, "Signup failed"));

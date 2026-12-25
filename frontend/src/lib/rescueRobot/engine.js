@@ -18,6 +18,7 @@ import {
   TEMP_CRITICAL,
 } from "./simulatedHardware.js";
 import {
+  isBlockedCell,
   nearestMovableDebris,
   nearestVictim,
   planPath,
@@ -304,7 +305,7 @@ export function createEngine(initialScenario = "flood") {
     for (const stepDist of [2.0, 1.2, 0.6]) {
       const cx = clampNum(pose.x - Math.sin(pose.yaw) * stepDist, -15, 15);
       const cz = clampNum(pose.z - Math.cos(pose.yaw) * stepDist, -15, 15);
-      if (!wouldCollide(cx, cz, world.entities)) {
+      if (!isBlockedCell(cx, cz, world.entities)) {
         targetX = cx;
         targetZ = cz;
         break;

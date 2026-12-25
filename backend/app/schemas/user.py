@@ -128,6 +128,14 @@ class UserProfileUpdate(BaseModel):
     accessibility_needs: Optional[list[AccessibilityNeed]] = None
     notification_consent: Optional[bool] = None
 
+    @field_validator("display_name", "role_title", "organization", "zone_id", "country", mode="before")
+    @classmethod
+    def normalize_optional_text(cls, value):
+        if isinstance(value, str):
+            cleaned = value.strip()
+            return cleaned or None
+        return value
+
     @field_validator("phone", mode="before")
     @classmethod
     def normalize_phone(cls, value):

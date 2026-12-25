@@ -1648,37 +1648,64 @@ def analyze_community_report(
     )
 
     # ========================================================
-    # REAL OPENAI STRUCTURED EXTRACTION
+    # REAL OPENAI STRUCTURED EXTRACTION (with graceful demo fallback)
     # ========================================================
+    import os
 
-    analysis = generate_structured(
-        instructions=(
-            "You are MONJED's community report extraction "
-            "component. Follow the supplied extraction "
-            "instructions exactly. Return only structured "
-            "JSON matching the provided schema. "
-            "Pay special attention to semantic help requests, "
-            "explicit negation, trapped people, mobility "
-            "assistance, evacuation transportation, and "
-            "rising/entering water."
-        ),
-        input_data=prompt,
-        output_schema=(
-            CommunityReportAnalysis
-            .model_json_schema()
-        ),
-    )
-
-    # ========================================================
-    # PYDANTIC VALIDATION
-    # ========================================================
-
-    structured_analysis = (
-        CommunityReportAnalysis
-        .model_validate(
-            analysis
+    try:
+        analysis = generate_structured(
+            instructions=(
+                "You are MONJED's community report extraction "
+                "component. Follow the supplied extraction "
+                "instructions exactly. Return only structured "
+                "JSON matching the provided schema. "
+                "Pay special attention to semantic help requests, "
+                "explicit negation, trapped people, mobility "
+                "assistance, evacuation transportation, and "
+                "rising/entering water."
+            ),
+            input_data=prompt,
+            output_schema=(
+                CommunityReportAnalysis
+                .model_json_schema()
+            ),
         )
-    )
+        structured_analysis = CommunityReportAnalysis.model_validate(analysis)
+    except RuntimeError:
+        env = os.getenv("ENVIRONMENT", "development").strip().lower()
+        demo = os.getenv("DEMO_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
+        if env == "production" or not demo:
+            raise
+        normalized_text = _normalize_text(report.report_text)
+        has_flood = any(_term_present(normalized_text, t) for t in FLOOD_TERMS) or (
+            report.hazard_hint == HazardType.FLOOD
+        )
+        has_eq = any(_term_present(normalized_text, t) for t in EARTHQUAKE_TERMS) or (
+            report.hazard_hint == HazardType.EARTHQUAKE
+        )
+        hazard = (
+            HazardType.EARTHQUAKE
+            if has_eq and not has_flood
+            else HazardType.FLOOD
+            if has_flood
+            else (report.hazard_hint or HazardType.UNKNOWN)
+        )
+        blocked = any(
+            k in normalized_text
+            for k in ("blocked", "road closed", "impassable", "cut off", "مغلق", "مقطوع", "coupée", "imefungwa")
+        )
+        structured_analysis = CommunityReportAnalysis(
+            hazard=hazard,
+            severity=SeverityLevel.MODERATE if hazard != HazardType.UNKNOWN else SeverityLevel.LOW,
+            help_needed=False,
+            people_trapped=False,
+            blocked_road=blocked,
+            rising_water=False,
+            accessibility_needs=[],
+            summary=(report.report_text.strip()[:220] or "Community field report received."),
+            confidence=0.72,
+            reasoning="Analyzed using deterministic multilingual signal extraction (DEMO_MODE fallback).",
+        )
 
     # ========================================================
     # HIGH-CONFIDENCE SEMANTIC GUARDS

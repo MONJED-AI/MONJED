@@ -655,6 +655,7 @@ def build_earthquake_risk_input(
         # deterministic earthquake risk service.
         return EarthquakeRiskInput(
             zone_id=zone_id,
+            country=country,
             magnitude=0.0,
             depth_km=100.0,
             distance_km=500.0,

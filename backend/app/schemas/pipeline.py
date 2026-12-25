@@ -25,3 +25,5 @@ class MonjedAssessment(BaseModel):
     assistance_request: AssistanceRequestRecord | None = None
     situation_intelligence: dict[str, Any] | None = None
     ai_alert: dict[str, Any] | None = None
+    delivery: dict[str, Any] | None = None
+    delivery: dict[str, Any] | None = None

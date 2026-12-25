@@ -78,7 +78,14 @@ def create_indexes() -> dict[str, list[str]]:
     add("ai_logs", [("zone_id", ASCENDING), ("created_at", DESCENDING)], name="ix_ai_zone_time")
 
     add("users", [("user_id", ASCENDING)], unique=True, name="uq_user_id")
-    add("users", [("email", ASCENDING)], unique=True, name="uq_user_email", collation={"locale": "en", "strength": 2}, partialFilterExpression=_present_string("email"))
+    email_index_kwargs: dict = {
+        "unique": True,
+        "name": "uq_user_email",
+        "partialFilterExpression": _present_string("email"),
+    }
+    if not type(db.client).__module__.startswith("mongomock"):
+        email_index_kwargs["collation"] = {"locale": "en", "strength": 2}
+    add("users", [("email", ASCENDING)], **email_index_kwargs)
     add("users", [("phone", ASCENDING)], unique=True, name="uq_user_phone", partialFilterExpression=_present_string("phone"))
     add("users", [("zone_id", ASCENDING), ("notification_consent", ASCENDING)], name="ix_user_alert_recipients")
 

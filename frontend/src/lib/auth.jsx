@@ -109,6 +109,9 @@ export function AuthProvider({ children }) {
           identifier: String(identifier || "").trim(),
           password,
         });
+        if (auth?.user?.role === "volunteer") {
+          return finishVolunteerLogin(auth);
+        }
         const next = toClientSession(auth);
         persist(next);
         return next;
@@ -225,16 +228,22 @@ export function AuthProvider({ children }) {
       async updateProfile(patch) {
         if (!session?.id) return null;
         const body = {};
-        if (patch.name != null) body.display_name = patch.name;
-        if (patch.title != null) body.role_title = patch.title;
-        if (patch.organization != null) body.organization = patch.organization;
-        if (patch.email != null) body.work_email = patch.email;
-        if (patch.phone != null) {
+        const setTrimmed = (key, val) => {
+          if (typeof val === "string" && val.trim()) body[key] = val.trim();
+        };
+        setTrimmed("display_name", patch.name);
+        setTrimmed("role_title", patch.title);
+        setTrimmed("organization", patch.organization);
+        setTrimmed("work_email", patch.email);
+        if (typeof patch.phone === "string" && patch.phone.trim()) {
           const e164 = toE164(patch.phone);
-          if (e164) body.phone = e164;
+          if (!e164) {
+            throw new Error("Phone must be international format, e.g. +254712345678.");
+          }
+          body.phone = e164;
         }
-        if (patch.zone_id != null) body.zone_id = patch.zone_id;
-        if (patch.country != null) body.country = patch.country;
+        setTrimmed("zone_id", patch.zone_id);
+        setTrimmed("country", patch.country);
         if (patch.preferred_language != null) {
           body.preferred_language = patch.preferred_language;
         }
@@ -263,16 +272,22 @@ export function AuthProvider({ children }) {
       async updateAdminProfile(profile) {
         if (!session?.id) return null;
         const body = {};
-        if (profile.name != null) body.display_name = profile.name;
-        if (profile.title != null) body.role_title = profile.title;
-        if (profile.organization != null) body.organization = profile.organization;
-        if (profile.email != null) body.work_email = profile.email;
-        if (profile.phone != null) {
+        const setTrimmed = (key, val) => {
+          if (typeof val === "string" && val.trim()) body[key] = val.trim();
+        };
+        setTrimmed("display_name", profile.name);
+        setTrimmed("role_title", profile.title);
+        setTrimmed("organization", profile.organization);
+        setTrimmed("work_email", profile.email);
+        if (typeof profile.phone === "string" && profile.phone.trim()) {
           const e164 = toE164(profile.phone);
-          if (e164) body.phone = e164;
+          if (!e164) {
+            throw new Error("Phone must be international format, e.g. +254712345678.");
+          }
+          body.phone = e164;
         }
-        if (profile.country != null) body.country = profile.country;
-        if (profile.zone != null) body.zone_id = profile.zone_id || session.zone_id;
+        setTrimmed("country", profile.country);
+        setTrimmed("zone_id", profile.zone_id || session.zone_id);
 
         const apiProfile = await apiUpdateUserProfile(session.id, body);
         const next = applyProfileToSession(session, apiProfile);

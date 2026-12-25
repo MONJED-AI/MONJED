@@ -25,9 +25,15 @@ _requests_lock = threading.RLock()
 
 def _mongo_enabled() -> bool:
     try:
-        from database.connection import get_database
+        from database import connection as db_conn
 
-        get_database().command("ping")
+        if db_conn.db is not None:
+            return True
+        active_db = db_conn.get_database()
+        try:
+            active_db.command("ping")
+        except NotImplementedError:
+            return True
         return True
     except Exception:
         return False

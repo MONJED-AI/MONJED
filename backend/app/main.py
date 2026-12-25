@@ -70,8 +70,14 @@ app = FastAPI(
 )
 
 
+_app_initialized = False
+
+
 def initialize_application():
     """Fail fast when required security or persistence setup is unsafe."""
+    global _app_initialized
+    if _app_initialized:
+        return
 
     validate_auth_configuration()
 
@@ -98,8 +104,16 @@ def initialize_application():
             DB_NAME,
             len(created_indexes),
         )
+    except Exception:
+        if environment == "production" or not demo_mode:
+            raise
+        logger.exception(
+            "MongoDB startup failed; "
+            "DEMO_MODE permits explicit memory fallback"
+        )
 
-        # Auto-seed initial admin account when ADMIN_EMAIL & ADMIN_PASSWORD are provided.
+    # Auto-seed initial admin account independently so index edge cases never block admin login.
+    try:
         admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
         admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
         if admin_email and len(admin_password) >= 8:
@@ -125,16 +139,16 @@ def initialize_application():
                     }
                 )
                 logger.info("Seeded initial admin account for %s", admin_email)
-
     except Exception:
+        logger.exception("Admin account auto-seeding failed")
 
-        if environment == "production" or not demo_mode:
-            raise
+    # Seed realistic demo dataset when running in serverless/in-memory DEMO_MODE.
+    if demo_mode and environment != "production":
+        from app.services.demo_seed import seed_demo_data_if_needed
 
-        logger.exception(
-            "MongoDB startup failed; "
-            "DEMO_MODE permits explicit memory fallback"
-        )
+        seed_demo_data_if_needed()
+
+    _app_initialized = True
 
 
 # ============================================================
@@ -174,16 +188,6 @@ _cors_origin_regex = os.getenv(
     r"^https://monjed(-[a-z0-9-]+)?\.(vercel\.app|onrender\.com)$",
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=allowed_origins,
-    allow_origin_regex=_cors_origin_regex,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
 _MAX_REQUEST_BODY_BYTES = 1_048_576  # 1 MB anti-DoS payload guard
 
 
@@ -203,6 +207,27 @@ async def security_hardening_middleware(request: Request, call_next):
     if request.url.path.startswith(("/auth", "/lora")):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
+
+
+# Register CORSMiddleware AFTER security_hardening_middleware so CORS sits on the outside
+# and attaches Access-Control-Allow-Origin even on 413/500 responses.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_origin_regex=_cors_origin_regex,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.exception_handler(Exception)
+async def global_exception_handler(_request: Request, exc: Exception):
+    logger.exception("Unhandled server exception: %s", exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "An unexpected server error occurred. Please try again."},
+    )
 
 
 # ============================================================
