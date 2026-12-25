@@ -152,6 +152,7 @@ _default_origins = [
     "http://127.0.0.1:3000",
     # Production frontends
     "https://monjed.vercel.app",
+    "https://monjed-app.vercel.app",
     "https://monjed-ai.vercel.app",
     "https://monjed-web.onrender.com",
 ]

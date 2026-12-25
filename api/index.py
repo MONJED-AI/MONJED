@@ -1,4 +1,4 @@
-"""Vercel Python Serverless entrypoint for the MONJED AI FastAPI backend."""
+"""Vercel Python Serverless entrypoint for the MONJED FastAPI backend."""
 
 from __future__ import annotations
 

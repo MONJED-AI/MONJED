@@ -6,15 +6,15 @@
 <br/><br/>
 
 <!-- Animated Typing Tagline -->
-<a href="https://monjed-ai.vercel.app">
+<a href="https://monjed-app.vercel.app">
   <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3200&pause=900&color=2DD4BF&center=true&vCenter=true&width=840&lines=Full-Stack+Multi-Hazard+Disaster+Detection+%26+Early+Warning+System.;The+System+Decides.+AI+Communicates.;Real-Time+Flood+%2B+Earthquake+Detection+%C2%B7+USGS+%C2%B7+NASA+%C2%B7+GDACS.;Multilingual+Alerts+(EN+%C2%B7+AR+%C2%B7+FR+%C2%B7+SW)+with+Zero+Hallucination.;Accessibility-First+Volunteer+Dispatch+%26+Offline+SMS+%2B+LoRa+IoT." alt="MONJED Animated Tagline" />
 </a>
 
 <br/>
 
 <!-- Primary Action & Status Badges -->
-[![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-ai.vercel.app)
-[![Live API](https://img.shields.io/badge/LIVE_API-monjed--ai--api.vercel.app-0284C7?style=for-the-badge&logo=fastapi&logoColor=white)](https://monjed-ai-api.vercel.app/health)
+[![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--app.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-app.vercel.app)
+[![Live API](https://img.shields.io/badge/LIVE_API-monjed--api.vercel.app-0284C7?style=for-the-badge&logo=fastapi&logoColor=white)](https://monjed-api.vercel.app/health)
 [![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0)
 [![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/ci.yml?branch=main&label=CI%20233%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/ci.yml)
 [![ESP32 Firmware](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/firmware-ci.yml?branch=main&label=ESP32%20LORA%20CI&style=for-the-badge&logo=espressif&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/firmware-ci.yml)
@@ -173,7 +173,7 @@ sequenceDiagram
 
 ## 🌐 Live Web Platform Tour
 
-Live Production URL: **[https://monjed-ai.vercel.app](https://monjed-ai.vercel.app)**
+Live Production URL: **[https://monjed-app.vercel.app](https://monjed-app.vercel.app)**
 
 | Route | Access Role | What It Does |
 | :--- | :--- | :--- |
@@ -368,7 +368,7 @@ MONJED/
 │   └── risk_engine/                 # Independent flood & earthquake scoring engines
 ├── database/                        # MongoDB repositories, deterministic indexes & connection manager
 ├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (HMAC-SHA256 + Anti-Replay)
-├── docs/                            # Executive Product Presentation (MONJED_AI_Presentation.pptx)
+├── docs/                            # Executive Product Presentation (MONJED_Presentation.pptx)
 ├── Dockerfile                       # Production FastAPI + AI container image (published to GHCR)
 ├── vercel.json                      # Vercel Serverless Python API routing
 ├── render.yaml                      # Render production blueprint
@@ -432,7 +432,7 @@ docker run -p 8000:8000 --env-file backend/.env ghcr.io/monjed-ai/monjed-api:lat
 | `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | Backend | HTTPS email OTP delivery (preferred on Render) |
 | `AFRICAS_TALKING_USERNAME` / `AFRICAS_TALKING_API_KEY` | Backend | SMS delivery (`sandbox` auto-routes to sandbox; live username routes to production) |
 | `CORS_ORIGINS` / `CORS_ORIGIN_REGEX` | Backend | Allowed frontend origins |
-| `VITE_API_BASE_URL` | Frontend | Backend API base URL (`https://monjed-ai-api.vercel.app` in production) |
+| `VITE_API_BASE_URL` | Frontend | Backend API base URL (`https://monjed-api.vercel.app` in production) |
 
 </details>
 
@@ -487,8 +487,8 @@ cd backend && pytest app --ignore=app/routers/test_ui.py -v
 <a href="https://github.com/MONJED-AI">
   <img src="https://img.shields.io/badge/ORGANIZATION-MONJED-1D4ED8?style=for-the-badge&logo=github&logoColor=white" alt="MONJED Organization" />
 </a>
-<a href="https://monjed-ai.vercel.app">
-  <img src="https://img.shields.io/badge/LAUNCH_WEB_APP-monjed--ai.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch MONJED" />
+<a href="https://monjed-app.vercel.app">
+  <img src="https://img.shields.io/badge/LAUNCH_WEB_APP-monjed--app.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Launch MONJED" />
 </a>
 <a href="https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0">
   <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.0.0-F59E0B?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release v1.0.0" />

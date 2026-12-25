@@ -66,7 +66,7 @@ def _otp_html(code: str) -> str:
             <p class="text">Welcome! Use the verification code below to complete your authentication process:</p>
             <div class="code-box">{code}</div>
             <p class="text">This code is valid for <strong>10 minutes</strong>. For security reasons, please do not share this code with anyone.</p>
-            <div class="footer">If you did not request this verification code, please ignore this email.<br>© MONJED AI Platform. All rights reserved.</div>
+            <div class="footer">If you did not request this verification code, please ignore this email.<br>© MONJED Platform. All rights reserved.</div>
         </div>
     </body>
     </html>
@@ -142,7 +142,7 @@ def _send_via_gmail_smtp(to_email: str, code: str) -> tuple[bool, str | None]:
     subject = f"{code} - Your MONJED Verification Code"
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
-    msg["From"] = f"MONJED AI <{sender_email}>"
+    msg["From"] = f"MONJED <{sender_email}>"
     msg["To"] = to_email
     msg.attach(MIMEText(f"Your verification code is: {code}", "plain", "utf-8"))
     msg.attach(MIMEText(_otp_html(code), "html", "utf-8"))

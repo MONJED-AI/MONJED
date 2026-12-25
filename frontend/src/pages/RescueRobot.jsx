@@ -12,7 +12,7 @@ import {
 } from "../lib/api.js";
 
 /**
- * MONJED AI Rescue Robot Simulation — digital twin command center.
+ * MONJED Rescue Robot Simulation — digital twin command center.
  */
 export default function RescueRobotPage() {
   const engineRef = useRef(null);
