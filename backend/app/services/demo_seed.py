@@ -207,132 +207,171 @@ def seed_demo_data_if_needed() -> None:
         for resp in demo_responders:
             ensure_volunteer_profile(resp)
 
-        # 4. Seed realistic community reports so /admin Reports tab is immediately informative
-        if db["community_reports"].count_documents({}) == 0:
-            db["community_reports"].insert_many(
-                [
-                    {
-                        "report_id": "rep_demo_001",
-                        "zone_id": "KE",
-                        "location": "Mathare River Bridge, Nairobi",
-                        "report_text": "Water rising rapidly near the lower bridge, road flooded and impassable.",
-                        "hazard_hint": "flood",
-                        "status": "verified",
-                        "source": "openai",
-                        "analysis": {
-                            "hazard": "flood",
-                            "severity": "high",
-                            "help_needed": True,
-                            "people_trapped": False,
-                            "blocked_road": True,
-                            "rising_water": True,
-                            "accessibility_needs": [],
-                            "summary": "Rising floodwater blocking Mathare River Bridge.",
-                            "confidence": 0.93,
-                            "reasoning": "Direct floodwater and blocked road evidence.",
+        # 4. Seed realistic community reports using exact CommunityReportRecord schema
+        try:
+            if db["community_reports"].count_documents({}) == 0:
+                db["community_reports"].insert_many(
+                    [
+                        {
+                            "report_id": "rep_demo_001",
+                            "zone_id": "KE",
+                            "location": "Mathare River Bridge, Nairobi",
+                            "latitude": -1.2611,
+                            "longitude": 36.8588,
+                            "report_text": "Water rising rapidly near the lower bridge, road flooded and impassable.",
+                            "reporter_id": None,
+                            "analysis": {
+                                "hazard_type": "flood",
+                                "severity": "high",
+                                "rising_water": True,
+                                "blocked_road": True,
+                                "building_damage": False,
+                                "infrastructure_damage": False,
+                                "people_trapped": False,
+                                "transportation_needed": False,
+                                "help_needed": True,
+                                "mobility_assistance_needed": False,
+                                "analysis_confidence": 0.93,
+                                "extracted_evidence": [
+                                    "Water rising rapidly near lower bridge",
+                                    "Road flooded and impassable",
+                                ],
+                                "analysis_version": "1.0",
+                            },
+                            "analysis_source": "openai",
+                            "verified": True,
+                            "resolved": False,
+                            "verified_at": now - timedelta(hours=2),
+                            "resolved_at": None,
+                            "created_at": now - timedelta(hours=3),
                         },
-                        "created_at": now - timedelta(hours=3),
-                        "updated_at": now - timedelta(hours=2),
-                    },
-                    {
-                        "report_id": "rep_demo_002",
-                        "zone_id": "EG",
-                        "location": "10th of Ramadan Industrial Zone B2",
-                        "report_text": "Heavy drainage overflow near warehouse gate 3; transport access slowed.",
-                        "hazard_hint": "flood",
-                        "status": "new",
-                        "source": "openai",
-                        "analysis": {
-                            "hazard": "flood",
-                            "severity": "moderate",
-                            "help_needed": False,
-                            "people_trapped": False,
-                            "blocked_road": True,
-                            "rising_water": True,
-                            "accessibility_needs": [],
-                            "summary": "Industrial gate drainage overflow slowing access.",
-                            "confidence": 0.86,
-                            "reasoning": "Localized surface water accumulation reported.",
+                        {
+                            "report_id": "rep_demo_002",
+                            "zone_id": "EG",
+                            "location": "10th of Ramadan Industrial Zone B2",
+                            "latitude": 30.2994,
+                            "longitude": 31.7416,
+                            "report_text": "Heavy drainage overflow near warehouse gate 3; transport access slowed.",
+                            "reporter_id": None,
+                            "analysis": {
+                                "hazard_type": "flood",
+                                "severity": "moderate",
+                                "rising_water": True,
+                                "blocked_road": True,
+                                "building_damage": False,
+                                "infrastructure_damage": False,
+                                "people_trapped": False,
+                                "transportation_needed": False,
+                                "help_needed": False,
+                                "mobility_assistance_needed": False,
+                                "analysis_confidence": 0.86,
+                                "extracted_evidence": [
+                                    "Heavy drainage overflow near warehouse gate 3",
+                                ],
+                                "analysis_version": "1.0",
+                            },
+                            "analysis_source": "openai",
+                            "verified": False,
+                            "resolved": False,
+                            "verified_at": None,
+                            "resolved_at": None,
+                            "created_at": now - timedelta(hours=1),
                         },
-                        "created_at": now - timedelta(hours=1),
-                        "updated_at": now - timedelta(hours=1),
-                    },
-                ]
-            )
+                    ]
+                )
+        except Exception:
+            logger.exception("Demo community_reports seeding failed")
 
-        # 5. Seed realistic assistance requests for Admin Help Pipeline charts
-        if db["assistance_requests"].count_documents({}) == 0:
-            db["assistance_requests"].insert_many(
-                [
-                    {
-                        "request_id": "req_demo_001",
-                        "zone_id": "KE",
-                        "location": "Kibera Sector 4, Nairobi",
-                        "latitude": -1.3127,
-                        "longitude": 36.7885,
-                        "hazard": "flood",
-                        "request_type": "mobility_assistance",
-                        "priority": "urgent",
-                        "status": "pending",
-                        "description": "Elderly resident using wheelchair needs safe transport to higher ground.",
-                        "accessibility_needs": ["mobility_impairment"],
-                        "support_needs": ["diabetes"],
-                        "people_count": 2,
-                        "requester_phone": "+254712000101",
-                        "assigned_volunteer_id": None,
-                        "created_at": (now - timedelta(hours=2)).isoformat(),
-                        "updated_at": (now - timedelta(hours=2)).isoformat(),
-                    },
-                    {
-                        "request_id": "req_demo_002",
-                        "zone_id": "EG",
-                        "location": "New Cairo District 5",
-                        "latitude": 30.0074,
-                        "longitude": 31.4913,
-                        "hazard": "flood",
-                        "request_type": "evacuation",
-                        "priority": "high",
-                        "status": "resolved",
-                        "description": "Family evacuated safely after local storm surge.",
-                        "accessibility_needs": [],
-                        "support_needs": ["child_present"],
-                        "people_count": 4,
-                        "requester_phone": "+201000000202",
-                        "assigned_volunteer_id": "vol_demo_eg_01",
-                        "created_at": (now - timedelta(days=1)).isoformat(),
-                        "updated_at": (now - timedelta(hours=18)).isoformat(),
-                    },
-                ]
-            )
+        # 5. Seed realistic assistance requests using exact AssistanceRequestRecord schema
+        try:
+            if db["assistance_requests"].count_documents({}) == 0:
+                db["assistance_requests"].insert_many(
+                    [
+                        {
+                            "request_id": "req_demo_001",
+                            "zone_id": "KE",
+                            "location": "Kibera Sector 4, Nairobi",
+                            "latitude": -1.3127,
+                            "longitude": 36.7885,
+                            "hazard": "flood",
+                            "request_type": "mobility_assistance",
+                            "priority": "critical",
+                            "status": "pending",
+                            "source": "manual",
+                            "description": "Elderly resident using wheelchair needs safe transport to higher ground.",
+                            "accessibility_needs": ["mobility"],
+                            "support_needs": ["diabetes"],
+                            "people_count": 2,
+                            "requester_phone": "+254712000101",
+                            "assigned_volunteer_id": None,
+                            "created_at": (now - timedelta(hours=2)).isoformat(),
+                            "updated_at": (now - timedelta(hours=2)).isoformat(),
+                        },
+                        {
+                            "request_id": "req_demo_002",
+                            "zone_id": "EG",
+                            "location": "New Cairo District 5",
+                            "latitude": 30.0074,
+                            "longitude": 31.4913,
+                            "hazard": "flood",
+                            "request_type": "evacuation",
+                            "priority": "high",
+                            "status": "resolved",
+                            "source": "manual",
+                            "description": "Family evacuated safely after local storm surge.",
+                            "accessibility_needs": [],
+                            "support_needs": ["child_present"],
+                            "people_count": 4,
+                            "requester_phone": "+201000000202",
+                            "assigned_volunteer_id": "vol_demo_eg_01",
+                            "created_at": (now - timedelta(days=1)).isoformat(),
+                            "updated_at": (now - timedelta(hours=18)).isoformat(),
+                        },
+                    ]
+                )
+        except Exception:
+            logger.exception("Demo assistance_requests seeding failed")
 
         # 6. Seed LoRa Security Shield demo nodes & security audit feed
-        from app.services import lora_security
+        try:
+            from app.schemas.lora import LoRaDeviceRegisterRequest
+            from app.services import lora_security
 
-        if not lora_security.list_devices():
-            lora_security.register_device(
-                device_id="MONJED-NODE-KE01",
-                zone_id="KE",
-                name="Nairobi River Flood & Seismic Node",
-                actor="system_seed",
-            )
-            lora_security.register_device(
-                device_id="MONJED-NODE-EG01",
-                zone_id="EG",
-                name="New Cairo Industrial Factory Node",
-                actor="system_seed",
-            )
-            lora_security.register_device(
-                device_id="MONJED-NODE-SO02",
-                zone_id="SO",
-                name="Mogadishu Coastal Sensor Node",
-                actor="system_seed",
-            )
-            lora_security.update_device_status(
-                "MONJED-NODE-SO02",
-                "quarantined",
-                reason="Isolated automatically after anomalous spoofed packet burst",
-                actor="security_shield",
-            )
+            if not lora_security.list_devices():
+                lora_security.register_device(
+                    LoRaDeviceRegisterRequest(
+                        device_id="MONJED-NODE-KE01",
+                        zone_id="KE",
+                        name="Nairobi River Flood & Seismic Node",
+                        latitude=-1.2921,
+                        longitude=36.8219,
+                    )
+                )
+                lora_security.register_device(
+                    LoRaDeviceRegisterRequest(
+                        device_id="MONJED-NODE-EG01",
+                        zone_id="EG",
+                        name="New Cairo Industrial Factory Node",
+                        latitude=30.0444,
+                        longitude=31.2357,
+                    )
+                )
+                lora_security.register_device(
+                    LoRaDeviceRegisterRequest(
+                        device_id="MONJED-NODE-SO02",
+                        zone_id="SO",
+                        name="Mogadishu Coastal Sensor Node",
+                        latitude=2.0469,
+                        longitude=45.3182,
+                    )
+                )
+                lora_security.update_device_status(
+                    "MONJED-NODE-SO02",
+                    "quarantined",
+                    reason="Isolated automatically after anomalous spoofed packet burst",
+                )
+        except Exception:
+            logger.exception("Demo LoRa Security Shield seeding failed")
 
         logger.info("Seeded deterministic MONJED demo dataset cleanly.")
     except Exception:

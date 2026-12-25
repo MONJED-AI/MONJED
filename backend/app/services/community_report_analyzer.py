@@ -1695,16 +1695,18 @@ def analyze_community_report(
             for k in ("blocked", "road closed", "impassable", "cut off", "مغلق", "مقطوع", "coupée", "imefungwa")
         )
         structured_analysis = CommunityReportAnalysis(
-            hazard=hazard,
-            severity=SeverityLevel.MODERATE if hazard != HazardType.UNKNOWN else SeverityLevel.LOW,
-            help_needed=False,
-            people_trapped=False,
-            blocked_road=blocked,
+            hazard_type=hazard,
+            severity=ReportSeverity.MODERATE if hazard != HazardType.UNKNOWN else ReportSeverity.LOW,
             rising_water=False,
-            accessibility_needs=[],
-            summary=(report.report_text.strip()[:220] or "Community field report received."),
-            confidence=0.72,
-            reasoning="Analyzed using deterministic multilingual signal extraction (DEMO_MODE fallback).",
+            blocked_road=blocked,
+            building_damage=False,
+            infrastructure_damage=False,
+            people_trapped=False,
+            transportation_needed=False,
+            help_needed=False,
+            mobility_assistance_needed=False,
+            analysis_confidence=0.72,
+            extracted_evidence=[report.report_text.strip()[:220] or "Community field report received."],
         )
 
     # ========================================================
