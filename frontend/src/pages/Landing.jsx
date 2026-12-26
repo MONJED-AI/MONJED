@@ -601,12 +601,12 @@ export default function Landing() {
                 Emergency SOS
               </Link>
               <a
-                href="https://github.com/MONJED-AI/MONJED/blob/main/docs/MONJED_Presentation.pdf"
+                href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx"
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-amber transition-colors"
               >
-                Executive Deck (PDF)
+                Executive Deck (PPTX)
               </a>
             </div>
           </div>

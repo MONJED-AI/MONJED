@@ -15,8 +15,7 @@
 <!-- Primary Action & Status Badges -->
 [![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--app.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-app.vercel.app)
 [![Live API](https://img.shields.io/badge/LIVE_API-monjed--api.vercel.app-0284C7?style=for-the-badge&logo=fastapi&logoColor=white)](https://monjed-api.vercel.app/health)
-[![View Presentation](https://img.shields.io/badge/PRESENTATION-View_Slides_(PDF)-E11D48?style=for-the-badge&logo=adobeacrobatreader&logoColor=white)](./docs/MONJED_Presentation.pdf)
-[![PowerPoint Live](https://img.shields.io/badge/POWERPOINT-Open_Live_Deck-D24726?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx)
+[![PowerPoint Live](https://img.shields.io/badge/PRESENTATION-Open_PowerPoint_Live-D24726?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx)
 [![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0)
 [![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/ci.yml?branch=main&label=CI%20238%20TESTS&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/ci.yml)
 [![ESP32 Firmware](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/firmware-ci.yml?branch=main&label=ESP32%20LORA%20CI&style=for-the-badge&logo=espressif&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/firmware-ci.yml)
@@ -370,7 +369,7 @@ MONJED/
 │   └── risk_engine/                 # Independent flood & earthquake scoring engines
 ├── database/                        # MongoDB repositories, deterministic indexes & connection manager
 ├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (HMAC-SHA256 + Anti-Replay)
-├── docs/                            # Executive Product Presentation (MONJED_Presentation.pdf inline viewer + MONJED_Presentation.pptx)
+├── docs/                            # Executive Product Presentation (MONJED_Presentation.pptx)
 ├── Dockerfile                       # Production FastAPI + AI container image (published to GHCR)
 ├── vercel.json                      # Vercel Serverless Python API routing
 ├── render.yaml                      # Render production blueprint

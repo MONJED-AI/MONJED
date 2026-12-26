@@ -64,12 +64,12 @@ export default function CommandPalette() {
       { id: "admin", label: "Operations & LoRa Security Console", hint: "Admin dashboard & Cyber Defense Lab", icon: Shield, run: () => navigate("/admin") },
       {
         id: "deck",
-        label: "Open Executive Presentation (PDF)",
-        hint: "13-slide MONJED overview",
+        label: "Open Executive Presentation (PowerPoint)",
+        hint: "13-slide live MONJED deck",
         icon: FileText,
         run: () =>
           window.open(
-            "https://github.com/MONJED-AI/MONJED/blob/main/docs/MONJED_Presentation.pdf",
+            "https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx",
             "_blank",
             "noopener,noreferrer"
           ),

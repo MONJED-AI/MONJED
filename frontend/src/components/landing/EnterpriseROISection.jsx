@@ -112,12 +112,12 @@ export default function EnterpriseROISection() {
           </div>
 
           <a
-            href="https://github.com/MONJED-AI/MONJED/blob/main/docs/MONJED_Presentation.pdf"
+            href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber/50 bg-amber/10 px-4 py-2.5 text-xs font-semibold text-amber hover:bg-amber/20 transition-colors"
           >
-            Executive Deck (PDF) <ExternalLink size={13} />
+            Executive Deck (PowerPoint) <ExternalLink size={13} />
           </a>
         </div>
 
