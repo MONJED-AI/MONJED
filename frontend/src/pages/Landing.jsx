@@ -462,12 +462,12 @@ export default function Landing() {
                 Request Help
               </Link>
               <a
-                href="https://github.com/MONJED-AI/MONJED/tree/main/docs"
+                href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx"
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-[#e54b32] transition-colors"
               >
-                Executive Deck (13 Slides)
+                Executive Deck (PowerPoint)
               </a>
             </div>
           </div>
