@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 const STORAGE_KEY = "monjed_prep_checklist_v1";
@@ -81,9 +82,9 @@ export default function PreparednessDrawer({ open, onClose, hazard = "flood", on
   const toggleItem = (key) => setChecked((current) => ({ ...current, [safeHazard]: { ...(current[safeHazard] || {}), [key]: !current[safeHazard]?.[key] } }));
   const reset = () => setChecked((current) => ({ ...current, [safeHazard]: {} }));
 
-  return (
+  const drawerContent = (
     <AnimatePresence>
-      {open && <motion.div className="fixed inset-0 z-50 flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      {open && <motion.div className="fixed inset-0 z-[100] flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
         <button type="button" aria-label="Close preparedness checklist" onClick={onClose} className="absolute inset-0 cursor-default bg-night/70 backdrop-blur-sm" />
         <motion.aside role="dialog" aria-modal="true" aria-labelledby="prep-drawer-title" initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={{ type: "spring", stiffness: 340, damping: 34 }} className="print-keep relative z-10 flex h-full w-full max-w-xl flex-col border-l border-line bg-panel shadow-2xl">
           <header className="flex items-start justify-between gap-4 border-b border-line p-5 sm:p-6"><div><p className="font-mono text-[10px] tracking-[0.16em] text-amber">READINESS CHECKLIST</p><h2 id="prep-drawer-title" className="mt-2 text-xl font-semibold text-bone">Prepare for the hazard</h2></div><button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close drawer" className="rounded-lg border border-line px-3 py-2 text-sm text-mist hover:text-bone focus-visible:outline focus-visible:outline-amber">Close</button></header>
@@ -96,4 +97,6 @@ export default function PreparednessDrawer({ open, onClose, hazard = "flood", on
       </motion.div>}
     </AnimatePresence>
   );
+
+  return typeof document !== "undefined" ? createPortal(drawerContent, document.body) : drawerContent;
 }

@@ -216,6 +216,7 @@ const FAQ = [
 ];
 
 const NAV = [
+  { to: "#alert-simulator", label: "Alert Simulator", hash: true },
   { to: "/about", label: "About us" },
   { to: "/contact", label: "Contact us" },
   { to: "/volunteer", label: "Volunteer" },
@@ -245,11 +246,17 @@ export default function Landing() {
               <MonjedLogo size="sm" tone="dark" />
             </a>
             <nav className="hidden md:flex items-center gap-7 text-sm text-mist">
-              {NAV.map((l) => (
-                <Link key={l.to} to={l.to} className="hover:text-bone transition-colors">
-                  {l.label}
-                </Link>
-              ))}
+              {NAV.map((l) =>
+                l.hash ? (
+                  <a key={l.to} href={l.to} className="hover:text-bone transition-colors">
+                    {l.label}
+                  </a>
+                ) : (
+                  <Link key={l.to} to={l.to} className="hover:text-bone transition-colors">
+                    {l.label}
+                  </Link>
+                )
+              )}
             </nav>
             <div className="flex items-center gap-2 sm:gap-3">
               <ThemeToggle />
@@ -273,16 +280,27 @@ export default function Landing() {
         </div>
         {menuOpen && (
           <div className="md:hidden border-t border-line bg-night px-5 py-4 space-y-3">
-            {NAV.map((l) => (
-              <Link
-                key={l.to}
-                to={l.to}
-                className="block text-sm text-mist"
-                onClick={() => setMenuOpen(false)}
-              >
-                {l.label}
-              </Link>
-            ))}
+            {NAV.map((l) =>
+              l.hash ? (
+                <a
+                  key={l.to}
+                  href={l.to}
+                  className="block text-sm text-mist"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {l.label}
+                </a>
+              ) : (
+                <Link
+                  key={l.to}
+                  to={l.to}
+                  className="block text-sm text-mist"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  {l.label}
+                </Link>
+              )
+            )}
             <Link
               to={mapTo}
               state={mapState}
@@ -571,11 +589,16 @@ export default function Landing() {
       </section>
 
       {/* INTERACTIVE MULTI-HAZARD & MULTILINGUAL ALERT SIMULATOR */}
-      <section className="border-b border-line bg-panel/30">
+      <section id="alert-simulator" className="border-b border-line bg-panel/30 scroll-mt-20">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-20 sm:py-24">
-          <Reveal>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.05 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
             <AlertSimulator />
-          </Reveal>
+          </motion.div>
         </div>
       </section>
 
