@@ -13,6 +13,7 @@ from fastapi import (
 
 from app.services import lora_security
 from app.services.auth_service import require_roles
+from app.services.live_feed_service import get_live_africa_telemetry
 
 from database.connection import (
     get_database,
@@ -561,6 +562,14 @@ def public_telemetry():
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "zones": zones_list,
     }
+
+
+@router.get("/live-feeds")
+def live_scientific_feeds(
+    refresh: bool = Query(default=False),
+):
+    """Real-time Open-Meteo precipitation + USGS earthquake feeds scored by MONJED engines."""
+    return get_live_africa_telemetry(force_refresh=refresh)
 
 
 @router.get(

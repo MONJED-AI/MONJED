@@ -1,22 +1,42 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { fetchLiveFeeds } from "../../lib/liveFeeds.js";
 
-const AFRICA_SECTORS = [
-  { code: "KE", name: "Kisumu, Kenya", lat: -0.09, lon: 34.77, coords: "00.09°S 34.77°E", level: "high", summary: "FLOOD 82 / QUAKE 17" },
-  { code: "EG", name: "Cairo, Egypt", lat: 30.04, lon: 31.24, coords: "30.04°N 31.24°E", level: "medium", summary: "FLOOD 28 / QUAKE 44" },
-  { code: "MA", name: "Al Haouz, Morocco", lat: 31.34, lon: -7.95, coords: "31.34°N 07.95°W", level: "medium", summary: "FLOOD 31 / QUAKE 58" },
-  { code: "SO", name: "Beledweyne, Somalia", lat: 4.74, lon: 45.2, coords: "04.74°N 45.20°E", level: "high", summary: "FLOOD 76 / QUAKE 18" },
-  { code: "MZ", name: "Beira, Mozambique", lat: -19.84, lon: 34.84, coords: "19.84°S 34.84°E", level: "high", summary: "FLOOD 74 / QUAKE 14" },
-  { code: "NG", name: "Lokoja, Nigeria", lat: 7.8, lon: 6.74, coords: "07.80°N 06.74°E", level: "medium", summary: "FLOOD 49 / QUAKE 31" },
-  { code: "ET", name: "Awash, Ethiopia", lat: 8.99, lon: 40.17, coords: "08.99°N 40.17°E", level: "medium", summary: "FLOOD 35 / QUAKE 52" },
-  { code: "ZA", name: "Durban, South Africa", lat: -29.86, lon: 31.02, coords: "29.86°S 31.02°E", level: "low", summary: "FLOOD 19 / QUAKE 12" },
+const INITIAL_SECTORS = [
+  { code: "KE", city: "Kisumu, Kenya", lat: -0.09, lng: 34.77, coords: "00.09°S 34.77°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "EG", city: "Cairo, Egypt", lat: 30.04, lng: 31.24, coords: "30.04°N 31.24°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "MA", city: "Al Haouz, Morocco", lat: 31.34, lng: -7.95, coords: "31.34°N 07.95°W", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "SO", city: "Beledweyne, Somalia", lat: 4.74, lng: 45.2, coords: "04.74°N 45.20°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "MZ", city: "Beira, Mozambique", lat: -19.84, lng: 34.84, coords: "19.84°S 34.84°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "NG", city: "Lokoja, Nigeria", lat: 7.8, lng: 6.74, coords: "07.80°N 06.74°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "ET", city: "Awash, Ethiopia", lat: 8.99, lng: 40.17, coords: "08.99°N 40.17°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
+  { code: "ZA", city: "Durban, South Africa", lat: -29.86, lng: 31.02, coords: "29.86°S 31.02°E", flood_score: 0, flood_level: "low", earthquake_score: 0, earthquake_level: "low", rainfall_24h_mm: null, temperature_c: null, wind_kmh: null, nearest_quake: null },
 ];
 
-const PIN_COLOR = {
-  high: 0xe54b32,
-  medium: 0xd99b26,
-  low: 0x2e8b6f,
-};
+const FEATURED_CODES = INITIAL_SECTORS.map((s) => s.code);
+
+function severityLevel(node) {
+  const f = String(node.flood_level || "low").toLowerCase();
+  const q = String(node.earthquake_level || "low").toLowerCase();
+  if (f === "critical" || f === "high" || q === "critical" || q === "high") return "high";
+  if (f === "moderate" || f === "medium" || q === "moderate" || q === "medium") return "medium";
+  if ((node.rainfall_24h_mm ?? 0) >= 15 || node.nearest_quake) return "watch";
+  return "low";
+}
+
+function pinHexForNode(node) {
+  const lvl = severityLevel(node);
+  if (lvl === "high") return 0xe54b32;
+  if (lvl === "medium" || lvl === "watch") return 0xd99b26;
+  return 0x2e8b6f;
+}
+
+function pinCssForNode(node) {
+  const lvl = severityLevel(node);
+  if (lvl === "high") return "#e54b32";
+  if (lvl === "medium" || lvl === "watch") return "#d99b26";
+  return "#2e8b6f";
+}
 
 function latLonToVec3(lat, lon, radius) {
   const phi = (90 - lat) * (Math.PI / 180);
@@ -28,215 +48,94 @@ function latLonToVec3(lat, lon, radius) {
   );
 }
 
-// Simplified continental polygons (lon, lat) for crisp physical cartography
-const LAND_POLYGONS = [
-  // Africa mainland
-  [
-    [-17, 15], [-16, 21], [-13, 28], [-6, 36], [10, 37], [11, 33], [20, 32],
-    [25, 32], [32, 31], [35, 24], [39, 18], [43, 12], [51, 11], [49, 5],
-    [41, -2], [40, -10], [40, -16], [35, -24], [33, -27], [28, -33],
-    [20, -35], [18, -33], [15, -26], [12, -17], [13, -10], [9, -2],
-    [9, 4], [2, 6], [-5, 5], [-8, 5], [-13, 8], [-17, 12],
-  ],
-  // Madagascar
-  [[49, -12], [50, -16], [47, -25], [44, -25], [44, -18], [47, -14]],
-  // Arabian Peninsula & Levant
-  [[34, 31], [36, 36], [42, 37], [48, 30], [56, 26], [60, 22], [54, 16], [44, 13], [40, 20], [35, 28]],
-  // Europe & Mediterranean
-  [[-9, 37], [-9, 43], [-2, 44], [-4, 48], [2, 51], [8, 54], [14, 54], [24, 58], [32, 60], [42, 56], [42, 45], [30, 46], [26, 41], [22, 37], [16, 40], [12, 44], [5, 43], [0, 39], [-5, 36]],
-  // South America (east coast context)
-  [[-50, 1], [-35, -6], [-38, -14], [-41, -23], [-53, -34], [-65, -42], [-72, -52], [-75, -18], [-80, -2], [-74, 10], [-60, 8]],
-  // Asia western/central context
-  [[42, 45], [52, 55], [75, 62], [105, 58], [122, 40], [110, 20], [95, 16], [80, 8], [68, 23], [58, 25], [48, 30], [42, 37]],
-];
+const EARTH_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPosition;
 
-// Major African & MENA topographic massifs [lon, lat, radiusDeg, height01]
-const TOPOGRAPHIC_MASSIFS = [
-  [-6, 31.5, 6.5, 0.92], // High Atlas (Morocco)
-  [1, 35.0, 5.0, 0.72], // Tell Atlas (Algeria)
-  [6.0, 23.0, 5.5, 0.65], // Hoggar Mountains
-  [17.5, 21.0, 5.5, 0.75], // Tibesti Massif
-  [38.5, 9.5, 7.5, 1.0], // Ethiopian Highlands
-  [36.5, -1.5, 6.0, 0.88], // East African Rift / Kilimanjaro
-  [29.5, -1.5, 4.5, 0.78], // Rwenzori / Virunga
-  [34.5, -10.5, 5.5, 0.68], // Southern Highlands / Malawi Rift
-  [28.5, -29.0, 6.0, 0.85], // Drakensberg Escarpment
-  [16.0, -13.0, 5.0, 0.62], // Bié Plateau (Angola)
-  [10.0, 5.5, 4.2, 0.66], // Cameroon Highlands
-  [41.5, 21.0, 6.0, 0.76], // Hijaz / Asir Range (Arabia)
-  [47.0, -19.0, 3.5, 0.62], // Madagascar Central Highlands
-];
-
-function createPhysicalEarthMaps() {
-  const w = 1536;
-  const h = 768;
-  const toXY = (lon, lat) => [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
-
-  // --- 1. ALBEDO / COLOR MAP ---
-  const colorCanvas = document.createElement("canvas");
-  colorCanvas.width = w;
-  colorCanvas.height = h;
-  const ctx = colorCanvas.getContext("2d");
-
-  // Deep satin oceanic gradient (real orbital dark slate-blue, zero neon)
-  const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
-  oceanGrad.addColorStop(0, "#101722");
-  oceanGrad.addColorStop(0.5, "#0b111a");
-  oceanGrad.addColorStop(1, "#101722");
-  ctx.fillStyle = oceanGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle cartographic graticule lines
-  ctx.strokeStyle = "rgba(244, 243, 239, 0.05)";
-  ctx.lineWidth = 1;
-  for (let lon = -180; lon <= 180; lon += 15) {
-    const x = ((lon + 180) / 360) * w;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
+  void main() {
+    vUv = uv;
+    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+    vWorldPosition = worldPos.xyz;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * worldPos;
   }
-  for (let lat = -75; lat <= 75; lat += 15) {
-    const y = ((90 - lat) / 180) * h;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
+`;
+
+const EARTH_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uDayMap;
+  uniform sampler2D uNightMap;
+  uniform sampler2D uNormalMap;
+  uniform sampler2D uSpecularMap;
+  uniform vec3 uSunDir;
+
+  varying vec2 vUv;
+  varying vec3 vWorldNormal;
+  varying vec3 vWorldPosition;
+
+  void main() {
+    vec3 N = normalize(vWorldNormal);
+    vec3 V = normalize(cameraPosition - vWorldPosition);
+    vec3 L = normalize(uSunDir);
+
+    vec3 dayTex = texture2D(uDayMap, vUv).rgb;
+    vec3 nightTex = texture2D(uNightMap, vUv).rgb;
+    float specMask = texture2D(uSpecularMap, vUv).r;
+    vec3 topoNormal = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;
+
+    // Subtle topographic relief lighting from NASA normal map
+    float topoBoost = clamp(0.86 + topoNormal.g * 0.24 + topoNormal.r * 0.14, 0.72, 1.18);
+
+    float sunDot = dot(N, L);
+    float dayFactor = smoothstep(-0.18, 0.24, sunDot);
+    float diffuse = clamp(sunDot * 1.15 + 0.14, 0.0, 1.0);
+
+    // Photorealistic sunlit continents & ocean
+    vec3 dayColor = dayTex * topoBoost * (0.24 + 0.94 * diffuse);
+
+    // Subtle ocean solar reflection glint
+    vec3 R = reflect(-L, N);
+    float spec = pow(max(dot(R, V), 0.0), 26.0) * specMask * 0.38 * dayFactor;
+    dayColor += vec3(0.95, 0.93, 0.88) * spec;
+
+    // Warm golden scattering along the orbital day/night terminator
+    float terminator = exp(-pow((sunDot + 0.02) * 5.0, 2.0));
+    vec3 twilight = vec3(0.46, 0.17, 0.06) * terminator * 0.65;
+
+    // Night hemisphere: real NASA Black Marble city lights + subtle earthshine
+    vec3 nightLit = nightTex * 1.55 + dayTex * 0.045;
+
+    vec3 surface = mix(nightLit, dayColor, dayFactor) + twilight;
+
+    // Physical Rayleigh atmospheric horizon rim (ISS orbit perspective)
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
+    vec3 atmoColor = vec3(0.32, 0.56, 0.88) * fresnel * (0.18 + 0.52 * dayFactor);
+
+    gl_FragColor = vec4(surface + atmoColor, 1.0);
   }
+`;
 
-  // Equator hairline
-  ctx.strokeStyle = "rgba(244, 243, 239, 0.1)";
-  ctx.beginPath();
-  ctx.moveTo(0, h / 2);
-  ctx.lineTo(w, h / 2);
-  ctx.stroke();
+const ATMO_VERTEX_SHADER = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
 
-  const tracePoly = (targetCtx, poly) => {
-    targetCtx.beginPath();
-    poly.forEach(([lon, lat], i) => {
-      const [x, y] = toXY(lon, lat);
-      if (i === 0) targetCtx.moveTo(x, y);
-      else targetCtx.lineTo(x, y);
-    });
-    targetCtx.closePath();
-  };
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
 
-  // Paint landmasses with organic biome gradients
-  LAND_POLYGONS.forEach((poly, idx) => {
-    tracePoly(ctx, poly);
-    if (idx === 0 || idx === 1) {
-      // Africa: Sahara warm stone-ochre -> Congo deep olive -> Southern highlands slate-stone
-      const afGrad = ctx.createLinearGradient(w * 0.45, h * 0.28, w * 0.58, h * 0.72);
-      afGrad.addColorStop(0, "#433b30"); // Sahara sandstone
-      afGrad.addColorStop(0.32, "#39362d"); // Sahel ochre-umber
-      afGrad.addColorStop(0.54, "#25302a"); // Equatorial / Congo basin
-      afGrad.addColorStop(0.78, "#31332e"); // Savanna & Zambezi
-      afGrad.addColorStop(1, "#393732"); // Southern escarpment
-      ctx.fillStyle = afGrad;
-      ctx.fill();
+const ATMO_FRAGMENT_SHADER = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
 
-      // Clipped mountain relief highlights inside Africa
-      ctx.save();
-      ctx.clip();
-      TOPOGRAPHIC_MASSIFS.forEach(([lon, lat, deg, height01]) => {
-        const [mx, my] = toXY(lon, lat);
-        const rPx = (deg / 360) * w;
-        const g = ctx.createRadialGradient(mx, my, 0, mx, my, rPx);
-        g.addColorStop(0, `rgba(148, 136, 118, ${0.42 * height01})`);
-        g.addColorStop(0.55, `rgba(92, 86, 76, ${0.22 * height01})`);
-        g.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(mx - rPx, my - rPx, rPx * 2, rPx * 2);
-      });
-
-      // Nile River & Great Rift Valley hydrography stroke
-      const nilePts = [
-        [31.2, 31.2], [31.2, 29.8], [32.7, 25.8], [32.9, 23.9],
-        [32.5, 15.6], [31.6, 9.5], [32.5, 1.5], [33.2, -0.5],
-      ];
-      ctx.beginPath();
-      nilePts.forEach(([lon, lat], i) => {
-        const [nx, ny] = toXY(lon, lat);
-        if (i === 0) ctx.moveTo(nx, ny);
-        else ctx.lineTo(nx, ny);
-      });
-      ctx.strokeStyle = "rgba(18, 28, 38, 0.72)";
-      ctx.lineWidth = 2.0;
-      ctx.stroke();
-      ctx.restore();
-
-      // Crisp coastline outline
-      tracePoly(ctx, poly);
-      ctx.strokeStyle = "rgba(244, 243, 239, 0.36)";
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = idx === 2 ? "#2d2a24" : "#1f242b";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(244, 243, 239, 0.16)";
-      ctx.lineWidth = 1.0;
-      ctx.stroke();
-    }
-  });
-
-  // --- 2. TOPOGRAPHIC BUMP MAP (REAL 3D DIRECTIONAL RELIEF SHADING) ---
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = w;
-  bumpCanvas.height = h;
-  const bCtx = bumpCanvas.getContext("2d");
-  bCtx.fillStyle = "#080808"; // Sea level
-  bCtx.fillRect(0, 0, w, h);
-
-  // Raised continental shelf
-  LAND_POLYGONS.forEach((poly, idx) => {
-    tracePoly(bCtx, poly);
-    bCtx.fillStyle = idx <= 2 ? "#4a4a4a" : "#343434";
-    bCtx.fill();
-    bCtx.strokeStyle = "#222222";
-    bCtx.lineWidth = 4;
-    bCtx.stroke();
-  });
-
-  // Mountain massifs & escarpments (smooth elevation domes)
-  TOPOGRAPHIC_MASSIFS.forEach(([lon, lat, deg, height01]) => {
-    const [mx, my] = toXY(lon, lat);
-    const rPx = (deg / 360) * w;
-    const peak = Math.round(135 + height01 * 120);
-    const g = bCtx.createRadialGradient(mx, my, 0, mx, my, rPx);
-    g.addColorStop(0, `rgb(${peak}, ${peak}, ${peak})`);
-    g.addColorStop(0.5, `rgb(${Math.round(peak * 0.65)}, ${Math.round(peak * 0.65)}, ${Math.round(peak * 0.65)})`);
-    g.addColorStop(1, "rgba(74, 74, 74, 0)");
-    bCtx.fillStyle = g;
-    bCtx.beginPath();
-    bCtx.arc(mx, my, rPx, 0, Math.PI * 2);
-    bCtx.fill();
-  });
-
-  // --- 3. ROUGHNESS MAP (SATIN OCEAN vs DRY MATTE CONTINENTS) ---
-  const roughCanvas = document.createElement("canvas");
-  roughCanvas.width = w;
-  roughCanvas.height = h;
-  const rCtx = roughCanvas.getContext("2d");
-  rCtx.fillStyle = "#7a7a7a"; // Ocean: subtle satin sheen (~0.48 roughness)
-  rCtx.fillRect(0, 0, w, h);
-  LAND_POLYGONS.forEach((poly) => {
-    tracePoly(rCtx, poly);
-    rCtx.fillStyle = "#ebebeb"; // Land: dry matte stone (~0.92 roughness)
-    rCtx.fill();
-  });
-
-  const colorMap = new THREE.CanvasTexture(colorCanvas);
-  colorMap.colorSpace = THREE.SRGBColorSpace;
-  colorMap.anisotropy = 4;
-
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.anisotropy = 4;
-
-  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-  roughnessMap.anisotropy = 4;
-
-  return { colorMap, bumpMap, roughnessMap };
-}
+  void main() {
+    float intensity = pow(clamp(0.68 - dot(vNormal, vViewDir), 0.0, 1.0), 3.6);
+    gl_FragColor = vec4(0.36, 0.60, 0.92, intensity * 0.55);
+  }
+`;
 
 export default function HolographicGlobe3D({
   reduced = false,
@@ -245,27 +144,108 @@ export default function HolographicGlobe3D({
 }) {
   const mountRef = useRef(null);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [sectors, setSectors] = useState(INITIAL_SECTORS);
+  const [liveMeta, setLiveMeta] = useState({
+    status: "syncing",
+    generatedAt: null,
+    quakes7d: 0,
+    quakes: [],
+  });
   const [activeCode, setActiveCode] = useState(selectedCode);
-  // Centered squarely on Africa (lon ~22°E, lat ~4°N)
-  const targetRotRef = useRef({ y: -1.96, x: 0.12 });
+  const [lightingMode, setLightingMode] = useState("orbital"); // "orbital" | "night"
+  const [utcClock, setUtcClock] = useState(() =>
+    new Date().toISOString().slice(11, 19)
+  );
+
+  // Camera & orbital refs
+  const targetRotRef = useRef({ y: -2.02, x: 0.12 }); // Centered on Africa
+  const targetZoomRef = useRef(4.85);
   const pauseAutoSecRef = useRef(0);
   const activeCodeRef = useRef(selectedCode);
+  const lightingModeRef = useRef("orbital");
+  const liveDataRef = useRef({ sectors: INITIAL_SECTORS, quakes: [] });
 
   const activeNode =
-    AFRICA_SECTORS.find((n) => n.code === activeCode) || AFRICA_SECTORS[0];
+    sectors.find((n) => n.code === activeCode) || sectors[0];
+
+  // Real-time ticking UTC operations clock
+  useEffect(() => {
+    const id = setInterval(() => {
+      setUtcClock(new Date().toISOString().slice(11, 19));
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Fetch genuine live Open-Meteo + USGS feeds
+  useEffect(() => {
+    let active = true;
+    fetchLiveFeeds()
+      .then((data) => {
+        if (!active || !Array.isArray(data?.zones)) return;
+        const byCode = new Map(data.zones.map((z) => [z.code, z]));
+        const merged = FEATURED_CODES.map((code) => {
+          const live = byCode.get(code);
+          const fallback = INITIAL_SECTORS.find((s) => s.code === code);
+          if (!live) return fallback;
+          return {
+            ...fallback,
+            ...live,
+            city: live.city || fallback.city,
+            coords: live.coords || fallback.coords,
+          };
+        });
+        const quakes = Array.isArray(data.recent_earthquakes)
+          ? data.recent_earthquakes
+          : [];
+        liveDataRef.current = { sectors: merged, quakes };
+        setSectors(merged);
+        setLiveMeta({
+          status:
+            data.source === "live_scientific_feeds" ? "live" : "degraded",
+          generatedAt: data.generated_at || null,
+          quakes7d: data.feeds?.seismic?.events_7d ?? quakes.length,
+          quakes,
+        });
+      })
+      .catch(() => {
+        if (!active) return;
+        setLiveMeta((prev) => ({ ...prev, status: "offline" }));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function focusNode(node) {
     setActiveCode(node.code);
     activeCodeRef.current = node.code;
     onSelectNode?.(node);
-    const lonRad = (node.lon * Math.PI) / 180;
+    const lonRad = (node.lng * Math.PI) / 180;
     const latRad = (node.lat * Math.PI) / 180;
     targetRotRef.current = {
       y: -Math.PI / 2 - lonRad,
-      x: Math.max(-0.55, Math.min(0.55, latRad * 0.6)),
+      x: Math.max(-0.62, Math.min(0.62, latRad * 0.62)),
     };
-    // Hold steady on the selected station for 7 seconds before slow orbital drift resumes
-    pauseAutoSecRef.current = 7;
+    pauseAutoSecRef.current = 8;
+  }
+
+  function adjustZoom(delta) {
+    targetZoomRef.current = Math.max(3.35, Math.min(5.6, targetZoomRef.current + delta));
+    pauseAutoSecRef.current = Math.max(pauseAutoSecRef.current, 5);
+  }
+
+  function resetView() {
+    targetRotRef.current = { y: -2.02, x: 0.12 };
+    targetZoomRef.current = 4.85;
+    pauseAutoSecRef.current = 4;
+  }
+
+  function toggleLighting() {
+    setLightingMode((prev) => {
+      const next = prev === "orbital" ? "night" : "orbital";
+      lightingModeRef.current = next;
+      return next;
+    });
   }
 
   useEffect(() => {
@@ -285,8 +265,7 @@ export default function HolographicGlobe3D({
     }
 
     const dom = renderer.domElement;
-    // Pin CSS dimensions strictly to the parent container so HiDPI backing-store
-    // width never feeds back into CSS Grid track sizing (prevents ResizeObserver loops).
+    // Pin CSS strictly to parent bounds to prevent HiDPI ResizeObserver growth loops
     dom.style.position = "absolute";
     dom.style.inset = "0";
     dom.style.width = "100%";
@@ -295,71 +274,124 @@ export default function HolographicGlobe3D({
     dom.style.cursor = "grab";
     dom.style.touchAction = "pan-y";
 
-    let lastW = Math.max(240, Math.round(container.clientWidth || 460));
-    let lastH = Math.max(240, Math.round(container.clientHeight || 400));
+    let lastW = Math.max(240, Math.round(container.clientWidth || 540));
+    let lastH = Math.max(240, Math.round(container.clientHeight || 420));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(lastW, lastH, false);
-    renderer.setClearColor(0x000000, 0);
+    renderer.setClearColor(0x05070b, 1);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = "";
     container.appendChild(dom);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(36, lastW / lastH, 0.1, 100);
-    camera.position.set(0, 0.14, 5.05);
+    const camera = new THREE.PerspectiveCamera(36, lastW / lastH, 0.1, 120);
+    camera.position.set(0, 0.1, targetZoomRef.current);
 
-    // Directional solar terminator lighting so topographic bumpMap reads cleanly
-    const ambient = new THREE.AmbientLight(0xd8d5cc, 0.72);
-    scene.add(ambient);
-    const sunKey = new THREE.DirectionalLight(0xfff5e4, 2.5);
-    sunKey.position.set(5.2, 2.4, 4.2);
-    scene.add(sunKey);
-    const rimLight = new THREE.DirectionalLight(0x9fb4cc, 0.85);
-    rimLight.position.set(-5.0, -1.2, -3.2);
-    scene.add(rimLight);
+    const disposables = [];
+
+    // 1. Subtle Deep-Space Starfield (deterministic, understated)
+    const starCount = 420;
+    const starPositions = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const u = ((i * 73.13) % 1000) / 1000;
+      const v = ((i * 197.71) % 1000) / 1000;
+      const theta = u * Math.PI * 2;
+      const phi = Math.acos(2 * v - 1);
+      const r = 18 + (i % 9);
+      starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      starPositions[i * 3 + 1] = r * Math.cos(phi);
+      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xd8dce6,
+      size: 0.055,
+      transparent: true,
+      opacity: 0.55,
+      sizeAttenuation: true,
+    });
+    scene.add(new THREE.Points(starGeo, starMat));
+    disposables.push(starGeo, starMat);
+
+    // 2. Load Self-Hosted NASA Satellite Textures
+    const loader = new THREE.TextureLoader();
+    const loadTex = (path, isColor = false) => {
+      const tex = loader.load(path);
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      disposables.push(tex);
+      return tex;
+    };
+
+    const dayMap = loadTex("/textures/earth_day.jpg", true);
+    const nightMap = loadTex("/textures/earth_night.jpg", true);
+    const normalMap = loadTex("/textures/earth_normal.jpg", false);
+    const specularMap = loadTex("/textures/earth_specular.jpg", false);
+    const cloudsMap = loadTex("/textures/earth_clouds.png", true);
 
     const globeGroup = new THREE.Group();
     globeGroup.rotation.y = targetRotRef.current.y;
     globeGroup.rotation.x = targetRotRef.current.x;
     scene.add(globeGroup);
 
-    const R = 1.78;
-    const disposables = [];
+    const R = 1.76;
 
-    // 1. Physical Relief-Shaded Earth Sphere with Topographic Bump & Roughness Maps
-    const { colorMap, bumpMap, roughnessMap } = createPhysicalEarthMaps();
-    const earthGeo = new THREE.SphereGeometry(R, 72, 54);
-    const earthMat = new THREE.MeshStandardMaterial({
-      map: colorMap,
-      bumpMap,
-      bumpScale: 0.085,
-      roughnessMap,
-      roughness: 1.0,
-      metalness: 0.08,
+    // 3. Photorealistic NASA Earth Sphere with Custom Day/Night Terminator Shader
+    const orbitalSun = new THREE.Vector3(0.82, 0.28, 0.62).normalize();
+    const nightSun = new THREE.Vector3(-0.72, 0.18, -0.68).normalize();
+    const currentSun = orbitalSun.clone();
+
+    const earthGeo = new THREE.SphereGeometry(R, 96, 72);
+    const earthMat = new THREE.ShaderMaterial({
+      vertexShader: EARTH_VERTEX_SHADER,
+      fragmentShader: EARTH_FRAGMENT_SHADER,
+      uniforms: {
+        uDayMap: { value: dayMap },
+        uNightMap: { value: nightMap },
+        uNormalMap: { value: normalMap },
+        uSpecularMap: { value: specularMap },
+        uSunDir: { value: currentSun },
+      },
     });
     globeGroup.add(new THREE.Mesh(earthGeo, earthMat));
-    disposables.push(colorMap, bumpMap, roughnessMap, earthGeo, earthMat);
+    disposables.push(earthGeo, earthMat);
 
-    // 2. Subtle Physical Atmospheric Horizon Rim
-    const atmoGeo = new THREE.SphereGeometry(R * 1.032, 48, 48);
-    const atmoMat = new THREE.MeshBasicMaterial({
-      color: 0xd6d3c9,
+    // 4. Live Drifting 3D NASA Cloud Deck
+    const cloudGeo = new THREE.SphereGeometry(R * 1.012, 72, 54);
+    const cloudMat = new THREE.MeshBasicMaterial({
+      map: cloudsMap,
       transparent: true,
-      opacity: 0.075,
-      side: THREE.BackSide,
+      opacity: 0.42,
+      depthWrite: false,
     });
-    globeGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+    const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
+    globeGroup.add(cloudMesh);
+    disposables.push(cloudGeo, cloudMat);
+
+    // 5. Physical Rayleigh Atmospheric Horizon Halo
+    const atmoGeo = new THREE.SphereGeometry(R * 1.065, 64, 64);
+    const atmoMat = new THREE.ShaderMaterial({
+      vertexShader: ATMO_VERTEX_SHADER,
+      fragmentShader: ATMO_FRAGMENT_SHADER,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      transparent: true,
+      depthWrite: false,
+    });
+    scene.add(new THREE.Mesh(atmoGeo, atmoMat));
     disposables.push(atmoGeo, atmoMat);
 
-    // 3. Single Restrained Equatorial Orbital Track (1px hairline)
-    const orbitGeo = new THREE.TorusGeometry(R * 1.24, 0.003, 8, 128);
+    // 6. Subtle Hairline Orbital Track + Earth Observation Satellite
+    const orbitGeo = new THREE.TorusGeometry(R * 1.24, 0.0028, 8, 128);
     const orbitMat = new THREE.MeshBasicMaterial({
       color: 0xf4f3ef,
       transparent: true,
-      opacity: 0.2,
+      opacity: 0.16,
     });
     const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
-    orbitRing.rotation.x = 1.28;
-    orbitRing.rotation.y = 0.22;
+    orbitRing.rotation.x = 1.26;
+    orbitRing.rotation.y = 0.24;
     scene.add(orbitRing);
     disposables.push(orbitGeo, orbitMat);
 
@@ -369,63 +401,105 @@ export default function HolographicGlobe3D({
     orbitRing.add(satellite);
     disposables.push(satGeo, satMat);
 
-    // 4. Crisp Station Pins & Surface Ripples (all 8 corridors)
+    // 7. Monitored Corridor Beacons (updated dynamically when live feeds arrive)
     const pulseRings = [];
+    const pinMeshes = {};
     const pinPositions = {};
-    const sharedRingGeo = new THREE.RingGeometry(0.038, 0.055, 24);
+    const sharedRingGeo = new THREE.RingGeometry(0.036, 0.052, 24);
     disposables.push(sharedRingGeo);
 
-    AFRICA_SECTORS.forEach((node, idx) => {
-      const surface = latLonToVec3(node.lat, node.lon, R * 1.008);
+    INITIAL_SECTORS.forEach((node, idx) => {
+      const surface = latLonToVec3(node.lat, node.lng, R * 1.016);
       pinPositions[node.code] = surface;
-      const color = PIN_COLOR[node.level] || 0x2e8b6f;
+      const color = pinHexForNode(node);
 
-      const dotGeo = new THREE.SphereGeometry(
-        node.level === "high" ? 0.04 : 0.03,
-        12,
-        12
-      );
+      const dotGeo = new THREE.SphereGeometry(0.032, 12, 12);
       const dotMat = new THREE.MeshBasicMaterial({ color });
       const dot = new THREE.Mesh(dotGeo, dotMat);
       dot.position.copy(surface);
       globeGroup.add(dot);
       disposables.push(dotGeo, dotMat);
 
-      if (node.level === "high") {
-        const tip = surface.clone().normalize().multiplyScalar(R * 1.008 + 0.19);
-        const lineGeo = new THREE.BufferGeometry().setFromPoints([surface, tip]);
-        const lineMat = new THREE.LineBasicMaterial({
-          color,
-          transparent: true,
-          opacity: 0.9,
-        });
-        globeGroup.add(new THREE.Line(lineGeo, lineMat));
-        disposables.push(lineGeo, lineMat);
-      }
+      const tip = surface.clone().normalize().multiplyScalar(R * 1.016 + 0.13);
+      const stemGeo = new THREE.BufferGeometry().setFromPoints([surface, tip]);
+      const stemMat = new THREE.LineBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.85,
+      });
+      globeGroup.add(new THREE.Line(stemGeo, stemMat));
+      disposables.push(stemGeo, stemMat);
 
       const ringMat = new THREE.MeshBasicMaterial({
         color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.7,
+        opacity: 0.75,
       });
       const ring = new THREE.Mesh(sharedRingGeo, ringMat);
-      ring.position.copy(surface.clone().multiplyScalar(1.005));
+      ring.position.copy(surface.clone().multiplyScalar(1.003));
       ring.lookAt(surface.clone().multiplyScalar(2));
-      ring.userData = { code: node.code, phase: idx * 0.6, high: node.level === "high" };
+      ring.userData = { code: node.code, phase: idx * 0.55 };
       globeGroup.add(ring);
       pulseRings.push(ring);
+      pinMeshes[node.code] = { dotMat, stemMat, ringMat };
       disposables.push(ringMat);
     });
 
-    // 5. Restrained Regional Telemetry Arcs (3 primary corridors)
+    // Dynamic group for LIVE USGS earthquake epicenters
+    const quakeGroup = new THREE.Group();
+    globeGroup.add(quakeGroup);
+    const quakeRings = [];
+    let plottedQuakeCount = -1;
+
+    function syncLiveVisuals() {
+      const { sectors: currentSectors, quakes } = liveDataRef.current;
+      currentSectors.forEach((node) => {
+        const mats = pinMeshes[node.code];
+        if (!mats) return;
+        const hex = pinHexForNode(node);
+        mats.dotMat.color.setHex(hex);
+        mats.stemMat.color.setHex(hex);
+        mats.ringMat.color.setHex(hex);
+      });
+
+      if (quakes.length !== plottedQuakeCount) {
+        plottedQuakeCount = quakes.length;
+        while (quakeGroup.children.length > 0) {
+          const child = quakeGroup.children.pop();
+          child.geometry?.dispose?.();
+          child.material?.dispose?.();
+        }
+        quakeRings.length = 0;
+
+        quakes.slice(0, 18).forEach((ev, idx) => {
+          const pos = latLonToVec3(ev.lat, ev.lng, R * 1.018);
+          const qColor = ev.magnitude >= 4.5 ? 0xe54b32 : 0xd99b26;
+          const qRingGeo = new THREE.RingGeometry(0.025, 0.044, 20);
+          const qRingMat = new THREE.MeshBasicMaterial({
+            color: qColor,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.85,
+          });
+          const qRing = new THREE.Mesh(qRingGeo, qRingMat);
+          qRing.position.copy(pos);
+          qRing.lookAt(pos.clone().multiplyScalar(2));
+          qRing.userData = { phase: idx * 0.37, mag: ev.magnitude };
+          quakeGroup.add(qRing);
+          quakeRings.push(qRing);
+        });
+      }
+    }
+
+    // 8. Regional Corridor Telemetry Arcs (3 key links)
     const arcPairs = [
       ["KE", "EG"],
       ["KE", "MZ"],
       ["EG", "MA"],
     ];
     const movingPackets = [];
-    const sharedPktGeo = new THREE.SphereGeometry(0.022, 8, 8);
+    const sharedPktGeo = new THREE.SphereGeometry(0.02, 8, 8);
     const sharedPktMat = new THREE.MeshBasicMaterial({ color: 0xf4f3ef });
     disposables.push(sharedPktGeo, sharedPktMat);
 
@@ -438,20 +512,20 @@ export default function HolographicGlobe3D({
         .add(pB)
         .multiplyScalar(0.5)
         .normalize()
-        .multiplyScalar(R * 1.22);
+        .multiplyScalar(R * 1.24);
       const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
-      const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(32));
+      const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(36));
       const arcMat = new THREE.LineBasicMaterial({
         color: 0xf4f3ef,
         transparent: true,
-        opacity: 0.24,
+        opacity: 0.22,
       });
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
       disposables.push(arcGeo, arcMat);
 
       const pkt = new THREE.Mesh(sharedPktGeo, sharedPktMat);
       globeGroup.add(pkt);
-      movingPackets.push({ mesh: pkt, curve, speed: 0.18 + idx * 0.03, offset: idx * 0.31 });
+      movingPackets.push({ mesh: pkt, curve, speed: 0.17 + idx * 0.03, offset: idx * 0.31 });
     });
 
     // Pointer drag interaction
@@ -474,8 +548,8 @@ export default function HolographicGlobe3D({
       prevY = e.clientY;
       targetRotRef.current.y += dx * 0.0065;
       targetRotRef.current.x = Math.max(
-        -0.65,
-        Math.min(0.65, targetRotRef.current.x + dy * 0.0055)
+        -0.75,
+        Math.min(0.75, targetRotRef.current.x + dy * 0.0055)
       );
       if (reduced) renderFrame(0.016);
     }
@@ -483,7 +557,7 @@ export default function HolographicGlobe3D({
       if (!isDragging) return;
       isDragging = false;
       dom.style.cursor = "grab";
-      pauseAutoSecRef.current = 3;
+      pauseAutoSecRef.current = 4;
     }
 
     dom.addEventListener("pointerdown", onPointerDown);
@@ -505,32 +579,50 @@ export default function HolographicGlobe3D({
 
     function renderFrame(dt) {
       elapsed += dt;
+      syncLiveVisuals();
+
       if (pauseAutoSecRef.current > 0) {
         pauseAutoSecRef.current = Math.max(0, pauseAutoSecRef.current - dt);
       }
       if (!reduced && !isDragging && pauseAutoSecRef.current <= 0) {
-        targetRotRef.current.y += 0.055 * dt;
+        targetRotRef.current.y += 0.042 * dt;
       }
-      const damp = 1 - Math.exp(-4.2 * dt);
+
+      const damp = 1 - Math.exp(-4.5 * dt);
       globeGroup.rotation.y += (targetRotRef.current.y - globeGroup.rotation.y) * damp;
       globeGroup.rotation.x += (targetRotRef.current.x - globeGroup.rotation.x) * damp;
+      camera.position.z += (targetZoomRef.current - camera.position.z) * damp;
+
+      // Smoothly transition sun angle between Orbital Daylight and Night Ops Black Marble
+      const goalSun = lightingModeRef.current === "night" ? nightSun : orbitalSun;
+      currentSun.lerp(goalSun, damp).normalize();
+      cloudMat.opacity = lightingModeRef.current === "night" ? 0.14 : 0.42;
 
       if (!reduced) {
+        cloudMesh.rotation.y += 0.014 * dt;
+
         pulseRings.forEach((ring) => {
           const isSelected = ring.userData.code === activeCodeRef.current;
-          const speed = isSelected ? 1.15 : ring.userData.high ? 0.95 : 0.65;
-          const cycle = (elapsed * speed + ring.userData.phase) % 1;
-          const maxScale = isSelected ? 2.6 : 1.85;
-          const s = 0.85 + cycle * maxScale;
+          const cycle = (elapsed * (isSelected ? 1.1 : 0.72) + ring.userData.phase) % 1;
+          const s = 0.85 + cycle * (isSelected ? 2.8 : 1.75);
           ring.scale.set(s, s, 1);
-          ring.material.opacity = (1 - cycle) * (isSelected ? 0.92 : 0.58);
+          ring.material.opacity = (1 - cycle) * (isSelected ? 0.95 : 0.55);
         });
+
+        quakeRings.forEach((qr) => {
+          const cycle = (elapsed * 0.85 + qr.userData.phase) % 1;
+          const s = 0.8 + cycle * (1.8 + Math.max(0, qr.userData.mag - 2) * 0.45);
+          qr.scale.set(s, s, 1);
+          qr.material.opacity = (1 - cycle) * 0.85;
+        });
+
         movingPackets.forEach((p) => {
           const u = (elapsed * p.speed + p.offset) % 1;
           p.curve.getPoint(u, tmpVec);
           p.mesh.position.copy(tmpVec);
         });
-        const satAngle = elapsed * 0.35;
+
+        const satAngle = elapsed * 0.34;
         satellite.position.set(
           Math.cos(satAngle) * R * 1.24,
           Math.sin(satAngle) * R * 1.24,
@@ -619,6 +711,11 @@ export default function HolographicGlobe3D({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointercancel", onPointerUp);
+      while (quakeGroup.children.length > 0) {
+        const child = quakeGroup.children.pop();
+        child.geometry?.dispose?.();
+        child.material?.dispose?.();
+      }
       new Set(disposables).forEach((d) => d.dispose?.());
       scene.clear();
       renderer.dispose();
@@ -626,48 +723,114 @@ export default function HolographicGlobe3D({
     };
   }, [reduced]);
 
+  const isLive = liveMeta.status === "live";
+  const topQuake = liveMeta.quakes[0] || null;
+
   return (
-    <div className="min-w-0 overflow-hidden border border-[#252a34] bg-[#0d1016]">
-      {/* Restrained Instrument Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#252a34] px-4 py-2.5 font-mono text-[10px] tracking-[0.14em] text-[#a6adb8] uppercase">
-        <span className="truncate">AFRICA RELIEF INSTRUMENT · REFERENCE CORRIDORS</span>
-        <span className="shrink-0 text-[#d8d7d0]">DRAG TO INSPECT</span>
+    <div className="min-w-0 overflow-hidden border border-[#252a34] bg-[#0b0e13]">
+      {/* Operations-Room Top Status Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252a34] px-3.5 py-2.5 font-mono text-[10px] tracking-[0.12em] uppercase">
+        <span className="inline-flex items-center gap-2 text-[#e6e5df]">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              isLive ? "bg-[#2e8b6f] animate-pulse" : "bg-[#d99b26]"
+            }`}
+          />
+          {isLive
+            ? "LIVE ORBITAL OPS · OPEN-METEO + USGS"
+            : liveMeta.status === "syncing"
+              ? "SYNCING OPEN-METEO + USGS…"
+              : "ORBITAL INSTRUMENT · OFFLINE CACHE"}
+        </span>
+        <span className="text-[#a6adb8] tabular-nums">
+          {utcClock} UTC · {liveMeta.quakes7d} USGS (7D)
+        </span>
       </div>
 
-      {/* Physical Relief Earth Canvas */}
-      <div className="relative h-[340px] sm:h-[400px] w-full overflow-hidden bg-[#090b0f]">
+      {/* Photorealistic 3D Earth Viewport */}
+      <div className="relative h-[370px] sm:h-[430px] w-full overflow-hidden bg-[#05070b]">
         {webglFailed ? (
           <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-[#a6adb8]">
-            AFRICA TELEMETRY INSTRUMENT ACTIVE
+            LIVE ORBITAL TELEMETRY ACTIVE
           </div>
         ) : (
           <div
             ref={mountRef}
             className="relative h-full w-full overflow-hidden"
-            aria-label="Interactive 3D Africa topographic relief globe"
+            aria-label="Interactive photorealistic 3D operations-room Earth globe with live USGS earthquakes and Open-Meteo weather"
           />
         )}
 
-        {/* Crisp Editorial Coordinate Callout */}
-        <div className="pointer-events-none absolute left-3.5 bottom-3.5 border border-[#2d3340] bg-[#0a0c10]/92 px-3.5 py-2.5">
-          <p className="font-mono text-[10px] tracking-[0.12em] text-[#a6adb8]">
-            {activeNode.coords} · SAMPLE SCENARIO
-          </p>
-          <p className="mt-0.5 text-sm font-semibold text-[#f4f3ef]">
-            {activeNode.name}
-          </p>
-          <p className="mt-0.5 font-mono text-[10px] text-[#e54b32]">
-            {activeNode.summary}
-          </p>
+        {/* Top-Right Compact Ops Camera Controls */}
+        <div className="absolute right-3 top-3 flex items-center border border-[#2d3340] bg-[#0a0c10]/90 divide-x divide-[#2d3340] font-mono text-[10px]">
+          <button
+            type="button"
+            onClick={() => adjustZoom(-0.55)}
+            aria-label="Zoom in Earth globe"
+            className="px-2.5 py-1.5 text-[#d8d7d0] hover:bg-[#1a1f28] hover:text-white transition-colors"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            onClick={() => adjustZoom(0.55)}
+            aria-label="Zoom out Earth globe"
+            className="px-2.5 py-1.5 text-[#d8d7d0] hover:bg-[#1a1f28] hover:text-white transition-colors"
+          >
+            −
+          </button>
+          <button
+            type="button"
+            onClick={toggleLighting}
+            className="px-2.5 py-1.5 text-[#d8d7d0] hover:bg-[#1a1f28] hover:text-white transition-colors uppercase"
+          >
+            {lightingMode === "orbital" ? "Night Ops" : "Daylight"}
+          </button>
+          <button
+            type="button"
+            onClick={resetView}
+            className="px-2.5 py-1.5 text-[#a6adb8] hover:bg-[#1a1f28] hover:text-white transition-colors uppercase"
+          >
+            Reset
+          </button>
         </div>
 
-        {/* Minimal Legend */}
-        <div className="pointer-events-none absolute right-3.5 bottom-3.5 hidden sm:flex items-center gap-3 border border-[#2d3340] bg-[#0a0c10]/92 px-3 py-1.5 font-mono text-[9px] text-[#b4bbc6]">
+        {/* Bottom-Left Live Station Telemetry Readout */}
+        <div className="pointer-events-none absolute left-3 bottom-3 max-w-[270px] border border-[#2d3340] bg-[#0a0c10]/92 px-3.5 py-2.5">
+          <p className="font-mono text-[9px] tracking-[0.12em] text-[#a6adb8] uppercase">
+            {activeNode.coords} · {isLive ? "LIVE FEED" : "SYNCING"}
+          </p>
+          <p className="mt-0.5 text-sm font-semibold text-[#f4f3ef]">
+            {activeNode.city}
+          </p>
+          <p className="mt-1 font-mono text-[10px] text-[#e54b32]">
+            FLOOD {activeNode.flood_score} ({String(activeNode.flood_level).toUpperCase()}) · QUAKE {activeNode.earthquake_score} ({String(activeNode.earthquake_level).toUpperCase()})
+          </p>
+          {activeNode.rainfall_24h_mm !== null && (
+            <p className="mt-1 font-mono text-[10px] text-[#d0cfc9] tabular-nums">
+              RAIN 24H: {activeNode.rainfall_24h_mm} mm
+              {activeNode.temperature_c !== null ? ` · ${activeNode.temperature_c}°C` : ""}
+              {activeNode.wind_kmh !== null ? ` · ${activeNode.wind_kmh} km/h` : ""}
+            </p>
+          )}
+          {activeNode.nearest_quake ? (
+            <p className="mt-1 font-mono text-[9px] text-[#d99b26] truncate">
+              USGS M{activeNode.nearest_quake.magnitude} · {activeNode.nearest_quake.distance_km} km away
+            </p>
+          ) : topQuake ? (
+            <p className="mt-1 font-mono text-[9px] text-[#a6adb8] truncate">
+              REGIONAL USGS: M{topQuake.magnitude} · {topQuake.place}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Bottom-Right Minimal Operations Legend */}
+        <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3 border border-[#2d3340] bg-[#0a0c10]/92 px-3 py-1.5 font-mono text-[9px] text-[#b4bbc6]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#e54b32]" /> HIGH
+            <span className="h-1.5 w-1.5 rounded-full bg-[#e54b32]" /> ALERT / M4.5+
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#d99b26]" /> WATCH
+            <span className="h-1.5 w-1.5 rounded-full bg-[#d99b26]" /> WATCH / QUAKE
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[#2e8b6f]" /> NOMINAL
@@ -675,9 +838,9 @@ export default function HolographicGlobe3D({
         </div>
       </div>
 
-      {/* All 8 Plotted Reference Corridors Selectable */}
+      {/* All 8 Live Monitored Corridors */}
       <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] bg-[#252a34] gap-px">
-        {AFRICA_SECTORS.map((node) => {
+        {sectors.map((node) => {
           const active = node.code === activeNode.code;
           return (
             <button
@@ -691,22 +854,22 @@ export default function HolographicGlobe3D({
                   : "bg-[#0d1016] text-[#a6adb8] hover:bg-[#141820] hover:text-[#f4f3ef]"
               }`}
             >
-              <p className="font-mono text-[9px] tracking-[0.12em] uppercase flex items-center gap-1.5">
-                <span
-                  className="h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor:
-                      node.level === "high"
-                        ? "#e54b32"
-                        : node.level === "medium"
-                          ? "#d99b26"
-                          : "#2e8b6f",
-                  }}
-                />
-                {node.code}
-              </p>
+              <div className="flex items-center justify-between gap-1 font-mono text-[9px] tracking-[0.1em] uppercase">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: pinCssForNode(node) }}
+                  />
+                  {node.code}
+                </span>
+                {node.temperature_c !== null && (
+                  <span className="text-[#8e96a3] tabular-nums">
+                    {Math.round(node.temperature_c)}°C
+                  </span>
+                )}
+              </div>
               <p className="mt-0.5 text-xs font-medium truncate">
-                {node.name.split(",")[0]}
+                {node.city.split(",")[0]}
               </p>
             </button>
           );

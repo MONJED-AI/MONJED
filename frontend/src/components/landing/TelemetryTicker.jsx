@@ -1,18 +1,16 @@
 import { useEffect, useState } from "react";
-import { API_BASE_URL } from "../../lib/api";
+import { fetchLiveFeeds } from "../../lib/liveFeeds.js";
 import { ZONES } from "../../data/zones";
-import { COUNTRIES } from "../../data/mockRisk";
 
-const baseline = ZONES.map((zone) => {
-  const risk = COUNTRIES.find((item) => item.code === zone.code);
-  return {
-    ...zone,
-    flood_score: risk?.floodScore ?? 0,
-    flood_level: risk?.flood ?? "low",
-    earthquake_score: risk?.quakeScore ?? 0,
-    earthquake_level: risk?.quake ?? "low",
-  };
-});
+const baseline = ZONES.map((zone) => ({
+  ...zone,
+  flood_score: 0,
+  flood_level: "low",
+  earthquake_score: 0,
+  earthquake_level: "low",
+  rainfall_24h_mm: null,
+  temperature_c: null,
+}));
 
 const tone = (level) =>
   ({
@@ -26,49 +24,41 @@ const tone = (level) =>
 export default function TelemetryTicker() {
   const [zones, setZones] = useState(baseline);
   const [live, setLive] = useState(false);
+  const [quakes7d, setQuakes7d] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${API_BASE_URL}/dashboard/public-telemetry`, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error("Telemetry unavailable");
-        return response.json();
-      })
+    let active = true;
+    fetchLiveFeeds()
       .then((payload) => {
-        if (!Array.isArray(payload?.zones) || payload.zones.length === 0) return;
+        if (!active || !Array.isArray(payload?.zones) || payload.zones.length === 0) {
+          return;
+        }
         const liveByZone = new Map(
-          payload.zones.map((row) => [String(row.zone_id || "").toUpperCase(), row])
+          payload.zones.map((row) => [String(row.code || row.zone_id || "").toUpperCase(), row])
         );
-        let matched = 0;
         const merged = baseline.map((base) => {
-          const liveRow = liveByZone.get(base.zone_id);
+          const liveRow = liveByZone.get(base.code);
           if (!liveRow) return base;
-          matched += 1;
           return {
             ...base,
-            flood_score:
-              liveRow.flood_score != null ? liveRow.flood_score : base.flood_score,
-            flood_level:
-              liveRow.flood_score != null ? liveRow.flood_level : base.flood_level,
-            earthquake_score:
-              liveRow.earthquake_score != null
-                ? liveRow.earthquake_score
-                : base.earthquake_score,
-            earthquake_level:
-              liveRow.earthquake_score != null
-                ? liveRow.earthquake_level
-                : base.earthquake_level,
+            flood_score: liveRow.flood_score ?? 0,
+            flood_level: liveRow.flood_level || "low",
+            earthquake_score: liveRow.earthquake_score ?? 0,
+            earthquake_level: liveRow.earthquake_level || "low",
+            rainfall_24h_mm: liveRow.rainfall_24h_mm ?? null,
+            temperature_c: liveRow.temperature_c ?? null,
           };
         });
-        if (matched > 0) {
-          setZones(merged);
-          setLive(true);
-        }
+        setZones(merged);
+        setQuakes7d(payload.feeds?.seismic?.events_7d ?? 0);
+        setLive(payload.source === "live_scientific_feeds");
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const paused = userPaused || hovered;
@@ -87,8 +77,8 @@ export default function TelemetryTicker() {
         <span
           className={`h-1.5 w-1.5 rounded-full ${live ? "bg-teal animate-pulse" : "bg-amber"}`}
         />
-        <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-bone">
-          {live ? "LIVE TELEMETRY" : "BASELINE DEMO"}
+        <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-bone uppercase">
+          {live ? `LIVE · USGS (${quakes7d}) + OPEN-METEO` : "SYNCING LIVE FEEDS"}
         </span>
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
@@ -101,16 +91,19 @@ export default function TelemetryTicker() {
               aria-hidden={index >= zones.length}
               className="flex shrink-0 items-center gap-3 px-5 font-mono text-[10px] tracking-wide"
             >
-              <span className="font-bold text-mist">{zone.code}</span>
+              <span className="font-bold text-bone">{zone.code}</span>
               <span className={tone(zone.flood_level)}>
-                FLD {Math.round(Number(zone.flood_score ?? 0))} ·{" "}
-                {String(zone.flood_level || "low").toUpperCase()}
+                FLD {Math.round(Number(zone.flood_score ?? 0))}
+                {zone.rainfall_24h_mm !== null ? ` (${zone.rainfall_24h_mm}mm)` : ""}
               </span>
               <span className="text-line">/</span>
               <span className={tone(zone.earthquake_level)}>
                 QK {Math.round(Number(zone.earthquake_score ?? 0))} ·{" "}
                 {String(zone.earthquake_level || "low").toUpperCase()}
               </span>
+              {zone.temperature_c !== null && (
+                <span className="text-slate">{Math.round(zone.temperature_c)}°C</span>
+              )}
               <span className="text-line">•</span>
             </div>
           ))}

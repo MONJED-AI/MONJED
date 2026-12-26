@@ -18,6 +18,7 @@ import {
   assessFloodRisk,
   assessEarthquakeRisk,
 } from "../lib/api.js";
+import { fetchLiveFeeds } from "../lib/liveFeeds.js";
 import { useAuth } from "../lib/auth.jsx";
 
 function fallbackCountry(zone) {
@@ -155,9 +156,55 @@ export default function MapPage() {
   const [listOpen, setListOpen] = useState(false);
   const [focusedHome, setFocusedHome] = useState(true);
 
-  const loadMapRisk = useCallback(async () => {
+  const loadMapRisk = useCallback(async (forceRefresh = false) => {
   setLoadState("loading");
   setLoadError("");
+
+  try {
+    // Primary path: genuine real-time Open-Meteo precipitation + USGS earthquake feeds
+    const liveData = await fetchLiveFeeds({ force: Boolean(forceRefresh) });
+    if (Array.isArray(liveData?.zones) && liveData.zones.length > 0) {
+      const liveByCode = new Map(
+        liveData.zones.map((row) => [String(row.code || row.zone_id || "").toUpperCase(), row])
+      );
+      const mapped = ZONES.map((zone) => {
+        const live = liveByCode.get(zone.code);
+        if (!live) return fallbackCountry(zone);
+        const floodReasons = [
+          ...(Array.isArray(live.flood_reasons) ? live.flood_reasons : []),
+          `Live Open-Meteo: ${live.rainfall_24h_mm} mm / 24h (${live.rainfall_1h_mm} mm / 1h)${
+            live.temperature_c != null ? ` · ${live.temperature_c}°C` : ""
+          }`,
+        ];
+        const quakeReasons = [
+          ...(Array.isArray(live.earthquake_reasons) ? live.earthquake_reasons : []),
+          ...(live.nearest_quake
+            ? [
+                `Live USGS: M${live.nearest_quake.magnitude} (${live.nearest_quake.distance_km} km away · ${live.nearest_quake.place})`,
+              ]
+            : ["Live USGS 7-day feed: No M≥2.0 earthquakes within 600 km"]),
+        ];
+        return {
+          ...zone,
+          flood: mapLevel(live.flood_level),
+          quake: mapLevel(live.earthquake_level),
+          floodScore: live.flood_score ?? 0,
+          quakeScore: live.earthquake_score ?? 0,
+          floodReasons,
+          quakeReasons,
+          floodApiLevel: live.flood_level,
+          quakeApiLevel: live.earthquake_level,
+          updated: live.updated_at || liveData.generated_at || new Date().toISOString(),
+          source: "api",
+        };
+      });
+      setCountries(mapped);
+      setLoadState("ok");
+      return;
+    }
+  } catch (liveErr) {
+    console.warn("Live scientific feed fetch failed, falling back to per-zone API:", liveErr);
+  }
 
   try {
     const results = await Promise.all(
@@ -304,7 +351,7 @@ export default function MapPage() {
         </span>
         <button
           type="button"
-          onClick={loadMapRisk}
+          onClick={() => loadMapRisk(true)}
           disabled={loadState === "loading"}
           className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-slate hover:text-bone disabled:opacity-50"
         >
