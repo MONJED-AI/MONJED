@@ -144,7 +144,10 @@ export default function RiskMap({
     )
     .join(",")}-${selected?.code || ""}`;
 
-  const tileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  // English-only CARTO basemaps (Voyager for light mode, Dark Matter for dark mode)
+  const tileUrl = isDark
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
 
   return (
     <div
@@ -171,9 +174,9 @@ export default function RiskMap({
       >
         <TileLayer
           key={isDark ? "dark" : "light"}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          subdomains="abcd"
           url={tileUrl}
-          className={isDark ? "brightness-75 invert contrast-90 hue-rotate-180" : ""}
         />
 
         <FlyToSelected country={selected} />
