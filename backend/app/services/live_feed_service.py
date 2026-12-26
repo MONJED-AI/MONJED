@@ -36,20 +36,28 @@ SEISMIC_SEARCH_RADIUS_KM = 600.0
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
 USGS_QUERY_URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 
-# Canonical 12 monitored corridors matching frontend/src/data/zones.js
+# Canonical 20 high-risk monitored African countries matching frontend/src/data/zones.js
 MONITORED_CORRIDORS: list[dict[str, Any]] = [
-    {"code": "KE", "zone_id": "KE", "name": "Kenya", "city": "Kisumu, Kenya", "region": "East Africa", "lat": -0.09, "lng": 34.77, "coords": "00.09°S 34.77°E"},
-    {"code": "EG", "zone_id": "EG", "name": "Egypt", "city": "Cairo, Egypt", "region": "North Africa", "lat": 30.04, "lng": 31.24, "coords": "30.04°N 31.24°E"},
-    {"code": "MA", "zone_id": "MA", "name": "Morocco", "city": "Al Haouz, Morocco", "region": "North Africa", "lat": 31.34, "lng": -7.95, "coords": "31.34°N 07.95°W"},
-    {"code": "SO", "zone_id": "SO", "name": "Somalia", "city": "Beledweyne, Somalia", "region": "East Africa", "lat": 4.74, "lng": 45.20, "coords": "04.74°N 45.20°E"},
-    {"code": "MZ", "zone_id": "MZ", "name": "Mozambique", "city": "Beira, Mozambique", "region": "Southern Africa", "lat": -19.84, "lng": 34.84, "coords": "19.84°S 34.84°E"},
-    {"code": "NG", "zone_id": "NG", "name": "Nigeria", "city": "Lokoja, Nigeria", "region": "West Africa", "lat": 7.80, "lng": 6.74, "coords": "07.80°N 06.74°E"},
-    {"code": "ET", "zone_id": "ET", "name": "Ethiopia", "city": "Awash, Ethiopia", "region": "East Africa", "lat": 8.99, "lng": 40.17, "coords": "08.99°N 40.17°E"},
-    {"code": "ZA", "zone_id": "ZA", "name": "South Africa", "city": "Durban, South Africa", "region": "Southern Africa", "lat": -29.86, "lng": 31.02, "coords": "29.86°S 31.02°E"},
-    {"code": "GH", "zone_id": "GH", "name": "Ghana", "city": "Accra, Ghana", "region": "West Africa", "lat": 5.60, "lng": -0.19, "coords": "05.60°N 00.19°W"},
-    {"code": "TZ", "zone_id": "TZ", "name": "Tanzania", "city": "Mwanza, Tanzania", "region": "East Africa", "lat": -2.52, "lng": 32.90, "coords": "02.52°S 32.90°E"},
-    {"code": "SD", "zone_id": "SD", "name": "Sudan", "city": "Khartoum, Sudan", "region": "East Africa", "lat": 15.50, "lng": 32.56, "coords": "15.50°N 32.56°E"},
-    {"code": "CD", "zone_id": "CD", "name": "DR Congo", "city": "Goma, DR Congo", "region": "Central Africa", "lat": -1.66, "lng": 29.22, "coords": "01.66°S 29.22°E"},
+    {"code": "EG", "zone_id": "EG", "name": "Egypt", "city": "Cairo", "region": "North Africa", "lat": 30.04, "lng": 31.24, "coords": "30.04°N 31.24°E"},
+    {"code": "KE", "zone_id": "KE", "name": "Kenya", "city": "Kisumu", "region": "East Africa", "lat": -0.09, "lng": 34.77, "coords": "00.09°S 34.77°E"},
+    {"code": "MA", "zone_id": "MA", "name": "Morocco", "city": "Al Haouz", "region": "North Africa", "lat": 31.34, "lng": -7.95, "coords": "31.34°N 07.95°W"},
+    {"code": "SO", "zone_id": "SO", "name": "Somalia", "city": "Beledweyne", "region": "East Africa", "lat": 4.74, "lng": 45.20, "coords": "04.74°N 45.20°E"},
+    {"code": "MZ", "zone_id": "MZ", "name": "Mozambique", "city": "Beira", "region": "Southern Africa", "lat": -19.84, "lng": 34.84, "coords": "19.84°S 34.84°E"},
+    {"code": "NG", "zone_id": "NG", "name": "Nigeria", "city": "Lokoja", "region": "West Africa", "lat": 7.80, "lng": 6.74, "coords": "07.80°N 06.74°E"},
+    {"code": "ET", "zone_id": "ET", "name": "Ethiopia", "city": "Awash", "region": "East Africa", "lat": 8.99, "lng": 40.17, "coords": "08.99°N 40.17°E"},
+    {"code": "ZA", "zone_id": "ZA", "name": "South Africa", "city": "Durban", "region": "Southern Africa", "lat": -29.86, "lng": 31.02, "coords": "29.86°S 31.02°E"},
+    {"code": "SD", "zone_id": "SD", "name": "Sudan", "city": "Khartoum", "region": "East Africa", "lat": 15.50, "lng": 32.56, "coords": "15.50°N 32.56°E"},
+    {"code": "LY", "zone_id": "LY", "name": "Libya", "city": "Derna", "region": "North Africa", "lat": 32.76, "lng": 22.64, "coords": "32.76°N 22.64°E"},
+    {"code": "DZ", "zone_id": "DZ", "name": "Algeria", "city": "Algiers", "region": "North Africa", "lat": 36.75, "lng": 3.06, "coords": "36.75°N 03.06°E"},
+    {"code": "CD", "zone_id": "CD", "name": "DR Congo", "city": "Goma", "region": "Central Africa", "lat": -1.66, "lng": 29.22, "coords": "01.66°S 29.22°E"},
+    {"code": "TZ", "zone_id": "TZ", "name": "Tanzania", "city": "Dar es Salaam", "region": "East Africa", "lat": -6.79, "lng": 39.21, "coords": "06.79°S 39.21°E"},
+    {"code": "UG", "zone_id": "UG", "name": "Uganda", "city": "Kasese", "region": "East Africa", "lat": 0.18, "lng": 30.08, "coords": "00.18°N 30.08°E"},
+    {"code": "MG", "zone_id": "MG", "name": "Madagascar", "city": "Toamasina", "region": "Southern Africa", "lat": -18.14, "lng": 49.40, "coords": "18.14°S 49.40°E"},
+    {"code": "MW", "zone_id": "MW", "name": "Malawi", "city": "Blantyre", "region": "Southern Africa", "lat": -15.79, "lng": 35.01, "coords": "15.79°S 35.01°E"},
+    {"code": "GH", "zone_id": "GH", "name": "Ghana", "city": "Accra", "region": "West Africa", "lat": 5.60, "lng": -0.19, "coords": "05.60°N 00.19°W"},
+    {"code": "CM", "zone_id": "CM", "name": "Cameroon", "city": "Douala", "region": "Central Africa", "lat": 4.05, "lng": 9.77, "coords": "04.05°N 09.77°E"},
+    {"code": "TD", "zone_id": "TD", "name": "Chad", "city": "N'Djamena", "region": "Central Africa", "lat": 12.13, "lng": 15.05, "coords": "12.13°N 15.05°E"},
+    {"code": "SS", "zone_id": "SS", "name": "South Sudan", "city": "Bor", "region": "East Africa", "lat": 6.21, "lng": 31.56, "coords": "06.21°N 31.56°E"},
 ]
 
 _cache_lock = threading.Lock()
