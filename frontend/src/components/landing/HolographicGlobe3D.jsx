@@ -144,13 +144,14 @@ const CLOUD_FRAGMENT_SHADER = /* glsl */ `
 
   void main() {
     vec4 cloudSample = texture2D(uCloudsMap, vUv);
-    float density = max(cloudSample.a, cloudSample.r);
+    // earth_clouds.png encodes cloud density in RGB brightness (black = clear sky, white = cloud)
+    float density = smoothstep(0.15, 0.88, cloudSample.r);
     float sunDot = dot(normalize(vWorldNormal), normalize(uSunDir));
     float dayFactor = smoothstep(-0.22, 0.25, sunDot);
-    float brightness = mix(0.22, 1.05, dayFactor);
-    float alpha = density * mix(0.08, 0.52, dayFactor);
+    float brightness = mix(0.24, 1.08, dayFactor);
+    float alpha = density * mix(0.08, 0.72, dayFactor);
 
-    gl_FragColor = vec4(vec3(0.96, 0.98, 1.0) * brightness, alpha);
+    gl_FragColor = vec4(vec3(0.97, 0.99, 1.0) * brightness, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -198,9 +199,9 @@ export default function HolographicGlobe3D({
     new Date().toISOString().slice(11, 19)
   );
 
-  // Centered squarely on Africa & Red Sea
+  // Centered squarely on Africa & Red Sea with full atmospheric rim visible
   const targetRotRef = useRef({ y: -2.02, x: 0.1 });
-  const targetZoomRef = useRef(4.65);
+  const targetZoomRef = useRef(5.15);
   const pauseAutoSecRef = useRef(0);
   const activeCodeRef = useRef(selectedCode);
   const lightingModeRef = useRef("day");
@@ -276,7 +277,7 @@ export default function HolographicGlobe3D({
 
   function resetView() {
     targetRotRef.current = { y: -2.02, x: 0.1 };
-    targetZoomRef.current = 4.65;
+    targetZoomRef.current = 5.15;
     pauseAutoSecRef.current = 4;
   }
 
@@ -360,7 +361,9 @@ export default function HolographicGlobe3D({
     const loadTex = (path, isColor = false) => {
       const tex = loader.load(path);
       if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
+      tex.anisotropy = 8;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
       disposables.push(tex);
       return tex;
     };
