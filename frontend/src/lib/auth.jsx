@@ -19,6 +19,7 @@ import {
   registerUser as apiRegisterUser,
   verifyOtp as apiVerifyOtp,
   resendOtp as apiResendOtp,
+  logoutAuthSession as apiLogoutSession,
   getMyVolunteerProfile as apiGetMyVolunteerProfile,
   setVolunteerAvailability as apiSetAvailability,
   getUserProfile as apiGetUserProfile,
@@ -344,6 +345,9 @@ export function AuthProvider({ children }) {
       },
 
       logout() {
+        if (session?.accessToken) {
+          apiLogoutSession().catch(() => {});
+        }
         clearSession();
         setSessionState(null);
       },

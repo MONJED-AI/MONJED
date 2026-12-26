@@ -230,3 +230,84 @@ def send_otp_email(to_email: str, code: str) -> tuple[bool, str | None]:
             return True, None
 
     return False, last_error or "Email delivery failed."
+
+
+def send_new_device_alert_email(
+    to_email: str,
+    *,
+    device_label: str,
+    location: str,
+    ip_masked: str,
+    signed_in_at: str,
+) -> tuple[bool, str | None]:
+    """Notify the account owner by email when a second device signs into their account."""
+    if not to_email or "@" not in to_email:
+        return False, "Missing recipient email"
+
+    subject = f"Security Alert: New sign-in to your MONJED account ({device_label})"
+    plain = (
+        f"A new device just signed in to your MONJED account.\n\n"
+        f"Device: {device_label}\n"
+        f"Location: {location}\n"
+        f"Network: {ip_masked}\n"
+        f"Time (UTC): {signed_in_at}\n\n"
+        f"If this was you, no action is needed. If you do not recognize this sign-in, "
+        f"open MONJED on your trusted device and sign out all other devices immediately."
+    )
+    html = f"""
+    <!DOCTYPE html>
+    <html lang="en">
+    <head><meta charset="UTF-8" /></head>
+    <body style="font-family:'Segoe UI',Arial,sans-serif;background:#f5f7fb;margin:0;padding:24px;color:#0f172a;">
+      <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #cfd8e6;border-top:4px solid #be123c;border-radius:12px;padding:28px;">
+        <p style="margin:0;font-size:12px;font-weight:700;color:#be123c;text-transform:uppercase;letter-spacing:1px;">MONJED Account Security Alert</p>
+        <h2 style="margin:10px 0 8px 0;font-size:20px;color:#0f172a;">New device sign-in detected</h2>
+        <p style="margin:0 0 18px 0;font-size:14px;color:#334155;line-height:1.6;">
+          Your MONJED account was just signed in from another device while an existing session was active.
+        </p>
+        <table style="width:100%;border-collapse:collapse;background:#f5f7fb;border:1px solid #cfd8e6;border-radius:8px;font-size:13px;">
+          <tr><td style="padding:10px 14px;color:#475569;font-weight:600;">Device</td><td style="padding:10px 14px;color:#0f172a;">{device_label}</td></tr>
+          <tr><td style="padding:10px 14px;color:#475569;font-weight:600;border-top:1px solid #cfd8e6;">Location</td><td style="padding:10px 14px;color:#0f172a;border-top:1px solid #cfd8e6;">{location}</td></tr>
+          <tr><td style="padding:10px 14px;color:#475569;font-weight:600;border-top:1px solid #cfd8e6;">Network</td><td style="padding:10px 14px;color:#0f172a;border-top:1px solid #cfd8e6;">{ip_masked}</td></tr>
+          <tr><td style="padding:10px 14px;color:#475569;font-weight:600;border-top:1px solid #cfd8e6;">Time (UTC)</td><td style="padding:10px 14px;color:#0f172a;border-top:1px solid #cfd8e6;">{signed_in_at}</td></tr>
+        </table>
+        <p style="margin:18px 0 0 0;font-size:13px;color:#475569;line-height:1.6;">
+          If this was you, you can ignore this message. If you did not authorize this sign-in, open MONJED on your primary device and click <strong>Sign out that device</strong> in the Security Alert banner.
+        </p>
+      </div>
+    </body>
+    </html>
+    """
+
+    try:
+        smtp_server, smtp_port, sender_email, sender_password = _smtp_config()
+    except (RuntimeError, ValueError):
+        return False, "SMTP not configured"
+
+    if not sender_email or not sender_password:
+        return False, None
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = f"MONJED Security <{sender_email}>"
+    msg["To"] = to_email
+    msg.attach(MIMEText(plain, "plain", "utf-8"))
+    msg.attach(MIMEText(html, "html", "utf-8"))
+
+    timeout = _email_timeout_seconds()
+    try:
+        tls_context = ssl.create_default_context()
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_server, smtp_port, timeout=timeout, context=tls_context) as server:
+                server.login(sender_email, sender_password)
+                server.sendmail(sender_email, to_email, msg.as_string())
+        else:
+            with smtplib.SMTP(smtp_server, smtp_port, timeout=timeout) as server:
+                server.ehlo()
+                server.starttls(context=tls_context)
+                server.ehlo()
+                server.login(sender_email, sender_password)
+                server.sendmail(sender_email, to_email, msg.as_string())
+        return True, None
+    except (OSError, smtplib.SMTPException) as exc:
+        return False, str(exc)[:200]

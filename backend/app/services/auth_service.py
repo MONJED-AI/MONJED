@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from database.session_repository import is_session_revoked
 from database.users_repository import get_user
 
 
@@ -214,6 +215,7 @@ def generate_access_token(
     role: str,
     *,
     expires_in_seconds: int | None = None,
+    jti: str | None = None,
 ) -> str:
     """Create a signed JWT containing only minimal authorization claims."""
     user_id = str(user_id).strip()
@@ -231,7 +233,7 @@ def generate_access_token(
         "role": role,
         "iat": now,
         "exp": now + ttl,
-        "jti": secrets.token_hex(16),
+        "jti": (jti or secrets.token_hex(16)),
     }
     encoded_header = _b64url_encode(
         json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8")
@@ -288,6 +290,13 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     claims = decode_access_token(credentials.credentials)
+    session_id = str(claims.get("jti") or "").strip()
+    if session_id and is_session_revoked(session_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your session was signed out from another device. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     user = get_user(str(claims["sub"]))
     if user is None:
         env = os.getenv("ENVIRONMENT", "development").strip().lower()
@@ -298,6 +307,7 @@ def get_current_user(
                 "role": str(claims["role"]).strip().lower(),
                 "display_name": "MONJED User",
                 "is_verified": True,
+                "_session_id": session_id,
             }
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -317,7 +327,9 @@ def get_current_user(
             detail="Authentication claims are no longer valid.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return user
+    out = dict(user)
+    out["_session_id"] = session_id
+    return out
 
 
 def require_roles(*allowed_roles: str) -> Callable:

@@ -7,6 +7,7 @@ import {
   ChevronDown,
   LogIn,
   LogOut,
+  ShieldCheck,
   UserRound,
   X,
 } from "lucide-react";
@@ -462,6 +463,18 @@ export default function UserProfileMenu() {
                 >
                   <UserRound size={15} className="text-amber" />
                   Update profile
+                </button>
+
+                <button
+                  type="button"
+                  className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-raised flex items-center gap-2"
+                  onClick={() => {
+                    setOpen(false);
+                    window.dispatchEvent(new Event("monjed:open-sessions"));
+                  }}
+                >
+                  <ShieldCheck size={15} className="text-amber" />
+                  Active devices
                 </button>
 
                 <button

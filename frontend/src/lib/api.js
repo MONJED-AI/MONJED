@@ -275,6 +275,27 @@ export function resendOtp(payload) {
   return post("/auth/resend-otp", payload);
 }
 
+/** Multi-device account session security */
+export function listAuthSessions() {
+  return get("/auth/sessions");
+}
+
+export function revokeAuthSession(sessionId) {
+  return post(`/auth/sessions/${encodeURIComponent(sessionId)}/revoke`);
+}
+
+export function revokeOtherAuthSessions() {
+  return post("/auth/sessions/revoke-others");
+}
+
+export function acknowledgeAuthSessionAlert(sessionId) {
+  return post(`/auth/sessions/${encodeURIComponent(sessionId)}/acknowledge`);
+}
+
+export function logoutAuthSession() {
+  return post("/auth/logout");
+}
+
 /** Users */
 export function listPlatformUsers(params = {}) {
   const query = new URLSearchParams();

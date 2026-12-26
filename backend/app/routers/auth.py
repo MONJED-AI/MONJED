@@ -13,7 +13,7 @@ import time
 from typing import Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 
 from app.schemas.auth import (
@@ -28,15 +28,21 @@ from app.schemas.auth import (
 )
 from app.schemas.contact import ContactRequest, ContactResponse
 from app.services.auth_service import (
+    JWT_TTL_SECONDS,
     OTP_TTL_SECONDS,
     compute_otp_code_hash,
     decode_otp_token,
     generate_access_token,
     generate_otp_token,
+    get_current_user,
     hash_password,
     verify_password,
 )
-from app.services.email_service import email_provider_status, send_otp_email
+from app.services.email_service import (
+    email_provider_status,
+    send_new_device_alert_email,
+    send_otp_email,
+)
 from app.services.rate_limiter import enforce_rate_limit, extract_client_ip
 from database.connection import is_mongomock_active
 from database.contact_repository import save_contact_message
@@ -48,6 +54,14 @@ from database.otp_repository import (
     create_otp_challenge,
     mark_otp_delivery_failed,
     verify_otp_by_challenge_id,
+)
+from database.session_repository import (
+    acknowledge_session_alert,
+    create_user_session,
+    extract_geo_location,
+    list_active_sessions,
+    revoke_other_sessions,
+    revoke_session,
 )
 from database.users_repository import (
     create_user,
@@ -159,7 +173,7 @@ def _ensure_volunteer_record(user_id: str, user: dict) -> None:
     )
 
 
-def _issue_session(user: dict) -> AuthResponse:
+def _issue_session(user: dict, request: Request | None = None) -> AuthResponse:
     user_id = str(user["user_id"])
     role = str(user.get("role", "citizen"))
     if not user.get("is_verified"):
@@ -167,8 +181,46 @@ def _issue_session(user: dict) -> AuthResponse:
         user = get_user(user_id) or user
     if role == "volunteer":
         _ensure_volunteer_record(user_id, user)
+
+    session_id = secrets.token_hex(16)
+    access_token = generate_access_token(
+        user_id=user_id,
+        role=role,
+        jti=session_id,
+    )
+
+    try:
+        ua = request.headers.get("user-agent") if request is not None else None
+        ip = extract_client_ip(request) if request is not None else "unknown"
+        loc = extract_geo_location(request.headers) if request is not None else "Detected network"
+        session_doc, other_active = create_user_session(
+            session_id=session_id,
+            user_id=user_id,
+            role=role,
+            user_agent=ua,
+            ip_address=ip,
+            location=loc,
+            ttl_seconds=JWT_TTL_SECONDS,
+        )
+        # Notify the account owner by email if they already have an active session on another device
+        to_email = str(user.get("email") or user.get("work_email") or "").strip().lower()
+        if other_active > 0 and to_email and "@" in to_email:
+            threading.Thread(
+                target=send_new_device_alert_email,
+                kwargs={
+                    "to_email": to_email,
+                    "device_label": session_doc["device_label"],
+                    "location": session_doc["location"],
+                    "ip_masked": session_doc["ip_masked"],
+                    "signed_in_at": session_doc["created_at"].strftime("%Y-%m-%d %H:%M UTC"),
+                },
+                daemon=True,
+            ).start()
+    except Exception as exc:
+        logger.warning("Failed to persist user session record: %s", exc)
+
     return AuthResponse(
-        access_token=generate_access_token(user_id=user_id, role=role),
+        access_token=access_token,
         user=_build_auth_user(user),
     )
 
@@ -469,7 +521,7 @@ def verify_otp(data: VerifyOTPRequest, request: Request) -> AuthResponse:
         else:
             raise HTTPException(status_code=404, detail="Account not found.")
 
-    return _issue_session(user)
+    return _issue_session(user, request=request)
 
 
 @router.post("/resend-otp", response_model=OTPRequiredResponse)
@@ -568,3 +620,68 @@ def contact(data: ContactRequest, request: Request) -> ContactResponse:
         status=record["status"],
         created_at=record["created_at"],
     )
+
+
+@router.get("/sessions")
+def get_active_sessions(current_user: dict = Depends(get_current_user)) -> dict:
+    """List active devices signed into the authenticated account and flag any new devices."""
+    user_id = str(current_user.get("user_id") or "")
+    current_sid = str(current_user.get("_session_id") or "")
+    sessions, unseen_new_devices = list_active_sessions(user_id, current_sid)
+    return {
+        "current_session_id": current_sid,
+        "active_count": len(sessions),
+        "sessions": sessions,
+        "unseen_new_devices": unseen_new_devices,
+    }
+
+
+@router.post("/sessions/{session_id}/revoke")
+def revoke_device_session(
+    session_id: str,
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    """Immediately sign out a specific device owned by the authenticated account."""
+    user_id = str(current_user.get("user_id") or "")
+    revoked = revoke_session(user_id, session_id, reason="revoked_by_owner")
+    if not revoked:
+        raise HTTPException(
+            status_code=404,
+            detail="Active device session not found.",
+        )
+    return {"status": "revoked", "session_id": session_id}
+
+
+@router.post("/sessions/revoke-others")
+def revoke_all_other_sessions(
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    """Immediately sign out every other active device except the caller's current device."""
+    user_id = str(current_user.get("user_id") or "")
+    current_sid = str(current_user.get("_session_id") or "")
+    count = revoke_other_sessions(user_id, keep_session_id=current_sid)
+    return {"status": "ok", "revoked_count": count}
+
+
+@router.post("/sessions/{session_id}/acknowledge")
+def acknowledge_new_device(
+    session_id: str,
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    """Mark a new-device sign-in alert as recognized by the caller's current device."""
+    user_id = str(current_user.get("user_id") or "")
+    current_sid = str(current_user.get("_session_id") or "")
+    acknowledge_session_alert(user_id, session_id, by_session_id=current_sid)
+    return {"status": "acknowledged", "session_id": session_id}
+
+
+@router.post("/logout")
+def logout_current_session(
+    current_user: dict = Depends(get_current_user),
+) -> dict:
+    """Revoke the caller's current JWT session server-side so it cannot be reused."""
+    user_id = str(current_user.get("user_id") or "")
+    current_sid = str(current_user.get("_session_id") or "")
+    if current_sid:
+        revoke_session(user_id, current_sid, reason="logout")
+    return {"status": "signed_out"}
