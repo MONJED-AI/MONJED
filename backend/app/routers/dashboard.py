@@ -1,9 +1,17 @@
+import csv
+from datetime import datetime, timezone
+import io
+import re
+from typing import Literal
+
 from fastapi import (
     APIRouter,
     Depends,
     Query,
+    Response,
 )
 
+from app.services import lora_security
 from app.services.auth_service import require_roles
 
 from database.connection import (
@@ -488,4 +496,196 @@ def recipient_count(
 
         "eligible_recipient_count":
             count,
+    }
+
+
+def _csv_safe(value) -> str:
+    text = "" if value is None else str(value)
+    stripped = text.lstrip(" \t\r\n")
+    if (text and text[0] in ("=", "+", "-", "@", "|", "\t", "\r", "\n")) or (
+        stripped and stripped[0] in ("=", "+", "-", "@", "|")
+    ):
+        return f"'{text}"
+    return text
+
+
+def _mask_phone_export(phone) -> str | None:
+    if not phone:
+        return None
+    value = str(phone).strip()
+    if len(value) < 7:
+        return "****"
+    return f"{value[:5]}{'*' * max(len(value) - 7, 2)}{value[-2:]}"
+
+
+@router.get("/public-telemetry")
+def public_telemetry():
+    """Non-PII latest zone hazard scores for the public MONJED telemetry ticker."""
+    db = get_database()
+    by_zone: dict[str, dict] = {}
+    cursor = db["risk_snapshots"].find().sort("created_at", -1).limit(300)
+    for doc in cursor:
+        zone_id = str(doc.get("zone_id") or "").strip().upper()
+        if not zone_id:
+            continue
+        entry = by_zone.setdefault(
+            zone_id,
+            {
+                "zone_id": zone_id,
+                "flood_score": None,
+                "flood_level": "low",
+                "earthquake_score": None,
+                "earthquake_level": "low",
+                "updated_at": None,
+            },
+        )
+        hazard = str(doc.get("hazard") or "").lower()
+        score = doc.get("risk_score")
+        level = str(doc.get("risk_level") or "low").lower()
+        ts = doc.get("created_at")
+        ts_str = ts.isoformat() if isinstance(ts, datetime) else (str(ts) if ts else None)
+        if "flood" in hazard and entry["flood_score"] is None:
+            entry["flood_score"] = score
+            entry["flood_level"] = level
+            if ts_str and not entry["updated_at"]:
+                entry["updated_at"] = ts_str
+        elif ("earthquake" in hazard or "quake" in hazard) and entry["earthquake_score"] is None:
+            entry["earthquake_score"] = score
+            entry["earthquake_level"] = level
+            if ts_str and not entry["updated_at"]:
+                entry["updated_at"] = ts_str
+
+    zones_list = sorted(by_zone.values(), key=lambda z: z["zone_id"])
+    return {
+        "source": "live" if zones_list else "empty",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "zones": zones_list,
+    }
+
+
+@router.get(
+    "/export/incidents",
+    dependencies=_admin_only,
+)
+def export_incidents(
+    zone_id: str | None = Query(default=None, max_length=32),
+    format: Literal["json", "csv"] = Query(default="json"),
+    limit: int = Query(default=200, ge=1, le=1000),
+):
+    """Export masked incident & operations summary as JSON or CSV (formula-safe)."""
+    db = get_database()
+    norm_zone = zone_id.strip().upper() if zone_id and zone_id.strip() else None
+    query = {"zone_id": norm_zone} if norm_zone else {}
+    now_iso = datetime.now(timezone.utc).isoformat()
+    date_tag = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+
+    reports = _clean_documents(
+        db["community_reports"].find(query).sort("created_at", -1).limit(limit)
+    )
+    requests_raw = _clean_documents(
+        db["assistance_requests"].find(query).sort("created_at", -1).limit(limit)
+    )
+    risks = _clean_documents(
+        db["risk_snapshots"].find(query).sort("created_at", -1).limit(limit)
+    )
+    lora_overview = lora_security.get_security_overview().model_dump(mode="json")
+    device_zones = {d.device_id: d.zone_id for d in lora_security.list_devices()}
+    lora_events = [
+        ev.model_dump(mode="json")
+        for ev in lora_security.list_security_events(limit=min(limit, 100))
+    ]
+
+    rows: list[dict] = []
+    for r in reports:
+        rows.append(
+            {
+                "category": "community_report",
+                "id": r.get("report_id", ""),
+                "zone_id": r.get("zone_id", ""),
+                "status": "resolved"
+                if r.get("resolved")
+                else ("verified" if r.get("verified") else "new"),
+                "severity": (r.get("analysis") or {}).get("severity", "unknown"),
+                "location": r.get("location", ""),
+                "summary": r.get("report_text", ""),
+                "contact": "",
+                "created_at": str(r.get("created_at", "")),
+            }
+        )
+    for h in requests_raw:
+        desc = h.get("description") or h.get("notes") or ""
+        prio = h.get("priority") or h.get("urgency") or "high"
+        rows.append(
+            {
+                "category": "assistance_request",
+                "id": h.get("request_id", ""),
+                "zone_id": h.get("zone_id", ""),
+                "status": h.get("status", "pending"),
+                "severity": prio,
+                "location": h.get("location", ""),
+                "summary": f"{h.get('request_type', '')}: {desc}".strip(": "),
+                "contact": _mask_phone_export(h.get("requester_phone")) or "",
+                "created_at": str(h.get("created_at", "")),
+            }
+        )
+    for ev in lora_events:
+        dev_zone = device_zones.get(ev.get("device_id", ""), "LORA")
+        if norm_zone and dev_zone != norm_zone:
+            continue
+        rows.append(
+            {
+                "category": "lora_security_event",
+                "id": ev.get("event_id", ""),
+                "zone_id": dev_zone,
+                "status": ev.get("event_type", ""),
+                "severity": "low" if ev.get("event_type") == "accepted" else "high",
+                "location": ev.get("device_id", ""),
+                "summary": ev.get("detail", ""),
+                "contact": "",
+                "created_at": str(ev.get("timestamp", "")),
+            }
+        )
+
+    if format == "csv":
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        headers = [
+            "category",
+            "id",
+            "zone_id",
+            "status",
+            "severity",
+            "location",
+            "summary",
+            "contact",
+            "created_at",
+        ]
+        writer.writerow(headers)
+        for row in rows:
+            writer.writerow([_csv_safe(row.get(col, "")) for col in headers])
+        zone_slug = re.sub(r"[^a-z0-9_-]", "", (norm_zone or "all").lower())[:32] or "all"
+        return Response(
+            content="\ufeff" + buf.getvalue(),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="monjed-incidents-{zone_slug}-{date_tag}.csv"'
+            },
+        )
+
+    return {
+        "brand": "MONJED",
+        "generated_at": now_iso,
+        "zone_filter": norm_zone,
+        "summary": {
+            "community_reports": len(reports),
+            "assistance_requests": len(requests_raw),
+            "risk_snapshots": len(risks),
+            "lora_threat_level": lora_overview["threat_level"],
+            "lora_blocked_attacks": (
+                lora_overview["blocked_spoofing_attempts"]
+                + lora_overview["blocked_replay_attempts"]
+                + lora_overview["blocked_dos_attempts"]
+            ),
+        },
+        "incidents": rows,
     }

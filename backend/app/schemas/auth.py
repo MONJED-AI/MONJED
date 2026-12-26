@@ -175,3 +175,29 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: AuthUserResponse
+
+
+OtpPurpose = Literal["register", "login", "admin_login"]
+
+
+class OTPRequiredResponse(BaseModel):
+    requires_otp: bool = True
+    user_id: str
+    email: str
+    purpose: OtpPurpose
+    otp_token: str
+    expires_in_seconds: int = 600
+    resend_after_seconds: int = 60
+    delivery_channel: Literal["email"] = "email"
+    email_provider: str = "none"
+    message: str = "A 6-digit verification code has been sent to your email."
+
+
+class VerifyOTPRequest(BaseModel):
+    otp_token: str = Field(..., min_length=20, max_length=4096)
+    code: str = Field(..., pattern=r"^\d{6}$", description="6-digit OTP code")
+    user_id: str | None = Field(default=None, min_length=1, max_length=100)
+
+
+class ResendOTPRequest(BaseModel):
+    otp_token: str = Field(..., min_length=20, max_length=4096)

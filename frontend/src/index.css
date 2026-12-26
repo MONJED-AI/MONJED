@@ -21,6 +21,7 @@
   --color-ink: #ffffff;
   --color-crimson: #e11d48;
   --color-teal: #0d9488;
+  --color-warn: #d97706;
 }
 
 /* Dark mode — same token names, navy mission-control surface */
@@ -38,6 +39,7 @@
   --color-ink: #0b1220;
   --color-crimson: #fb7185;
   --color-teal: #2dd4bf;
+  --color-warn: #fbbf24;
 }
 
 html {
@@ -72,7 +74,37 @@ body {
 }
 
 .animate-ticker {
-  animation: ticker 32s linear infinite;
+  animation: ticker 34s linear infinite;
+}
+
+.ticker-wrap:hover .animate-ticker,
+.ticker-wrap:focus-within .animate-ticker,
+.animate-ticker.ticker-paused {
+  animation-play-state: paused;
+}
+
+.bg-tactical-grid {
+  background-image:
+    linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@keyframes radar-sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radar-sweep 14s linear infinite;
+}
+
+.animate-radar-sweep-slow {
+  animation: radar-sweep 28s linear infinite reverse;
 }
 
 @keyframes bot-float {
@@ -123,8 +155,30 @@ body {
     scroll-behavior: auto;
   }
 
-  .animate-ticker {
-    animation: none;
+  .animate-ticker,
+  .animate-radar-sweep,
+  .animate-radar-sweep-slow,
+  .animate-ping {
+    animation: none !important;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print,
+  header,
+  nav,
+  aside:not(.print-keep) {
+    display: none !important;
+  }
+
+  article,
+  section {
+    break-inside: avoid;
   }
 }
 

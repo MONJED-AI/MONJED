@@ -7,12 +7,14 @@ export default function RiskBadge({ level = "low" }) {
         ? "critical"
         : normalized;
 
-  // Risk colors stay semantic (not brand blue)
+  // Adaptive light/dark semantic risk colors meeting WCAG 2.2 AA contrast
   const styles = {
-    high: "bg-[#E11D48]/12 text-[#BE123C] border-[#E11D48]/35",
-    critical: "bg-[#E11D48]/18 text-[#9F1239] border-[#E11D48]/45",
-    medium: "bg-[#F59E0B]/15 text-[#B45309] border-[#F59E0B]/40",
-    low: "bg-[#0D9488]/12 text-[#0F766E] border-[#0D9488]/35",
+    high: "bg-[#E11D48]/12 text-[#BE123C] dark:text-rose-300 border-[#E11D48]/35 dark:border-rose-400/40",
+    critical:
+      "bg-[#E11D48]/18 text-[#9F1239] dark:text-rose-200 border-[#E11D48]/45 dark:border-rose-400/55",
+    medium:
+      "bg-[#F59E0B]/15 text-[#B45309] dark:text-amber-300 border-[#F59E0B]/40 dark:border-amber-400/45",
+    low: "bg-[#0D9488]/12 text-[#0F766E] dark:text-teal-300 border-[#0D9488]/35 dark:border-teal-400/40",
   };
 
   const labels = {

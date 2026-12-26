@@ -21,9 +21,118 @@ from database.users_repository import get_user
 
 PBKDF2_ITERATIONS = 310_000
 JWT_ALGORITHM = "HS256"
+OTP_TOKEN_TYPE = "MONJED_OTP"
+OTP_TTL_SECONDS = 600
+OTP_RESEND_MAX_WINDOW_SECONDS = 1800
 JWT_TTL_SECONDS = int(os.getenv("JWT_TTL_SECONDS", "43200"))
 _bearer = HTTPBearer(auto_error=False)
 logger = logging.getLogger(__name__)
+
+
+def _otp_signing_secret() -> bytes:
+    """Domain-separated subkey so access JWTs and OTP tokens can never cross-validate."""
+    return hmac.new(_jwt_secret(), b"monjed-otp-v1", hashlib.sha256).digest()
+
+
+def compute_otp_code_hash(code: str, salt: str, challenge_id: str) -> str:
+    """Compute server-keyed HMAC-SHA256 hash of a 6-digit OTP code."""
+    key = hmac.new(_jwt_secret(), b"monjed-otp-code-v1", hashlib.sha256).digest()
+    msg = f"{challenge_id}:{salt}:{str(code).strip()}".encode("utf-8")
+    return hmac.new(key, msg, hashlib.sha256).hexdigest()
+
+
+def generate_otp_token(
+    *,
+    challenge_id: str,
+    user_id: str,
+    email: str,
+    role: str,
+    purpose: str,
+    salt: str,
+    code_hash: str,
+    display_name: str | None = None,
+    zone_id: str | None = None,
+    country: str | None = None,
+    preferred_language: str = "en",
+    resend_count: int = 0,
+    ttl_seconds: int = OTP_TTL_SECONDS,
+) -> str:
+    """Create a domain-separated HMAC-SHA256 signed OTP challenge token."""
+    now = int(time.time())
+    header = {"alg": JWT_ALGORITHM, "typ": OTP_TOKEN_TYPE}
+    payload = {
+        "cid": str(challenge_id),
+        "sub": str(user_id),
+        "email": str(email).strip().lower(),
+        "role": str(role).strip().lower(),
+        "display_name": display_name,
+        "zone_id": zone_id,
+        "country": country,
+        "preferred_language": preferred_language or "en",
+        "purpose": str(purpose).strip().lower(),
+        "salt": str(salt),
+        "code_hash": str(code_hash),
+        "rc": int(resend_count),
+        "iat": now,
+        "exp": now + int(ttl_seconds),
+    }
+    encoded_header = _b64url_encode(
+        json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    )
+    encoded_payload = _b64url_encode(
+        json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    )
+    signing_input = f"{encoded_header}.{encoded_payload}"
+    signature = hmac.new(
+        _otp_signing_secret(), signing_input.encode("ascii"), hashlib.sha256
+    ).digest()
+    return f"{signing_input}.{_b64url_encode(signature)}"
+
+
+def decode_otp_token(
+    token: str,
+    *,
+    allow_expired_for_resend: bool = False,
+) -> dict[str, Any]:
+    """Verify domain-separated OTP token signature, header type, and lifetime."""
+    try:
+        encoded_header, encoded_payload, encoded_signature = token.split(".")
+        signing_input = f"{encoded_header}.{encoded_payload}"
+        expected_signature = hmac.new(
+            _otp_signing_secret(), signing_input.encode("ascii"), hashlib.sha256
+        ).digest()
+        if not hmac.compare_digest(
+            expected_signature, _b64url_decode(encoded_signature)
+        ):
+            raise ValueError("invalid otp token signature")
+
+        header = json.loads(_b64url_decode(encoded_header))
+        payload = json.loads(_b64url_decode(encoded_payload))
+        if header.get("alg") != JWT_ALGORITHM or header.get("typ") != OTP_TOKEN_TYPE:
+            raise ValueError("unsupported otp token header")
+
+        now = int(time.time())
+        iat = payload.get("iat")
+        exp = payload.get("exp")
+        if not isinstance(iat, int) or iat > now + 60:
+            raise ValueError("invalid iat claim")
+        if not isinstance(exp, int):
+            raise ValueError("invalid exp claim")
+        if allow_expired_for_resend:
+            if now - iat > OTP_RESEND_MAX_WINDOW_SECONDS:
+                raise ValueError("resend window expired")
+        elif exp <= now:
+            raise ValueError("expired otp token")
+
+        for required in ("cid", "sub", "email", "role", "purpose", "salt", "code_hash"):
+            if not str(payload.get(required, "")).strip():
+                raise ValueError(f"missing {required} claim")
+        return payload
+    except (UnicodeError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired verification session. Please sign in again.",
+        ) from exc
 
 
 def _b64url_encode(value: bytes) -> str:

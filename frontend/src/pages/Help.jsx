@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { MapPin, Phone, ArrowRight, CheckCircle2, Droplets, Baby, HeartPulse, Check } from "lucide-react";
+import { MapPin, Phone, ArrowRight, CheckCircle2, Droplets, Baby, HeartPulse, Check, ClipboardCheck } from "lucide-react";
 import {
   createAssistanceRequest,
   createDistressRequest,
@@ -9,6 +9,9 @@ import {
 } from "../lib/api.js";
 import { useAuth } from "../lib/auth.jsx";
 import TextField from "../components/ui/TextField.jsx";
+import PreparednessDrawer, {
+  getChecklistProgress,
+} from "../components/help/PreparednessDrawer.jsx";
 import { ZONES } from "../data/zones.js";
 
 const NEEDS = [
@@ -97,6 +100,10 @@ export default function HelpPage() {
   const [saved, setSaved] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [prepOpen, setPrepOpen] = useState(false);
+  const [prepHazard, setPrepHazard] = useState("flood");
+
+  const prepProgress = getChecklistProgress(prepHazard);
 
   function captureGps() {
     if (!navigator.geolocation) {
@@ -217,6 +224,43 @@ export default function HelpPage() {
           ? `Signed in as ${session.name || "a MONJED user"}. Send a request to find an available responder.`
           : "No account needed. Provide a contact number so responders can reach you."}
       </p>
+
+      {/* Interactive Preparedness & Evacuation Checklist Banner */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber/35 bg-amber/8 px-4 py-3.5">
+        <div className="flex items-center gap-3">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber/15 text-amber">
+            <ClipboardCheck size={18} />
+          </div>
+          <div>
+            <p className="font-mono text-[10px] tracking-[0.14em] text-amber uppercase">
+              Preparedness &amp; Evacuation Checklist · {prepProgress.ready}/{prepProgress.total} Ready
+            </p>
+            <p className="text-xs text-mist">
+              Keep your go-bag, routes, and accessibility kit ready for{" "}
+              <strong className="text-bone capitalize">{prepHazard}</strong>.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPrepOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-amber px-3.5 py-2 text-xs font-semibold text-ink hover:bg-amber-bright transition-colors"
+        >
+          Open checklist <ArrowRight size={13} />
+        </button>
+      </div>
+
+      <PreparednessDrawer
+        open={prepOpen}
+        onClose={() => setPrepOpen(false)}
+        hazard={prepHazard}
+        onHazardChange={(nextHazard) => {
+          setPrepHazard(nextHazard);
+          if (nextHazard === "flood" || nextHazard === "earthquake") {
+            setHazard(nextHazard);
+          }
+        }}
+      />
 
       {error && (
         <p className="mt-4 text-sm text-crimson border border-crimson/30 bg-crimson/10 rounded-md px-3 py-2">

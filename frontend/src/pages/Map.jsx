@@ -147,6 +147,7 @@ export default function MapPage() {
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [region, setRegion] = useState("All");
+  const [riskFilter, setRiskFilter] = useState("all");
   const [selected, setSelected] = useState(() =>
     countryForSession(session, ZONES.map(emptyCountry))
   );
@@ -245,7 +246,18 @@ export default function MapPage() {
       c.name.toLowerCase().includes(q) ||
       c.code.toLowerCase().includes(q);
     const matchesR = region === "All" || c.region === region;
-    return matchesQ && matchesR;
+    const matchesRisk =
+      riskFilter === "all"
+        ? true
+        : riskFilter === "high"
+          ? c.flood === "high" ||
+            c.flood === "critical" ||
+            c.quake === "high" ||
+            c.quake === "critical"
+          : riskFilter === "flood_watch"
+            ? Number(c.floodScore || 0) >= 40
+            : Number(c.quakeScore || 0) >= 40;
+    return matchesQ && matchesR && matchesRisk;
   });
 
   const highCount = countries.filter((c) => {
@@ -305,7 +317,56 @@ export default function MapPage() {
         </p>
       )}
 
-      <div className="mt-8 grid lg:grid-cols-[1.4fr_1fr] gap-8">
+      <div className="mt-6 space-y-2.5">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick risk filters">
+          {[
+            { id: "all", label: "All Zones" },
+            { id: "high", label: "High Risk Only" },
+            { id: "flood_watch", label: "Flood Watch (≥40)" },
+            { id: "seismic_active", label: "Seismic Active (≥40)" },
+          ].map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              aria-pressed={riskFilter === chip.id}
+              onClick={() => {
+                setRiskFilter(chip.id);
+                if (chip.id === "flood_watch") setMetric("flood");
+                if (chip.id === "seismic_active") setMetric("quake");
+              }}
+              className={`rounded-full border px-3 py-1 font-mono text-[10px] tracking-wide transition-all active:scale-95 ${
+                riskFilter === chip.id
+                  ? "border-amber bg-amber text-ink font-bold"
+                  : "border-line bg-panel/60 text-mist hover:border-amber/50"
+              }`}
+            >
+              {chip.label}
+            </button>
+          ))}
+          <span className="ml-auto font-mono text-[10px] text-slate">
+            {filtered.length} / {countries.length} zones matched
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Region quick filters">
+          {regions.map((r) => (
+            <button
+              key={r}
+              type="button"
+              aria-pressed={region === r}
+              onClick={() => setRegion(r)}
+              className={`rounded-md border px-2.5 py-1 text-[11px] transition-colors ${
+                region === r
+                  ? "border-teal/60 bg-teal/15 text-teal font-semibold"
+                  : "border-line bg-panel/40 text-slate hover:text-bone"
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 grid lg:grid-cols-[1.4fr_1fr] gap-8">
         <div className="space-y-4">
           <div className="rounded-xl border border-line bg-panel/50 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -336,7 +397,7 @@ export default function MapPage() {
             </div>
 
             <RiskMap
-              countries={countries}
+              countries={filtered.length > 0 ? filtered : countries}
               selected={selected}
               onSelect={selectCountry}
               metric={metric}

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -117,3 +117,43 @@ class LoRaSecurityOverview(BaseModel):
     blocked_replay_attempts: int
     blocked_dos_attempts: int
     encryption_mode: str = "AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC)"
+
+
+AttackScenario = Literal[
+    "hmac_spoofing",
+    "ciphertext_tampering",
+    "replay_attack",
+    "dos_burst",
+    "legitimate_encrypted",
+]
+
+HazardPreset = Literal["normal", "flood_warning", "earthquake", "fire"]
+
+
+class LoRaAttackSimulationRequest(BaseModel):
+    device_id: str = Field(..., min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    scenario: AttackScenario
+    hazard_preset: HazardPreset = "flood_warning"
+    burst_count: int = Field(default=25, ge=21, le=35)
+    reset_rate_window_after: bool = True
+
+
+class LoRaAttackSimulationResponse(BaseModel):
+    simulation_id: str
+    scenario: AttackScenario
+    device_id: str
+    zone_id: str
+    simulated_at: datetime
+    attack_blocked: bool
+    http_status: int
+    verdict: str
+    defense_layer: str
+    detail: str
+    packets_sent: int
+    packets_accepted: int
+    packets_blocked: int
+    packet_preview: dict[str, Any]
+    ingest_result: LoRaIngestResponse | None = None
+    updated_device: LoRaDeviceRecord
+    updated_overview: LoRaSecurityOverview
+    generated_events: list[LoRaSecurityEvent]

@@ -16,6 +16,7 @@ from app.schemas.user import (
 )
 
 from database.users_repository import (
+    create_user,
     get_all_users,
     get_user,
     update_user,

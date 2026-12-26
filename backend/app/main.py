@@ -44,6 +44,7 @@ from database.connection import (
 )
 
 from app.services.auth_service import validate_auth_configuration
+from app.services.email_service import email_provider_status
 
 from app.services.sms.config import (
     AFRICAS_TALKING_API_KEY,
@@ -322,6 +323,8 @@ def health_check():
             if AFRICAS_TALKING_USERNAME
             else "disabled",
         },
+
+        "email": email_provider_status(),
     }
 
     return {

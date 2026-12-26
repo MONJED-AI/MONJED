@@ -31,9 +31,15 @@ import {
   ApiError,
 } from "../lib/api.js";
 import RiskBadge from "../components/ui/RiskBadge.jsx";
+import ExportReportMenu from "../components/ui/ExportReportMenu.jsx";
 import FloodAssessPanel from "../components/FloodAssessPanel.jsx";
 import LoRaSecurityPanel from "../components/LoRaSecurityPanel.jsx";
 import DashboardShell from "../components/DashboardShell.jsx";
+import {
+  exportToCSV,
+  exportToJSON,
+  printOperationsReport,
+} from "../lib/exportReport.js";
 import {
   BarChart,
   DonutChart,
@@ -110,6 +116,7 @@ export default function AdminPage() {
 
   const loadLive = useCallback(async () => {
     setLoadError("");
+    const warnings = [];
     try {
       const [ok, helpResult, vols, community, platformUsers] = await Promise.all([
         healthCheck()
@@ -122,16 +129,26 @@ export default function AdminPage() {
             error:
               err instanceof ApiError
                 ? `Help queue: ${err.message}`
-                : "Help queue: could not load assistance requests.",
+                : "Help queue unavailable",
           })),
-        listVolunteersApi().catch(() => []),
-        listCommunityReports().catch(() => null),
-        listPlatformUsers().catch(() => []),
+        listVolunteersApi().catch(() => {
+          warnings.push("Volunteer roster unavailable");
+          return [];
+        }),
+        listCommunityReports().catch(() => {
+          warnings.push("Community reports unavailable");
+          return null;
+        }),
+        listPlatformUsers().catch(() => {
+          warnings.push("Platform users unavailable");
+          return [];
+        }),
       ]);
       setApiStatus(ok ? "ok" : "down");
       setHelp(Array.isArray(helpResult.rows) ? helpResult.rows : []);
-      if (helpResult.error) {
-        setLoadError(helpResult.error);
+      if (helpResult.error) warnings.unshift(helpResult.error);
+      if (warnings.length > 0) {
+        setLoadError(warnings.join(" · "));
       }
       setVolunteers(Array.isArray(vols) ? vols : []);
       setUsers(Array.isArray(platformUsers) ? platformUsers : []);
@@ -349,7 +366,7 @@ export default function AdminPage() {
     },
     { id: "engine", label: "Flood engine", icon: Waves },
     { id: "lora-security", label: "LoRa security", icon: Shield },
-    { id: "rescue-robot", label: "AI rescue robot", icon: Box },
+    { id: "rescue-robot", label: "Rescue robot twin", icon: Box },
   ];
 
   const titles = {
@@ -361,11 +378,107 @@ export default function AdminPage() {
     network: "Volunteer network",
     engine: "Flood engine",
     "lora-security": "LoRa & IoT Security Shield",
-    "rescue-robot": "AI rescue robot",
+    "rescue-robot": "Rescue robot twin",
   };
+
+  function maskPhoneSafe(phone) {
+    const raw = String(phone || "").trim();
+    if (!raw) return "";
+    if (raw.length < 7) return "****";
+    return `${raw.slice(0, 5)}${"*".repeat(Math.max(raw.length - 7, 2))}${raw.slice(-2)}`;
+  }
+
+  function handleExportCSV() {
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const combined = [
+      ...help.map((h) => ({
+        category: "assistance_request",
+        id: h.request_id,
+        zone: h.zone_id || "",
+        status: h.status || "",
+        location: h.location || "",
+        summary: `${h.request_type || ""}: ${h.description || h.notes || ""}`.trim(),
+        created_at: h.created_at || "",
+      })),
+      ...reports.map((r) => ({
+        category: "ground_report",
+        id: r.id,
+        zone: r.zone_id || "",
+        status: r.status || "",
+        location: r.location || "",
+        summary: `${r.category || ""}: ${r.notes || ""}`.trim(),
+        created_at: r.createdAt || "",
+      })),
+    ];
+    exportToCSV(
+      `monjed-operations-${dateTag}.csv`,
+      [
+        { key: "category", label: "Category" },
+        { key: "id", label: "ID" },
+        { key: "zone", label: "Zone" },
+        { key: "status", label: "Status" },
+        { key: "location", label: "Location" },
+        { key: "summary", label: "Summary" },
+        { key: "created_at", label: "Timestamp" },
+      ],
+      combined
+    );
+  }
+
+  function handleExportJSON() {
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const sanitizedHelp = help.map((h) => ({
+      request_id: h.request_id,
+      zone_id: h.zone_id || "",
+      request_type: h.request_type || "",
+      priority: h.priority || "high",
+      status: h.status || "",
+      location: h.location || "",
+      description: h.description || h.notes || "",
+      requester_phone: maskPhoneSafe(h.requester_phone),
+      created_at: h.created_at || "",
+    }));
+    const sanitizedReports = reports.map((r) => ({
+      id: r.id,
+      zone_id: r.zone_id || "",
+      category: r.category || "",
+      status: r.status || "",
+      location: r.location || "",
+      notes: r.notes || "",
+      created_at: r.createdAt || "",
+    }));
+    const sanitizedVolunteers = volunteers.map((v) => ({
+      volunteer_id: v.volunteer_id,
+      zone_id: v.zone_id || "",
+      available: Boolean(v.available),
+      responder_level: v.responder_level || "volunteer",
+      skills: Array.isArray(v.skills) ? v.skills : [],
+    }));
+    exportToJSON(`monjed-operations-${dateTag}.json`, {
+      summary: {
+        help_pending: helpQueued,
+        help_active: helpAssigned,
+        help_resolved: helpDone,
+        reports_new: pending,
+        reports_verified: verified,
+        reports_resolved: resolved,
+        volunteers_available: availableVols,
+        volunteers_total: volunteers.length,
+        users_total: users.length,
+      },
+      help_requests: sanitizedHelp,
+      ground_reports: sanitizedReports,
+      volunteers: sanitizedVolunteers,
+    });
+  }
 
   const apiBadge = (
     <div className="flex items-center gap-2">
+      <ExportReportMenu
+        onExportCSV={handleExportCSV}
+        onExportJSON={handleExportJSON}
+        onPrint={() => printOperationsReport("Operations")}
+      />
       <span
         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wide ${
           apiStatus === "ok"
@@ -388,7 +501,7 @@ export default function AdminPage() {
         onClick={() => {
           loadLive();
         }}
-        className="hidden sm:inline-flex rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-slate hover:text-bone"
+        className="hidden sm:inline-flex rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-slate hover:text-bone no-print"
       >
         Refresh
       </button>

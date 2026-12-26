@@ -1,9 +1,11 @@
 import { Outlet, Link, NavLink, useLocation } from "react-router-dom";
+import { motion } from "framer-motion";
 import { LogIn } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import MonjedLogo from "./MonjedLogo.jsx";
 import BackNav from "./BackNav.jsx";
 import UserProfileMenu from "./UserProfileMenu.jsx";
+import { pageTransition, SPRING_SNAPPY } from "../lib/motion.js";
 
 const PUBLIC_NAV = [{ to: "/map", label: "Map" }];
 
@@ -86,20 +88,31 @@ export default function AppLayout() {
               <MonjedLogo size="sm" tone="dark" />
             </Link>
 
-            <nav className="justify-self-center flex items-center gap-1 sm:gap-5 text-sm text-mist">
+            <nav className="justify-self-center flex items-center gap-1 sm:gap-3 text-sm text-mist">
               {navLinks.map((l) => (
                 <NavLink
                   key={l.to}
                   to={l.to}
                   className={({ isActive }) =>
-                    `px-2 sm:px-1 py-1 rounded-md transition-colors whitespace-nowrap ${
+                    `relative px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
                       isActive
                         ? "text-bone font-semibold"
                         : "hover:text-bone"
                     }`
                   }
                 >
-                  {l.label}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <motion.span
+                          layoutId="app-nav-pill"
+                          transition={SPRING_SNAPPY}
+                          className="absolute inset-0 rounded-lg bg-amber/12 border border-amber/30"
+                        />
+                      )}
+                      <span className="relative z-10">{l.label}</span>
+                    </>
+                  )}
                 </NavLink>
               ))}
             </nav>
@@ -126,7 +139,13 @@ export default function AppLayout() {
         <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-4">
           <BackNav />
         </div>
-        <Outlet />
+        <motion.div
+          key={location.pathname}
+          initial={pageTransition.initial}
+          animate={pageTransition.animate}
+        >
+          <Outlet />
+        </motion.div>
       </main>
 
       <footer className="border-t border-line">

@@ -6,6 +6,8 @@ Prefix: /lora
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.schemas.lora import (
+    LoRaAttackSimulationRequest,
+    LoRaAttackSimulationResponse,
     LoRaDeviceProvisionResponse,
     LoRaDeviceRecord,
     LoRaDeviceRegisterRequest,
@@ -113,3 +115,16 @@ def get_latest_lora_telemetry(device_id: str):
     if rec is None:
         raise HTTPException(status_code=404, detail=f"No telemetry recorded for '{device_id}'.")
     return rec
+
+
+@router.post(
+    "/simulate-attack",
+    response_model=LoRaAttackSimulationResponse,
+)
+def simulate_lora_attack(
+    payload: LoRaAttackSimulationRequest,
+    current_admin: dict = Depends(require_roles("admin")),
+) -> LoRaAttackSimulationResponse:
+    """Admin-only live cyberattack defense drill through the genuine LoRa security engine."""
+    actor_id = str(current_admin.get("user_id") or "admin")
+    return security.simulate_attack(payload, actor_id=actor_id)

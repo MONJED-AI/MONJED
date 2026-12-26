@@ -252,3 +252,68 @@ def test_security_overview_and_http_hardening_headers():
     # Oversized payload (> 1 MB) rejected with 413
     oversized = client.post("/lora/ingest", content=b"x" * 1_100_000, headers={"content-type": "application/json"})
     assert oversized.status_code == 413
+
+
+def test_simulate_attack_endpoint_auth_and_all_scenarios():
+    from app.services.auth_service import get_current_user
+
+    prov = sec.register_device(LoRaDeviceRegisterRequest(device_id="MONJED-SIM-01", zone_id="KE"))
+    client = TestClient(app)
+
+    # Unauthenticated -> 401
+    assert (
+        client.post(
+            "/lora/simulate-attack",
+            json={"device_id": "MONJED-SIM-01", "scenario": "hmac_spoofing"},
+        ).status_code
+        == 401
+    )
+
+    # Non-admin -> 403
+    app.dependency_overrides[get_current_user] = lambda: {
+        "user_id": "cit_1",
+        "role": "citizen",
+        "is_verified": True,
+    }
+    try:
+        assert (
+            client.post(
+                "/lora/simulate-attack",
+                json={"device_id": "MONJED-SIM-01", "scenario": "hmac_spoofing"},
+            ).status_code
+            == 403
+        )
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+    # Admin -> exercises all 5 real defense scenarios without leaking secret
+    app.dependency_overrides[get_current_user] = lambda: {
+        "user_id": "admin_sim",
+        "role": "admin",
+        "is_verified": True,
+    }
+    try:
+        for scenario, expected_status, expected_blocked in [
+            ("hmac_spoofing", 401, True),
+            ("ciphertext_tampering", 401, True),
+            ("replay_attack", 409, True),
+            ("dos_burst", 429, True),
+            ("legitimate_encrypted", 200, False),
+        ]:
+            resp = client.post(
+                "/lora/simulate-attack",
+                json={"device_id": "MONJED-SIM-01", "scenario": scenario},
+            )
+            assert resp.status_code == 200, resp.text
+            data = resp.json()
+            assert data["http_status"] == expected_status
+            assert data["attack_blocked"] is expected_blocked
+            assert prov.device_secret not in resp.text
+            assert data["updated_overview"]["total_devices"] == 1
+
+        # Verify live node was NOT desynced or auto-quarantined by attack drills
+        dev_after = [d for d in sec.list_devices() if d.device_id == "MONJED-SIM-01"][0]
+        assert dev_after.status == "active"
+        assert dev_after.last_seq == 1  # Only the 1 legitimate_encrypted drill advanced seq!
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)

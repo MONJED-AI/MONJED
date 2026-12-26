@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   Radio,
@@ -10,10 +11,19 @@ import {
   Menu,
   X,
   ChevronDown,
+  ShieldCheck,
+  Globe2,
+  Cpu,
 } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import MonjedLogo from "../components/MonjedLogo.jsx";
 import MonjedBot from "../components/MonjedBot.jsx";
+import OrbitalRadarBackdrop from "../components/landing/OrbitalRadarBackdrop.jsx";
+import TelemetryTicker from "../components/landing/TelemetryTicker.jsx";
+import DisasterLifecycleStepper from "../components/landing/DisasterLifecycleStepper.jsx";
+import AlertSimulator from "../components/landing/AlertSimulator.jsx";
+import AnimatedCounter from "../components/ui/AnimatedCounter.jsx";
+import { fadeUpItem, staggerContainer } from "../lib/motion.js";
 import { useAuth } from "../lib/auth.jsx";
 
 const AFRICA_CLIP =
@@ -179,25 +189,6 @@ const STEPS = [
   },
 ];
 
-const ALERTS = {
-  EN: {
-    lang: "English",
-    body: "HIGH flood risk, western Kenya. Rain has been climbing for three days. If water is already on the road, do not wait for a second message — move to higher ground. If you cannot move, reply NEED HELP.",
-  },
-  SW: {
-    lang: "Kiswahili",
-    body: "Hatari KUBWA ya mafuriko, magharibi mwa Kenya. Mvua imeongezeka kwa siku tatu. Ikiwa barabara imefunikwa maji, usisubiri ujumbe wa pili — nenda sehemu ya juu. Usipoweza kusogea, jibu NEED HELP.",
-  },
-  FR: {
-    lang: "Français",
-    body: "Risque ÉLEVÉ d’inondation, ouest du Kenya. La pluie augmente depuis trois jours. Si la route est déjà sous l’eau, n’attendez pas un second message — gagnez un terrain plus élevé. Si vous ne pouvez pas bouger, répondez NEED HELP.",
-  },
-  AR: {
-    lang: "العربية",
-    body: "خطر فيضان مرتفع في غرب كينيا. الأمطار تتصاعد منذ ثلاثة أيام. إذا غمرت المياه الطريق، لا تنتظر رسالة ثانية — انتقل إلى أرض أعلى. إذا لم تستطع التحرك، ارد NEED HELP.",
-  },
-};
-
 const NEPAL_BEFORE_AFTER = "/media/nepal-before-after.jpg";
 
 const DISASTER_IMAGES = [
@@ -236,10 +227,7 @@ export default function Landing() {
   const mapState = isSignedIn ? undefined : { from: "/map" };
   const reduced = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [alertLang, setAlertLang] = useState("EN");
   const [faqOpen, setFaqOpen] = useState(0);
-
-  const currentAlert = ALERTS[alertLang];
 
   return (
     <div id="top" className="min-h-screen bg-night text-bone">
@@ -307,7 +295,7 @@ export default function Landing() {
         )}
       </header>
 
-      {/* HERO — full-bleed Cyclone Idai flood imagery */}
+      {/* HERO — full-bleed Cyclone Idai flood imagery + orbital radar backdrop */}
       <section className="relative min-h-[min(92vh,840px)] overflow-hidden border-b border-line flex flex-col">
         <img
           src={DISASTER_IMAGES[0].src}
@@ -321,66 +309,125 @@ export default function Landing() {
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(105deg, rgba(11,18,32,0.92) 0%, rgba(11,18,32,0.72) 42%, rgba(11,18,32,0.35) 70%, rgba(11,18,32,0.45) 100%)",
+              "linear-gradient(105deg, rgba(11,18,32,0.93) 0%, rgba(11,18,32,0.76) 44%, rgba(11,18,32,0.42) 72%, rgba(11,18,32,0.55) 100%)",
           }}
         />
-        <div className="relative flex-1 mx-auto w-full max-w-6xl px-5 sm:px-8 pt-16 pb-14 grid md:grid-cols-2 gap-12 items-center">
-          <div className="max-w-2xl">
-            <Reveal>
+        <OrbitalRadarBackdrop reduced={reduced} />
+        <div className="relative flex-1 mx-auto w-full max-w-6xl px-5 sm:px-8 pt-14 pb-12 grid md:grid-cols-2 gap-10 lg:gap-12 items-center">
+          <motion.div
+            variants={staggerContainer(0.08, 0.05)}
+            initial="hidden"
+            animate="show"
+            className="max-w-2xl"
+          >
+            <motion.div variants={fadeUpItem}>
               <MonjedLogo size="xl" tone="light" />
               <p className="mt-4 font-mono text-xs sm:text-sm tracking-[0.2em] text-amber-bright">
-                MULTI-HAZARD · LIVE DATA · 20+ COUNTRIES
+                MULTI-HAZARD · LORA AES-256 · 20+ COUNTRIES
               </p>
-            </Reveal>
-            <Reveal delay={80}>
-              <h1 className="mt-7 font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.08] tracking-tight text-white">
-                The signal reaches
-                <br />
-                before the disaster does.
-              </h1>
-            </Reveal>
-            <Reveal delay={160}>
-              <p className="mt-7 text-lg sm:text-xl leading-relaxed text-white/80 max-w-lg">
-                MONJED tracks flood and earthquake risk across Africa —
-                separately, never as a blended index — then puts a volunteer
-                behind the moments a warning alone cannot solve.
-              </p>
-            </Reveal>
-            <Reveal delay={240}>
-              <div className="mt-10 flex flex-wrap gap-3">
-                <Link
-                  to={mapTo}
-                  state={mapState}
-                  className="inline-flex items-center gap-2 rounded-md bg-amber px-6 py-3 text-base font-semibold text-ink hover:bg-amber-bright transition-colors"
-                >
-                  View live risk map <ArrowRight size={18} />
-                </Link>
-                <Link
-  to="/help"
-  className="inline-flex items-center gap-2 rounded-md bg-red-600 hover:bg-red-700 px-6 py-3 text-base font-bold text-white shadow-lg shadow-red-600/30 active:scale-95 transition-all"
->
-  <span className="relative flex h-2.5 w-2.5">
-    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
-    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
-  </span>
-  Request help
-</Link>
+            </motion.div>
+            <motion.h1
+              variants={fadeUpItem}
+              className="mt-6 font-display text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.08] tracking-tight text-white"
+            >
+              The signal reaches
+              <br />
+              before the disaster does.
+            </motion.h1>
+            <motion.p
+              variants={fadeUpItem}
+              className="mt-6 text-lg sm:text-xl leading-relaxed text-white/80 max-w-lg"
+            >
+              MONJED tracks flood and earthquake risk across Africa —
+              separately, never as a blended index — then puts a verified
+              responder behind the moments a warning alone cannot solve.
+            </motion.p>
+            <motion.div variants={fadeUpItem} className="mt-8 flex flex-wrap gap-3">
+              <Link
+                to={mapTo}
+                state={mapState}
+                className="inline-flex items-center gap-2 rounded-lg bg-amber px-6 py-3 text-base font-semibold text-ink hover:bg-amber-bright shadow-lg shadow-amber/25 transition-all active:scale-95"
+              >
+                View live risk map <ArrowRight size={18} />
+              </Link>
+              <Link
+                to="/help"
+                className="inline-flex items-center gap-2 rounded-lg bg-red-600 hover:bg-red-700 px-6 py-3 text-base font-bold text-white shadow-lg shadow-red-600/30 active:scale-95 transition-all"
+              >
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white"></span>
+                </span>
+                Request help
+              </Link>
+            </motion.div>
+
+            {/* Animated Flagship KPI Telemetry Bar */}
+            <motion.div
+              variants={fadeUpItem}
+              className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5 rounded-xl border border-white/15 bg-[#0b1220]/70 backdrop-blur-md p-3.5"
+            >
+              <div>
+                <p className="font-mono text-[9px] tracking-[0.14em] text-white/55 uppercase inline-flex items-center gap-1">
+                  <Globe2 size={10} className="text-amber-bright" /> Coverage
+                </p>
+                <p className="mt-1 font-display text-xl font-bold text-white">
+                  <AnimatedCounter value={20} suffix="+" />
+                </p>
+                <p className="text-[10px] text-white/60">African zones</p>
               </div>
-            </Reveal>
-            <Reveal delay={320}>
-              <p className="mt-10 font-mono text-xs tracking-[0.14em] text-white/50">
-                {DISASTER_IMAGES[0].place} · {DISASTER_IMAGES[0].event}
-              </p>
-            </Reveal>
-          </div>
-          <Reveal delay={200}>
-            <div className="relative rounded-xl border border-white/15 bg-[#0b1220]/55 p-6 backdrop-blur-sm">
+              <div>
+                <p className="font-mono text-[9px] tracking-[0.14em] text-white/55 uppercase inline-flex items-center gap-1">
+                  <Waves size={10} className="text-teal" /> Engines
+                </p>
+                <p className="mt-1 font-display text-xl font-bold text-white">
+                  <AnimatedCounter value={2} />
+                </p>
+                <p className="text-[10px] text-white/60">Unblended axes</p>
+              </div>
+              <div>
+                <p className="font-mono text-[9px] tracking-[0.14em] text-white/55 uppercase inline-flex items-center gap-1">
+                  <ShieldCheck size={10} className="text-teal" /> LoRa Auth
+                </p>
+                <p className="mt-1 font-display text-xl font-bold text-white">
+                  <AnimatedCounter value={256} suffix="-bit" />
+                </p>
+                <p className="text-[10px] text-white/60">AES-CTR + HMAC</p>
+              </div>
+              <div>
+                <p className="font-mono text-[9px] tracking-[0.14em] text-white/55 uppercase inline-flex items-center gap-1">
+                  <Cpu size={10} className="text-amber-bright" /> Languages
+                </p>
+                <p className="mt-1 font-display text-xl font-bold text-white">
+                  <AnimatedCounter value={4} />
+                </p>
+                <p className="text-[10px] text-white/60">EN · AR · FR · SW</p>
+              </div>
+            </motion.div>
+
+            <motion.p
+              variants={fadeUpItem}
+              className="mt-5 font-mono text-xs tracking-[0.14em] text-white/50"
+            >
+              {DISASTER_IMAGES[0].place} · {DISASTER_IMAGES[0].event}
+            </motion.p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <div className="relative rounded-2xl border border-white/15 bg-[#0b1220]/65 p-6 backdrop-blur-md shadow-2xl shadow-black/40">
               <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-white/55">
                 <span className="inline-flex items-center gap-1.5">
                   <Radio size={12} className="text-teal" />
-                  MONITORING NETWORK
+                  MONITORING NETWORK · DEMO VISUAL
                 </span>
-                <span className="text-teal">LIVE</span>
+                <span className="inline-flex items-center gap-1.5 text-teal">
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal animate-pulse" />
+                  ACTIVE
+                </span>
               </div>
               <PulseMap reduced={reduced} />
               <div className="flex items-center gap-4 justify-center font-mono text-[9px] text-white/50 mt-2">
@@ -395,16 +442,19 @@ export default function Landing() {
                 </span>
               </div>
             </div>
-          </Reveal>
+          </motion.div>
         </div>
       </section>
 
-      {/* AI rescue robot — landing mascot */}
+      {/* LIVE MULTI-HAZARD TELEMETRY TICKER */}
+      <TelemetryTicker />
+
+      {/* MONJED Rescue Robotics — landing mascot */}
       <section className="border-b border-line bg-panel/30">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-16 sm:py-20 grid md:grid-cols-2 gap-10 lg:gap-14 items-center">
           <Reveal>
             <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-              AI RESCUE ROBOT
+              MONJED RESCUE ROBOTICS
             </p>
             <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold leading-tight">
               When a warning is not enough, get boots on the ground
@@ -458,17 +508,20 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* HOW IT WORKS */}
+      {/* BEFORE / DURING / AFTER LIFECYCLE */}
       <section id="how-it-works" className="mx-auto max-w-6xl px-5 sm:px-8 py-20 sm:py-24">
         <Reveal>
           <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-            HOW IT WORKS
+            BEFORE · DURING · AFTER
           </p>
           <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold max-w-2xl">
-            From signal to someone who can act
+            From early LoRa signal to verified ground recovery
           </h2>
         </Reveal>
-        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6">
+        <div className="mt-10">
+          <DisasterLifecycleStepper />
+        </div>
+        <div className="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-6 border-t border-line pt-12">
           {STEPS.map((s, i) => (
             <Reveal key={s.n} delay={i * 80}>
               <span className="font-mono text-xs text-amber">{s.n}</span>
@@ -517,51 +570,11 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ALERT SAMPLE */}
+      {/* INTERACTIVE MULTI-HAZARD & MULTILINGUAL ALERT SIMULATOR */}
       <section className="border-b border-line bg-panel/30">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-20 sm:py-24">
           <Reveal>
-            <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-              THE MESSAGE THAT ARRIVES
-            </p>
-            <h2 className="mt-4 font-display text-3xl sm:text-4xl font-bold max-w-2xl">
-              Plain language, ready for SMS
-            </h2>
-            <p className="mt-4 max-w-2xl text-slate leading-relaxed">
-              The alert names the hazard, the place, and what to do if you cannot
-              move — written short enough for a feature phone.
-            </p>
-          </Reveal>
-          <Reveal delay={80}>
-            <div className="mt-10">
-              <div className="flex flex-wrap gap-2 mb-4">
-                {Object.entries(ALERTS).map(([code, v]) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setAlertLang(code)}
-                    className={`px-3 py-1.5 text-xs font-mono tracking-wide rounded-md border transition-colors ${
-                      alertLang === code
-                        ? "border-amber/50 bg-amber/10 text-amber"
-                        : "border-line text-slate hover:text-bone"
-                    }`}
-                  >
-                    {v.lang}
-                  </button>
-                ))}
-              </div>
-              <div
-                className="rounded-lg border border-line bg-raised/40 p-6 sm:p-8"
-                dir={alertLang === "AR" ? "rtl" : "ltr"}
-              >
-                <p className="font-mono text-[10px] tracking-[0.14em] text-teal mb-4">
-                  HAZARD: FLOOD
-                </p>
-                <p className="text-bone leading-relaxed text-base sm:text-lg max-w-3xl">
-                  {currentAlert.body}
-                </p>
-              </div>
-            </div>
+            <AlertSimulator />
           </Reveal>
         </div>
       </section>

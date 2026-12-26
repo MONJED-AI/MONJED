@@ -10,8 +10,15 @@ import {
   Activity,
 } from "lucide-react";
 import RiskBadge from "../components/ui/RiskBadge.jsx";
+import ExportReportMenu from "../components/ui/ExportReportMenu.jsx";
+import ZoneComparisonPanel from "../components/dashboard/ZoneComparisonPanel.jsx";
 import { KENYA_TRENDS } from "../data/mockRisk.js";
 import { dashboardRisks } from "../lib/api.js";
+import {
+  exportToCSV,
+  exportToJSON,
+  printOperationsReport,
+} from "../lib/exportReport.js";
 
 function levelFromScore(score) {
   if (score >= 70) return "high";
@@ -465,12 +472,38 @@ export default function TrendsPage() {
             never averaged.
           </p>
         </div>
-        <Link
-          to="/map"
-          className="inline-flex items-center gap-1.5 rounded-md border border-line px-4 py-2 text-sm font-semibold hover:border-amber/40 transition-colors"
-        >
-          Open risk map <ArrowRight size={14} />
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportReportMenu
+            label="Export trends"
+            onExportCSV={() => {
+              const dateTag = new Date().toISOString().slice(0, 10);
+              exportToCSV(
+                `monjed-trends-${dateTag}.csv`,
+                [
+                  { key: "label", label: "Day" },
+                  { key: "floodScore", label: "Flood Score" },
+                  { key: "quakeScore", label: "Earthquake Score" },
+                  { key: "rainfall", label: "Rainfall (mm)" },
+                ],
+                series
+              );
+            }}
+            onExportJSON={() => {
+              const dateTag = new Date().toISOString().slice(0, 10);
+              exportToJSON(`monjed-trends-${dateTag}.json`, {
+                source: usingSample ? "sample" : "live",
+                series,
+              });
+            }}
+            onPrint={() => printOperationsReport("Hazard-Trends")}
+          />
+          <Link
+            to="/map"
+            className="inline-flex items-center gap-1.5 rounded-md border border-line px-4 py-2 text-sm font-semibold hover:border-amber/40 transition-colors"
+          >
+            Open risk map <ArrowRight size={14} />
+          </Link>
+        </div>
       </div>
 
       <section className="mt-8 rounded-xl border border-line bg-panel/50 p-5 sm:p-6">
@@ -594,6 +627,10 @@ export default function TrendsPage() {
             lines={[{ key: "rainfall", name: "Rain", color: "#0d9488" }]}
           />
         </div>
+      </section>
+
+      <section className="mt-8">
+        <ZoneComparisonPanel />
       </section>
 
       <section className="mt-8 grid lg:grid-cols-[1fr_1.1fr] gap-5">

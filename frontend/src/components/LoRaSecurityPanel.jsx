@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { ShieldAlert, ShieldCheck, Radio, KeyRound, RefreshCw, Ban, Plus } from "lucide-react";
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Radio,
+  KeyRound,
+  RefreshCw,
+  Ban,
+  Plus,
+  Copy,
+  Check,
+} from "lucide-react";
 import {
   getLoRaSecurityOverview,
   listLoRaDevices,
@@ -9,10 +19,11 @@ import {
   setLoRaDeviceStatus,
   ApiError,
 } from "../lib/api.js";
+import CyberDefenseLab from "./lora/CyberDefenseLab.jsx";
 
 const THREAT_STYLES = {
   green: "border-teal/40 bg-teal/10 text-teal",
-  elevated: "border-amber/40 bg-amber/10 text-amber",
+  elevated: "border-warn/40 bg-warn/10 text-warn",
   under_attack: "border-crimson/40 bg-crimson/10 text-crimson",
 };
 
@@ -23,6 +34,7 @@ export default function LoRaSecurityPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [provisionedSecret, setProvisionedSecret] = useState(null);
+  const [copiedSecret, setCopiedSecret] = useState(false);
   const [busyId, setBusyId] = useState("");
 
   const [deviceId, setDeviceId] = useState("MONJED-NODE-01");
@@ -40,7 +52,11 @@ export default function LoRaSecurityPanel() {
       setDevices(Array.isArray(devs) ? devs : []);
       setEvents(Array.isArray(evs) ? evs : []);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not load LoRa security telemetry.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not load LoRa security telemetry."
+      );
     } finally {
       setLoading(false);
     }
@@ -74,9 +90,12 @@ export default function LoRaSecurityPanel() {
         device_id: res.device.device_id,
         secret: res.device_secret,
       });
+      setCopiedSecret(false);
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to register LoRa node.");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to register LoRa node."
+      );
     } finally {
       setBusyId("");
     }
@@ -86,10 +105,16 @@ export default function LoRaSecurityPanel() {
     setBusyId(id);
     setError("");
     try {
-      await setLoRaDeviceStatus(id, status, `Updated via Operations Console (${status})`);
+      await setLoRaDeviceStatus(
+        id,
+        status,
+        `Updated via Operations Console (${status})`
+      );
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to update node status.");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to update node status."
+      );
     } finally {
       setBusyId("");
     }
@@ -104,11 +129,32 @@ export default function LoRaSecurityPanel() {
         device_id: res.device.device_id,
         secret: res.device_secret,
       });
+      setCopiedSecret(false);
       await refresh();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Failed to rotate secret.");
+      setError(
+        err instanceof ApiError ? err.message : "Failed to rotate secret."
+      );
     } finally {
       setBusyId("");
+    }
+  }
+
+  function handleSimulationComplete(sim) {
+    if (sim?.updated_overview) {
+      setOverview(sim.updated_overview);
+    }
+    void refresh();
+  }
+
+  async function copySecret() {
+    if (!provisionedSecret?.secret) return;
+    try {
+      await navigator.clipboard?.writeText(provisionedSecret.secret);
+      setCopiedSecret(true);
+      setTimeout(() => setCopiedSecret(false), 2000);
+    } catch {
+      /* Clipboard optional */
     }
   }
 
@@ -121,14 +167,20 @@ export default function LoRaSecurityPanel() {
           {threat === "green" ? (
             <ShieldCheck className="text-teal" size={24} />
           ) : (
-            <ShieldAlert className={threat === "under_attack" ? "text-crimson" : "text-amber"} size={24} />
+            <ShieldAlert
+              className={
+                threat === "under_attack" ? "text-crimson" : "text-warn"
+              }
+              size={24}
+            />
           )}
           <div>
             <p className="font-mono text-[10px] tracking-[0.14em] text-slate uppercase">
               LoRa &amp; IoT Cryptographic Gateway
             </p>
             <p className="text-sm font-semibold">
-              {overview?.encryption_mode || "AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC)"}
+              {overview?.encryption_mode ||
+                "AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC)"}
             </p>
           </div>
         </div>
@@ -158,30 +210,38 @@ export default function LoRaSecurityPanel() {
 
       {Array.isArray(overview?.silent_or_jammed_devices) &&
         overview.silent_or_jammed_devices.length > 0 && (
-          <p className="rounded-lg border border-amber/40 bg-amber/10 px-4 py-2.5 text-sm text-amber">
-            RF Jamming / Silence Watchdog: {overview.silent_or_jammed_devices.join(", ")} have not reported recently.
+          <p className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-2.5 text-sm text-warn">
+            RF Jamming / Silence Watchdog:{" "}
+            {overview.silent_or_jammed_devices.join(", ")} have not reported
+            recently.
           </p>
         )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">Active Nodes</p>
-          <p className="mt-1 font-display text-2xl font-bold text-teal">
-            {loading ? "—" : overview?.active_devices ?? 0}
+          <p className="font-mono text-[10px] text-slate uppercase">
+            Active Nodes
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-teal tabular-nums">
+            {loading ? "—" : (overview?.active_devices ?? 0)}
             <span className="ml-1 text-xs font-normal text-slate">
               / {overview?.total_devices ?? 0}
             </span>
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">Verified Packets</p>
-          <p className="mt-1 font-display text-2xl font-bold text-bone">
-            {loading ? "—" : overview?.total_accepted_packets ?? 0}
+          <p className="font-mono text-[10px] text-slate uppercase">
+            Verified Packets
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-bone tabular-nums">
+            {loading ? "—" : (overview?.total_accepted_packets ?? 0)}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">Blocked Spoof / Replay</p>
-          <p className="mt-1 font-display text-2xl font-bold text-amber">
+          <p className="font-mono text-[10px] text-slate uppercase">
+            Blocked Spoof / Replay
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-warn tabular-nums">
             {loading
               ? "—"
               : (overview?.blocked_spoofing_attempts ?? 0) +
@@ -189,12 +249,20 @@ export default function LoRaSecurityPanel() {
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">Blocked DoS Floods</p>
-          <p className="mt-1 font-display text-2xl font-bold text-crimson">
-            {loading ? "—" : overview?.blocked_dos_attempts ?? 0}
+          <p className="font-mono text-[10px] text-slate uppercase">
+            Blocked DoS Floods
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-crimson tabular-nums">
+            {loading ? "—" : (overview?.blocked_dos_attempts ?? 0)}
           </p>
         </div>
       </div>
+
+      {/* Live Cyberattack Defense Lab */}
+      <CyberDefenseLab
+        devices={devices}
+        onSimulationComplete={handleSimulationComplete}
+      />
 
       <form
         onSubmit={onProvision}
@@ -234,11 +302,22 @@ export default function LoRaSecurityPanel() {
         </button>
 
         {provisionedSecret && (
-          <div className="rounded-lg border border-amber/40 bg-amber/10 p-3 text-xs">
-            <p className="font-semibold text-amber">
-              One-Time 256-bit Secret for {provisionedSecret.device_id} (flash to ESP32 LORA_HMAC_SECRET):
-            </p>
-            <code className="mt-1 block break-all font-mono text-[11px] text-bone">
+          <div className="rounded-lg border border-amber/40 bg-amber/10 p-3 text-xs space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-semibold text-amber">
+                One-Time 256-bit Secret for {provisionedSecret.device_id} (flash
+                to ESP32 LORA_HMAC_SECRET):
+              </p>
+              <button
+                type="button"
+                onClick={() => void copySecret()}
+                className="inline-flex items-center gap-1 rounded border border-amber/40 px-2 py-1 text-[10px] font-mono text-bone hover:bg-amber/20"
+              >
+                {copiedSecret ? <Check size={11} /> : <Copy size={11} />}
+                {copiedSecret ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <code className="block break-all font-mono text-[11px] text-bone">
               {provisionedSecret.secret}
             </code>
           </div>
@@ -252,7 +331,8 @@ export default function LoRaSecurityPanel() {
           </p>
           {devices.length === 0 ? (
             <p className="text-xs text-slate py-4">
-              No LoRa nodes provisioned yet. Register a field node above to issue its 256-bit HMAC key.
+              No LoRa nodes provisioned yet. Register a field node above to
+              issue its 256-bit HMAC key.
             </p>
           ) : (
             <div className="space-y-2.5">
@@ -264,10 +344,13 @@ export default function LoRaSecurityPanel() {
                   <div>
                     <p className="text-sm font-semibold flex items-center gap-1.5">
                       <Radio size={13} className="text-teal" /> {d.device_id}
-                      <span className="font-mono text-[10px] text-slate">({d.zone_id})</span>
+                      <span className="font-mono text-[10px] text-slate">
+                        ({d.zone_id})
+                      </span>
                     </p>
                     <p className="font-mono text-[10px] text-slate">
-                      status: {d.status} · seq: {d.last_seq} · auth fails: {d.failed_auth_count}
+                      status: {d.status} · seq: {d.last_seq} · auth fails:{" "}
+                      {d.failed_auth_count}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -284,7 +367,9 @@ export default function LoRaSecurityPanel() {
                       <button
                         type="button"
                         disabled={busyId === d.device_id}
-                        onClick={() => void onStatusChange(d.device_id, "quarantined")}
+                        onClick={() =>
+                          void onStatusChange(d.device_id, "quarantined")
+                        }
                         className="inline-flex items-center gap-1 rounded border border-crimson/40 px-2 py-1 text-[11px] text-crimson hover:bg-crimson/10"
                       >
                         <Ban size={11} /> Quarantine
@@ -310,7 +395,9 @@ export default function LoRaSecurityPanel() {
             Live Intrusion &amp; Security Audit Feed
           </p>
           {events.length === 0 ? (
-            <p className="text-xs text-slate py-4">No LoRa security events recorded yet.</p>
+            <p className="text-xs text-slate py-4">
+              No LoRa security events recorded yet.
+            </p>
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
               {events.map((ev) => (
@@ -321,7 +408,9 @@ export default function LoRaSecurityPanel() {
                   <div className="flex items-center justify-between gap-2">
                     <span
                       className={`font-mono text-[10px] uppercase ${
-                        ev.event_type === "accepted" ? "text-teal" : "text-crimson"
+                        ev.event_type === "accepted"
+                          ? "text-teal"
+                          : "text-crimson"
                       }`}
                     >
                       {ev.event_type}

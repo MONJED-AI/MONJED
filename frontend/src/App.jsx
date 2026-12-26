@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "./lib/auth.jsx";
 import { ThemeProvider } from "./lib/theme.jsx";
 import { NavLoadProvider } from "./components/PageLoader.jsx";
@@ -25,15 +26,17 @@ const MEMBER_ROLES = ["user", "citizen", "volunteer", "admin"];
 
 function RouteFallback() {
   return (
-    <div className="min-h-[60vh] flex items-center justify-center text-sm font-mono text-slate">
-      Loading…
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-sm font-mono text-slate">
+      <div className="h-8 w-8 rounded-full border-2 border-amber/30 border-t-amber animate-spin" />
+      <span>Loading MONJED module…</span>
     </div>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
       <AuthProvider>
         <NavLoadProvider>
           <Suspense fallback={<RouteFallback />}>
@@ -96,5 +99,6 @@ export default function App() {
         </NavLoadProvider>
       </AuthProvider>
     </ThemeProvider>
+    </MotionConfig>
   );
 }

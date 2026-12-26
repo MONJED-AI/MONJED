@@ -131,7 +131,10 @@ export async function request(
 
   const isAuthAttempt =
     path.startsWith("/auth/login") ||
-    path.startsWith("/auth/admin");
+    path.startsWith("/auth/admin") ||
+    path.startsWith("/auth/register") ||
+    path.startsWith("/auth/verify-otp") ||
+    path.startsWith("/auth/resend-otp");
 
   if (response.status === 401 && !isAuthAttempt) {
     localStorage.removeItem("monjed_session");
@@ -262,6 +265,14 @@ export function loginUser(payload) {
 
 export function loginAdmin(payload) {
   return post("/auth/admin", payload);
+}
+
+export function verifyOtp(payload) {
+  return post("/auth/verify-otp", payload);
+}
+
+export function resendOtp(payload) {
+  return post("/auth/resend-otp", payload);
 }
 
 /** Users */
@@ -401,6 +412,15 @@ export function dashboardOverview() {
   return get("/dashboard/overview");
 }
 
+export function publicTelemetry() {
+  return get("/dashboard/public-telemetry");
+}
+
+export function exportIncidentsJson(zoneId = null) {
+  const query = zoneId ? `?format=json&zone_id=${encodeURIComponent(zoneId)}` : "?format=json";
+  return get(`/dashboard/export/incidents${query}`);
+}
+
 export function dashboardRisks(params = {}) {
   const query = new URLSearchParams();
 
@@ -529,6 +549,10 @@ export function listLoRaSecurityEvents(limit = 30) {
   return get(`/lora/security-events?limit=${encodeURIComponent(limit)}`);
 }
 
+export function simulateLoRaAttack(payload) {
+  return post("/lora/simulate-attack", payload);
+}
+
 export const api = {
   get,
   post,
@@ -549,6 +573,8 @@ export const api = {
   registerUser,
   loginUser,
   loginAdmin,
+  verifyOtp,
+  resendOtp,
 
   listPlatformUsers,
   getUserProfile,
@@ -571,6 +597,8 @@ export const api = {
   resolveAssistanceRequest,
 
   dashboardOverview,
+  publicTelemetry,
+  exportIncidentsJson,
   dashboardRisks,
   dashboardZone,
   dashboardAlerts,
@@ -589,6 +617,7 @@ export const api = {
   setLoRaDeviceStatus,
   rotateLoRaDeviceSecret,
   listLoRaSecurityEvents,
+  simulateLoRaAttack,
 };
 
 export default api;

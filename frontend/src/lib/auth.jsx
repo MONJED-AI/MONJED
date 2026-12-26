@@ -17,6 +17,8 @@ import {
   loginAdmin as apiLoginAdmin,
   loginUser as apiLoginUser,
   registerUser as apiRegisterUser,
+  verifyOtp as apiVerifyOtp,
+  resendOtp as apiResendOtp,
   getMyVolunteerProfile as apiGetMyVolunteerProfile,
   setVolunteerAvailability as apiSetAvailability,
   getUserProfile as apiGetUserProfile,
@@ -105,14 +107,17 @@ export function AuthProvider({ children }) {
       },
 
       async loginAsUser(identifier, password) {
-        const auth = await apiLoginUser({
+        const res = await apiLoginUser({
           identifier: String(identifier || "").trim(),
           password,
         });
-        if (auth?.user?.role === "volunteer") {
-          return finishVolunteerLogin(auth);
+        if (res?.requires_otp) {
+          return res;
         }
-        const next = toClientSession(auth);
+        if (res?.user?.role === "volunteer") {
+          return finishVolunteerLogin(res);
+        }
+        const next = toClientSession(res);
         persist(next);
         return next;
       },
@@ -154,9 +159,18 @@ export function AuthProvider({ children }) {
         }
         if (profile.country) payload.country = profile.country;
 
-        const auth = await apiRegisterUser(payload);
+        const res = await apiRegisterUser(payload);
+        if (res?.requires_otp) {
+          return {
+            ...res,
+            _extras: {
+              zone: profile.zone || "",
+              countryCode: profile.countryCode || "",
+            },
+          };
+        }
 
-        const next = toClientSession(auth, {
+        const next = toClientSession(res, {
           zone: profile.zone || "",
           countryCode: profile.countryCode || "",
         });
@@ -165,11 +179,14 @@ export function AuthProvider({ children }) {
       },
 
       async loginAsVolunteer(identifier, password) {
-        const auth = await apiLoginUser({
+        const res = await apiLoginUser({
           identifier: String(identifier || "").trim(),
           password,
         });
-        return finishVolunteerLogin(auth);
+        if (res?.requires_otp) {
+          return res;
+        }
+        return finishVolunteerLogin(res);
       },
 
       async signupVolunteer(profile) {
@@ -181,7 +198,7 @@ export function AuthProvider({ children }) {
         const zoneId = String(profile.zone_id || "").trim().toUpperCase();
         if (!zoneId) throw new Error("Select a valid country / zone.");
 
-        const auth = await apiRegisterUser({
+        const res = await apiRegisterUser({
           display_name: String(profile.name || "").trim(),
           email: String(profile.email || "").trim().toLowerCase(),
           password: profile.password,
@@ -196,8 +213,11 @@ export function AuthProvider({ children }) {
           notification_consent: true,
         });
 
-        if (auth?.access_token && auth?.user?.role === "volunteer") {
-          return finishVolunteerLogin(auth);
+        if (res?.requires_otp) {
+          return res;
+        }
+        if (res?.access_token && res?.user?.role === "volunteer") {
+          return finishVolunteerLogin(res);
         }
         throw new Error("Unexpected volunteer registration response.");
       },
@@ -205,16 +225,43 @@ export function AuthProvider({ children }) {
       finishVolunteerLogin,
 
       async loginAsAdmin(identifier, password) {
-        const auth = await apiLoginAdmin({
+        const res = await apiLoginAdmin({
           identifier: String(identifier || "").trim(),
           password,
         });
-        if (auth?.user?.role && auth.user.role !== "admin") {
+        if (res?.requires_otp) {
+          return res;
+        }
+        if (res?.user?.role && res.user.role !== "admin") {
           throw new Error("This account is not an admin account.");
         }
-        const next = toClientSession(auth);
+        const next = toClientSession(res);
         persist(next);
         return next;
+      },
+
+      async verifyOtpCode(otpToken, code, { expectedRole = null, extras = {} } = {}) {
+        const auth = await apiVerifyOtp({
+          otp_token: otpToken,
+          code: String(code || "").trim(),
+        });
+        const actualRole = auth?.user?.role;
+        if (expectedRole === "admin" && actualRole !== "admin") {
+          throw new Error("This account is not an admin account.");
+        }
+        if (expectedRole === "volunteer" && actualRole !== "volunteer") {
+          throw new Error("This account is not a verified volunteer account.");
+        }
+        if (actualRole === "volunteer") {
+          return finishVolunteerLogin(auth);
+        }
+        const next = toClientSession(auth, extras);
+        persist(next);
+        return next;
+      },
+
+      async resendOtpCode(otpToken) {
+        return apiResendOtp({ otp_token: otpToken });
       },
 
       async refreshProfile() {
