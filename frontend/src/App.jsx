@@ -5,6 +5,7 @@ import { AuthProvider } from "./lib/auth.jsx";
 import { ThemeProvider } from "./lib/theme.jsx";
 import { NavLoadProvider } from "./components/PageLoader.jsx";
 import AppLayout from "./components/AppLayout.jsx";
+import CommandPalette from "./components/ui/CommandPalette.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Landing from "./pages/Landing.jsx";
 import LoginPage from "./pages/Login.jsx";
@@ -39,6 +40,7 @@ export default function App() {
       <ThemeProvider>
       <AuthProvider>
         <NavLoadProvider>
+          <CommandPalette />
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Landing />} />

@@ -13,7 +13,7 @@ import time
 from typing import Optional
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 
 from app.schemas.auth import (
@@ -37,6 +37,7 @@ from app.services.auth_service import (
     verify_password,
 )
 from app.services.email_service import email_provider_status, send_otp_email
+from app.services.rate_limiter import enforce_rate_limit, extract_client_ip
 from database.connection import is_mongomock_active
 from database.contact_repository import save_contact_message
 from database.otp_repository import (
@@ -261,17 +262,41 @@ def _authenticate_with_otp(
     *,
     purpose: OtpPurpose,
     required_role: Optional[str] = None,
+    client_ip: str = "unknown",
 ) -> OTPRequiredResponse:
+    enforce_rate_limit(
+        scope=f"auth_{purpose}_ip",
+        key=client_ip,
+        max_requests=25,
+        window_seconds=900,
+        detail="Too many authentication attempts from this network. Please wait before trying again.",
+    )
+    enforce_rate_limit(
+        scope=f"auth_{purpose}_id",
+        key=data.identifier,
+        max_requests=10,
+        window_seconds=900,
+        detail="Too many authentication attempts for this account. Please wait before trying again.",
+    )
     user = _find_user(data.identifier)
     if user is None or not verify_password(data.password, user.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="Invalid credentials.")
     if required_role is not None and user.get("role") != required_role:
-        raise HTTPException(status_code=403, detail="This account does not have the required role.")
+        # Uniform 401 prevents admin account enumeration.
+        raise HTTPException(status_code=401, detail="Invalid credentials.")
     return _issue_otp_challenge(user, purpose=purpose)
 
 
 @router.post("/register", response_model=OTPRequiredResponse, status_code=201)
-def register(data: RegisterRequest) -> OTPRequiredResponse:
+def register(data: RegisterRequest, request: Request) -> OTPRequiredResponse:
+    client_ip = extract_client_ip(request)
+    enforce_rate_limit(
+        scope="auth_register_ip",
+        key=client_ip,
+        max_requests=12,
+        window_seconds=3600,
+        detail="Too many registration attempts from this network. Please try again later.",
+    )
     email = data.email.strip().lower()
     if data.role == "volunteer" and not data.zone_id:
         raise HTTPException(
@@ -287,7 +312,6 @@ def register(data: RegisterRequest) -> OTPRequiredResponse:
     existing_phone_user = get_user_by_phone(phone) if phone else None
     if (
         existing_phone_user is not None
-        and not existing_phone_user.get("is_guest", False)
         and (
             existing_email_user is None
             or str(existing_phone_user.get("user_id")) != str(existing_email_user.get("user_id"))
@@ -297,8 +321,6 @@ def register(data: RegisterRequest) -> OTPRequiredResponse:
 
     if existing_email_user is not None:
         user_id = str(existing_email_user["user_id"])
-    elif existing_phone_user is not None:
-        user_id = str(existing_phone_user["user_id"])
     else:
         user_id = f"user_{uuid4().hex}"
 
@@ -339,17 +361,31 @@ def register(data: RegisterRequest) -> OTPRequiredResponse:
 
 
 @router.post("/login", response_model=OTPRequiredResponse)
-def login(data: LoginRequest) -> OTPRequiredResponse:
-    return _authenticate_with_otp(data, purpose="login")
+def login(data: LoginRequest, request: Request) -> OTPRequiredResponse:
+    return _authenticate_with_otp(
+        data, purpose="login", client_ip=extract_client_ip(request)
+    )
 
 
 @router.post("/admin", response_model=OTPRequiredResponse)
-def admin_login(data: LoginRequest) -> OTPRequiredResponse:
-    return _authenticate_with_otp(data, purpose="admin_login", required_role="admin")
+def admin_login(data: LoginRequest, request: Request) -> OTPRequiredResponse:
+    return _authenticate_with_otp(
+        data,
+        purpose="admin_login",
+        required_role="admin",
+        client_ip=extract_client_ip(request),
+    )
 
 
 @router.post("/verify-otp", response_model=AuthResponse)
-def verify_otp(data: VerifyOTPRequest) -> AuthResponse:
+def verify_otp(data: VerifyOTPRequest, request: Request) -> AuthResponse:
+    enforce_rate_limit(
+        scope="auth_verify_otp_ip",
+        key=extract_client_ip(request),
+        max_requests=25,
+        window_seconds=600,
+        detail="Too many OTP verification attempts. Please wait a few minutes.",
+    )
     claims = decode_otp_token(data.otp_token)
     user_id = str(claims["sub"])
     if data.user_id is not None and str(data.user_id).strip() != user_id:
@@ -437,7 +473,14 @@ def verify_otp(data: VerifyOTPRequest) -> AuthResponse:
 
 
 @router.post("/resend-otp", response_model=OTPRequiredResponse)
-def resend_otp(data: ResendOTPRequest) -> OTPRequiredResponse:
+def resend_otp(data: ResendOTPRequest, request: Request) -> OTPRequiredResponse:
+    enforce_rate_limit(
+        scope="auth_resend_otp_ip",
+        key=extract_client_ip(request),
+        max_requests=15,
+        window_seconds=3600,
+        detail="Too many OTP resend requests from this network.",
+    )
     claims = decode_otp_token(data.otp_token, allow_expired_for_resend=True)
     cid = str(claims["cid"])
     resend_count = int(claims.get("rc", 0))
@@ -503,7 +546,14 @@ def resend_otp(data: ResendOTPRequest) -> OTPRequiredResponse:
 
 
 @router.post("/contact", response_model=ContactResponse, status_code=201)
-def contact(data: ContactRequest) -> ContactResponse:
+def contact(data: ContactRequest, request: Request) -> ContactResponse:
+    enforce_rate_limit(
+        scope="auth_contact_ip",
+        key=extract_client_ip(request),
+        max_requests=8,
+        window_seconds=900,
+        detail="Too many contact submissions. Please wait a few minutes.",
+    )
     record = save_contact_message(
         {
             "name": data.name.strip(),

@@ -1,6 +1,6 @@
 import { Outlet, Link, NavLink, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { LogIn } from "lucide-react";
+import { LogIn, Search } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import MonjedLogo from "./MonjedLogo.jsx";
 import BackNav from "./BackNav.jsx";
@@ -117,7 +117,17 @@ export default function AppLayout() {
               ))}
             </nav>
 
-            <div className="justify-self-end flex items-center gap-3">
+            <div className="justify-self-end flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("monjed:open-command"))}
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-line bg-night/40 px-2.5 py-1.5 font-mono text-[10px] text-slate hover:border-amber/50 hover:text-bone transition-colors"
+                aria-label="Open command palette"
+              >
+                <Search size={12} className="text-amber" />
+                <span>Command</span>
+                <kbd className="rounded bg-raised px-1 py-0.5 text-[9px] text-mist">⌘K</kbd>
+              </button>
               {simpleSignIn ? (
                 <Link
                   to="/login"

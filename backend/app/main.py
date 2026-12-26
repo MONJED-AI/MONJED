@@ -45,6 +45,8 @@ from database.connection import (
 
 from app.services.auth_service import validate_auth_configuration
 from app.services.email_service import email_provider_status
+from app.services import lora_security
+from app.services.rate_limiter import rate_limiter_stats
 
 from app.services.sms.config import (
     AFRICAS_TALKING_API_KEY,
@@ -201,8 +203,10 @@ async def security_hardening_middleware(request: Request, call_next):
             content={"detail": "Request payload exceeds maximum allowed size (1 MB)."},
         )
     response = await call_next(request)
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(self)")
     if request.url.path.startswith(("/auth", "/lora")):
@@ -217,8 +221,9 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_origin_regex=_cors_origin_regex,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
+    expose_headers=["Retry-After"],
 )
 
 
@@ -335,4 +340,60 @@ def health_check():
         ),
         "service": "MONJED API",
         "components": components,
+    }
+
+
+@app.get("/security/posture")
+def security_posture():
+    """Public-safe zero-trust security posture telemetry (zero secrets or PII)."""
+    lora_ov = lora_security.get_security_overview()
+    rl = rate_limiter_stats()
+    return {
+        "service": "MONJED Cyber-Defense Shield",
+        "threat_level": lora_ov.threat_level,
+        "controls": [
+            {
+                "id": "lora_crypto",
+                "name": "AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC)",
+                "status": "active",
+                "detail": "Per-node 256-bit derived keys verified before decryption.",
+            },
+            {
+                "id": "anti_replay",
+                "name": "Monotonic Sequence + Nonce + ±60s Drift Guard",
+                "status": "active",
+                "detail": f"Blocked {lora_ov.blocked_replay_attempts} replay attempts.",
+            },
+            {
+                "id": "anti_dos",
+                "name": "Dual Sliding-Window Anti-DoS & Brute-Force Limiter",
+                "status": "active",
+                "detail": f"Blocked {lora_ov.blocked_dos_attempts + rl['blocked_requests']} flood/abuse requests.",
+            },
+            {
+                "id": "email_otp",
+                "name": "Domain-Separated HMAC Email OTP + Single-Use Challenge",
+                "status": "active",
+                "detail": f"Provider: {email_provider_status()['provider']}.",
+            },
+            {
+                "id": "http_hardening",
+                "name": "HSTS + Strict CSP + X-Frame-Options DENY + 1 MB Payload Cap",
+                "status": "active",
+                "detail": "Active across Vercel edge frontend and FastAPI API.",
+            },
+            {
+                "id": "zero_hallucination",
+                "name": "Deterministic Risk Core + Zero-Hallucination Output Validator",
+                "status": "active",
+                "detail": "AI is strictly prohibited from mutating severity or thresholds.",
+            },
+        ],
+        "metrics": {
+            "active_lora_nodes": lora_ov.active_devices,
+            "verified_packets": lora_ov.total_accepted_packets,
+            "blocked_spoofing": lora_ov.blocked_spoofing_attempts,
+            "blocked_replay": lora_ov.blocked_replay_attempts,
+            "blocked_dos": lora_ov.blocked_dos_attempts + rl["blocked_requests"],
+        },
     }

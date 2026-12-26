@@ -20,6 +20,7 @@ from app.schemas.lora import (
 )
 from app.services import lora_security as security
 from app.services.auth_service import require_roles
+from app.services.rate_limiter import extract_client_ip
 
 
 router = APIRouter(prefix="/lora", tags=["LoRa IoT Security Gateway"])
@@ -32,7 +33,7 @@ def ingest_lora_telemetry(
     request: Request,
 ) -> LoRaIngestResponse:
     """Ingest HMAC-SHA256 authenticated, anti-replay verified telemetry from a LoRa field node."""
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = extract_client_ip(request)
     return security.verify_and_ingest_telemetry(payload, client_ip=client_ip)
 
 
@@ -42,7 +43,7 @@ def ingest_encrypted_lora_telemetry(
     request: Request,
 ) -> LoRaIngestResponse:
     """Ingest AES-256-CTR + HMAC-SHA256 (Encrypt-then-MAC) encrypted telemetry from a LoRa field node."""
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = extract_client_ip(request)
     return security.verify_and_decrypt_envelope(payload, client_ip=client_ip)
 
 
