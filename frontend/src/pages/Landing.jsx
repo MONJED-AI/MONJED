@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import MonjedLogo from "../components/MonjedLogo.jsx";
+import UserProfileMenu from "../components/UserProfileMenu.jsx";
 import TelemetryTicker from "../components/landing/TelemetryTicker.jsx";
 import DisasterLifecycleStepper from "../components/landing/DisasterLifecycleStepper.jsx";
 import AlertSimulator from "../components/landing/AlertSimulator.jsx";
@@ -170,20 +171,9 @@ export default function Landing() {
 
             <div className="flex items-center gap-2.5">
               <ThemeToggle />
-              <Link
-                to="/help"
-                className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-bone hover:border-amber transition-colors"
-              >
-                <span className="h-2 w-2 rounded-full bg-crimson" />
-                Request Help
-              </Link>
-              <Link
-                to={mapTo}
-                state={mapState}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg bg-amber px-4 py-2 text-xs font-semibold text-white hover:bg-amber-bright transition-colors"
-              >
-                Live Hazard Map <ArrowRight size={14} />
-              </Link>
+              <div className="hidden sm:block">
+                <UserProfileMenu />
+              </div>
               <button
                 type="button"
                 className="lg:hidden text-bone p-1.5"
@@ -221,11 +211,11 @@ export default function Landing() {
             )}
             <div className="flex gap-2.5 pt-2">
               <Link
-                to="/help"
+                to="/login"
                 className="flex-1 text-center rounded-lg border border-line bg-panel px-3 py-2.5 text-xs font-semibold text-bone"
                 onClick={() => setMenuOpen(false)}
               >
-                Request Help
+                Sign in
               </Link>
               <Link
                 to={mapTo}
@@ -271,9 +261,13 @@ export default function Landing() {
               </Link>
               <Link
                 to="/help"
-                className="inline-flex items-center gap-2 rounded-lg border border-line bg-panel px-5 py-3 text-sm font-semibold text-bone hover:border-amber transition-colors"
+                className="inline-flex items-center gap-2.5 rounded-lg bg-red-600 hover:bg-red-700 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-red-600/25 active:scale-[0.98] transition-all"
               >
-                <span className="h-2 w-2 rounded-full bg-crimson" />
+                <span className="relative flex h-3 w-3 items-center justify-center" aria-hidden="true">
+                  <span className="sos-wave-outer absolute inline-flex h-full w-full rounded-full bg-white/80" />
+                  <span className="sos-wave-inner absolute inline-flex h-full w-full rounded-full bg-white/90" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.95)]" />
+                </span>
                 Request Emergency Help
               </Link>
             </div>

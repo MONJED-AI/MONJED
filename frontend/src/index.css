@@ -127,6 +127,29 @@ body {
   }
 }
 
+@keyframes sos-wave {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.sos-wave-outer {
+  animation: sos-wave 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+}
+
+.sos-wave-inner {
+  animation: sos-wave 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) 0.6s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -134,7 +157,9 @@ body {
 
   .animate-ticker,
   .animate-ping,
-  .animate-pulse {
+  .animate-pulse,
+  .sos-wave-outer,
+  .sos-wave-inner {
     animation: none !important;
   }
 }

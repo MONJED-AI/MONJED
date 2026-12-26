@@ -839,7 +839,7 @@ export default function HolographicGlobe3D({
 
       {/* Expanded 20 High-Risk African Countries Selector (Full Names, ZERO 2-letter IDs) */}
       <div className="max-h-[196px] overflow-y-auto border-t border-line bg-line">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-px">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-px">
           {visibleCountries.map((node) => {
             const active = node.code === activeNode.code;
             return (
