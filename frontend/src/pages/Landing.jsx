@@ -187,9 +187,9 @@ export default function Landing() {
 
       {/* HERO — EDITORIAL MISSION BRIEF + PHYSICAL 3D EARTH INSTRUMENT */}
       <section className="border-b border-[#252a34] bg-[#0a0c10] text-[#f4f3ef]">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-14 sm:py-20 lg:py-24 grid lg:grid-cols-[1.08fr_1fr] gap-12 lg:gap-16 items-center">
-          <div>
-            <p className="font-mono text-[11px] tracking-[0.18em] text-[#8a909b] uppercase">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-14 sm:py-20 lg:py-24 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] tracking-[0.18em] text-[#a6adb8] uppercase">
               MONJED · MULTI-HAZARD EARLY WARNING INFRASTRUCTURE
             </p>
 
@@ -198,10 +198,10 @@ export default function Landing() {
               <span className="italic text-[#e54b32]">last mile.</span>
             </h1>
 
-            <p className="mt-6 text-base sm:text-lg leading-relaxed text-[#c7c6c0] max-w-xl">
+            <p className="mt-6 text-base sm:text-lg leading-relaxed text-[#d0cfc9] max-w-xl">
               MONJED pairs autonomous 433 MHz LoRa field sensors with NASA,
               USGS, and GDACS feeds to score flood and earthquake risk
-              independently — then coordinates multilingual alerts and verified
+              independently — then coordinates multilingual alerts and enrolled
               local responders from Kisumu to Cairo and Beira.
             </p>
 
@@ -215,7 +215,7 @@ export default function Landing() {
               </Link>
               <Link
                 to="/help"
-                className="inline-flex items-center gap-2.5 rounded-[2px] border border-[#3a404c] bg-transparent px-6 py-3.5 font-mono text-xs font-medium tracking-[0.1em] uppercase text-[#f4f3ef] hover:border-[#f4f3ef] transition-colors"
+                className="inline-flex items-center gap-2.5 rounded-[2px] border border-[#454c5a] bg-transparent px-6 py-3.5 font-mono text-xs font-medium tracking-[0.1em] uppercase text-[#f4f3ef] hover:border-[#f4f3ef] transition-colors"
               >
                 <span className="h-2 w-2 rounded-full bg-[#e54b32]" />
                 Request Help
@@ -225,24 +225,24 @@ export default function Landing() {
             {/* Compact Hairline Telemetry Index */}
             <dl className="mt-12 grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] pt-6 gap-y-5 gap-x-6">
               <div>
-                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
-                  Coverage
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#a6adb8] uppercase">
+                  Monitored Corridors
                 </dt>
                 <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
                   <AnimatedCounter value={20} suffix="+" />
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#a6adb8] uppercase">
                   Hazard Axes
                 </dt>
                 <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
                   <AnimatedCounter value={2} />{" "}
-                  <span className="text-xs text-[#8a909b]">separate</span>
+                  <span className="text-xs text-[#a6adb8]">separate</span>
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#a6adb8] uppercase">
                   Radio Auth
                 </dt>
                 <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
@@ -250,7 +250,7 @@ export default function Landing() {
                 </dd>
               </div>
               <div>
-                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#a6adb8] uppercase">
                   Languages
                 </dt>
                 <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
@@ -262,6 +262,7 @@ export default function Landing() {
 
           {/* Physical Relief 3D Earth Instrument */}
           <motion.div
+            className="min-w-0 w-full"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: EASE_COMMAND }}
@@ -442,12 +443,12 @@ export default function Landing() {
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
             <div>
               <MonjedLogo size="md" tone="light" />
-              <p className="mt-3 max-w-sm text-sm text-[#8a909b] leading-relaxed">
+              <p className="mt-3 max-w-sm text-sm text-[#a6adb8] leading-relaxed">
                 Multi-hazard early warning, encrypted LoRa field telemetry, and
                 coordinated emergency response across Africa.
               </p>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#c7c6c0]">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#d0cfc9]">
               <Link to="/about" className="hover:text-white transition-colors">
                 About
               </Link>
@@ -470,7 +471,7 @@ export default function Landing() {
               </a>
             </div>
           </div>
-          <div className="mt-10 pt-6 border-t border-[#252a34] flex flex-col sm:flex-row justify-between gap-3 font-mono text-[10px] tracking-[0.12em] text-[#8a909b] uppercase">
+          <div className="mt-10 pt-6 border-t border-[#252a34] flex flex-col sm:flex-row justify-between gap-3 font-mono text-[10px] tracking-[0.12em] text-[#a6adb8] uppercase">
             <span>FLOOD AND EARTHQUAKE SCORES ARE NEVER BLENDED.</span>
             <span>MONJED · EARLY WARNING INFRASTRUCTURE</span>
           </div>

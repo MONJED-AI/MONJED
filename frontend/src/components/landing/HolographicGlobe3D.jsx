@@ -28,7 +28,7 @@ function latLonToVec3(lat, lon, radius) {
   );
 }
 
-// Accurate simplified landmass polygons (lon, lat) for crisp physical cartography
+// Simplified continental polygons (lon, lat) for crisp physical cartography
 const LAND_POLYGONS = [
   // Africa mainland
   [
@@ -50,24 +50,44 @@ const LAND_POLYGONS = [
   [[42, 45], [52, 55], [75, 62], [105, 58], [122, 40], [110, 20], [95, 16], [80, 8], [68, 23], [58, 25], [48, 30], [42, 37]],
 ];
 
-function createPhysicalEarthTexture() {
-  const w = 1024;
-  const h = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
+// Major African & MENA topographic massifs [lon, lat, radiusDeg, height01]
+const TOPOGRAPHIC_MASSIFS = [
+  [-6, 31.5, 6.5, 0.92], // High Atlas (Morocco)
+  [1, 35.0, 5.0, 0.72], // Tell Atlas (Algeria)
+  [6.0, 23.0, 5.5, 0.65], // Hoggar Mountains
+  [17.5, 21.0, 5.5, 0.75], // Tibesti Massif
+  [38.5, 9.5, 7.5, 1.0], // Ethiopian Highlands
+  [36.5, -1.5, 6.0, 0.88], // East African Rift / Kilimanjaro
+  [29.5, -1.5, 4.5, 0.78], // Rwenzori / Virunga
+  [34.5, -10.5, 5.5, 0.68], // Southern Highlands / Malawi Rift
+  [28.5, -29.0, 6.0, 0.85], // Drakensberg Escarpment
+  [16.0, -13.0, 5.0, 0.62], // Bié Plateau (Angola)
+  [10.0, 5.5, 4.2, 0.66], // Cameroon Highlands
+  [41.5, 21.0, 6.0, 0.76], // Hijaz / Asir Range (Arabia)
+  [47.0, -19.0, 3.5, 0.62], // Madagascar Central Highlands
+];
 
-  // Matte deep charcoal-slate ocean
+function createPhysicalEarthMaps() {
+  const w = 1536;
+  const h = 768;
+  const toXY = (lon, lat) => [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
+
+  // --- 1. ALBEDO / COLOR MAP ---
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const ctx = colorCanvas.getContext("2d");
+
+  // Deep satin oceanic gradient (real orbital dark slate-blue, zero neon)
   const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
-  oceanGrad.addColorStop(0, "#10141c");
-  oceanGrad.addColorStop(0.5, "#0b0e14");
-  oceanGrad.addColorStop(1, "#10141c");
+  oceanGrad.addColorStop(0, "#101722");
+  oceanGrad.addColorStop(0.5, "#0b111a");
+  oceanGrad.addColorStop(1, "#101722");
   ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Ultra-subtle cartographic graticule lines (5% white)
-  ctx.strokeStyle = "rgba(244, 243, 239, 0.055)";
+  // Subtle cartographic graticule lines
+  ctx.strokeStyle = "rgba(244, 243, 239, 0.05)";
   ctx.lineWidth = 1;
   for (let lon = -180; lon <= 180; lon += 15) {
     const x = ((lon + 180) / 360) * w;
@@ -84,61 +104,138 @@ function createPhysicalEarthTexture() {
     ctx.stroke();
   }
 
-  // Equator subtle accent line
-  ctx.strokeStyle = "rgba(244, 243, 239, 0.12)";
+  // Equator hairline
+  ctx.strokeStyle = "rgba(244, 243, 239, 0.1)";
   ctx.beginPath();
   ctx.moveTo(0, h / 2);
   ctx.lineTo(w, h / 2);
   ctx.stroke();
 
-  const toXY = (lon, lat) => [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
-
-  // Landmasses — matte stone-graphite with subtle Sahara / East African Rift warm relief
-  LAND_POLYGONS.forEach((poly, idx) => {
-    ctx.beginPath();
+  const tracePoly = (targetCtx, poly) => {
+    targetCtx.beginPath();
     poly.forEach(([lon, lat], i) => {
       const [x, y] = toXY(lon, lat);
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      if (i === 0) targetCtx.moveTo(x, y);
+      else targetCtx.lineTo(x, y);
     });
-    ctx.closePath();
+    targetCtx.closePath();
+  };
 
+  // Paint landmasses with organic biome gradients
+  LAND_POLYGONS.forEach((poly, idx) => {
+    tracePoly(ctx, poly);
     if (idx === 0 || idx === 1) {
-      // Africa highlighted with warm muted stone-slate relief
-      const afGrad = ctx.createLinearGradient(w * 0.45, h * 0.28, w * 0.62, h * 0.7);
-      afGrad.addColorStop(0, "#2f2c27");
-      afGrad.addColorStop(0.45, "#262a2e");
-      afGrad.addColorStop(1, "#21262b");
+      // Africa: Sahara warm stone-ochre -> Congo deep olive -> Southern highlands slate-stone
+      const afGrad = ctx.createLinearGradient(w * 0.45, h * 0.28, w * 0.58, h * 0.72);
+      afGrad.addColorStop(0, "#433b30"); // Sahara sandstone
+      afGrad.addColorStop(0.32, "#39362d"); // Sahel ochre-umber
+      afGrad.addColorStop(0.54, "#25302a"); // Equatorial / Congo basin
+      afGrad.addColorStop(0.78, "#31332e"); // Savanna & Zambezi
+      afGrad.addColorStop(1, "#393732"); // Southern escarpment
       ctx.fillStyle = afGrad;
       ctx.fill();
-      ctx.strokeStyle = "rgba(244, 243, 239, 0.34)";
+
+      // Clipped mountain relief highlights inside Africa
+      ctx.save();
+      ctx.clip();
+      TOPOGRAPHIC_MASSIFS.forEach(([lon, lat, deg, height01]) => {
+        const [mx, my] = toXY(lon, lat);
+        const rPx = (deg / 360) * w;
+        const g = ctx.createRadialGradient(mx, my, 0, mx, my, rPx);
+        g.addColorStop(0, `rgba(148, 136, 118, ${0.42 * height01})`);
+        g.addColorStop(0.55, `rgba(92, 86, 76, ${0.22 * height01})`);
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(mx - rPx, my - rPx, rPx * 2, rPx * 2);
+      });
+
+      // Nile River & Great Rift Valley hydrography stroke
+      const nilePts = [
+        [31.2, 31.2], [31.2, 29.8], [32.7, 25.8], [32.9, 23.9],
+        [32.5, 15.6], [31.6, 9.5], [32.5, 1.5], [33.2, -0.5],
+      ];
+      ctx.beginPath();
+      nilePts.forEach(([lon, lat], i) => {
+        const [nx, ny] = toXY(lon, lat);
+        if (i === 0) ctx.moveTo(nx, ny);
+        else ctx.lineTo(nx, ny);
+      });
+      ctx.strokeStyle = "rgba(18, 28, 38, 0.72)";
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.restore();
+
+      // Crisp coastline outline
+      tracePoly(ctx, poly);
+      ctx.strokeStyle = "rgba(244, 243, 239, 0.36)";
       ctx.lineWidth = 1.4;
       ctx.stroke();
     } else {
-      ctx.fillStyle = "#181c22";
+      ctx.fillStyle = idx === 2 ? "#2d2a24" : "#1f242b";
       ctx.fill();
-      ctx.strokeStyle = "rgba(244, 243, 239, 0.14)";
-      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = "rgba(244, 243, 239, 0.16)";
+      ctx.lineWidth = 1.0;
       ctx.stroke();
     }
   });
 
-  // Subtle topographic dot grid inside Africa for cartographic precision
-  ctx.fillStyle = "rgba(244, 243, 239, 0.12)";
-  for (let lat = -32; lat <= 34; lat += 4) {
-    for (let lon = -14; lon <= 48; lon += 4) {
-      const [x, y] = toXY(lon, lat);
-      const pixel = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
-      if (pixel[0] > 30) {
-        ctx.fillRect(x, y, 1.5, 1.5);
-      }
-    }
-  }
+  // --- 2. TOPOGRAPHIC BUMP MAP (REAL 3D DIRECTIONAL RELIEF SHADING) ---
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bCtx = bumpCanvas.getContext("2d");
+  bCtx.fillStyle = "#080808"; // Sea level
+  bCtx.fillRect(0, 0, w, h);
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  // Raised continental shelf
+  LAND_POLYGONS.forEach((poly, idx) => {
+    tracePoly(bCtx, poly);
+    bCtx.fillStyle = idx <= 2 ? "#4a4a4a" : "#343434";
+    bCtx.fill();
+    bCtx.strokeStyle = "#222222";
+    bCtx.lineWidth = 4;
+    bCtx.stroke();
+  });
+
+  // Mountain massifs & escarpments (smooth elevation domes)
+  TOPOGRAPHIC_MASSIFS.forEach(([lon, lat, deg, height01]) => {
+    const [mx, my] = toXY(lon, lat);
+    const rPx = (deg / 360) * w;
+    const peak = Math.round(135 + height01 * 120);
+    const g = bCtx.createRadialGradient(mx, my, 0, mx, my, rPx);
+    g.addColorStop(0, `rgb(${peak}, ${peak}, ${peak})`);
+    g.addColorStop(0.5, `rgb(${Math.round(peak * 0.65)}, ${Math.round(peak * 0.65)}, ${Math.round(peak * 0.65)})`);
+    g.addColorStop(1, "rgba(74, 74, 74, 0)");
+    bCtx.fillStyle = g;
+    bCtx.beginPath();
+    bCtx.arc(mx, my, rPx, 0, Math.PI * 2);
+    bCtx.fill();
+  });
+
+  // --- 3. ROUGHNESS MAP (SATIN OCEAN vs DRY MATTE CONTINENTS) ---
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = w;
+  roughCanvas.height = h;
+  const rCtx = roughCanvas.getContext("2d");
+  rCtx.fillStyle = "#7a7a7a"; // Ocean: subtle satin sheen (~0.48 roughness)
+  rCtx.fillRect(0, 0, w, h);
+  LAND_POLYGONS.forEach((poly) => {
+    tracePoly(rCtx, poly);
+    rCtx.fillStyle = "#ebebeb"; // Land: dry matte stone (~0.92 roughness)
+    rCtx.fill();
+  });
+
+  const colorMap = new THREE.CanvasTexture(colorCanvas);
+  colorMap.colorSpace = THREE.SRGBColorSpace;
+  colorMap.anisotropy = 4;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = 4;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.anisotropy = 4;
+
+  return { colorMap, bumpMap, roughnessMap };
 }
 
 export default function HolographicGlobe3D({
@@ -149,14 +246,17 @@ export default function HolographicGlobe3D({
   const mountRef = useRef(null);
   const [webglFailed, setWebglFailed] = useState(false);
   const [activeCode, setActiveCode] = useState(selectedCode);
-  // Start centered squarely on Africa (lon ~22°E, lat ~4°N)
+  // Centered squarely on Africa (lon ~22°E, lat ~4°N)
   const targetRotRef = useRef({ y: -1.96, x: 0.12 });
+  const pauseAutoSecRef = useRef(0);
+  const activeCodeRef = useRef(selectedCode);
 
   const activeNode =
     AFRICA_SECTORS.find((n) => n.code === activeCode) || AFRICA_SECTORS[0];
 
   function focusNode(node) {
     setActiveCode(node.code);
+    activeCodeRef.current = node.code;
     onSelectNode?.(node);
     const lonRad = (node.lon * Math.PI) / 180;
     const latRad = (node.lat * Math.PI) / 180;
@@ -164,6 +264,8 @@ export default function HolographicGlobe3D({
       y: -Math.PI / 2 - lonRad,
       x: Math.max(-0.55, Math.min(0.55, latRad * 0.6)),
     };
+    // Hold steady on the selected station for 7 seconds before slow orbital drift resumes
+    pauseAutoSecRef.current = 7;
   }
 
   useEffect(() => {
@@ -182,26 +284,37 @@ export default function HolographicGlobe3D({
       return () => clearTimeout(t);
     }
 
-    const width = container.clientWidth || 460;
-    const height = container.clientHeight || 460;
+    const dom = renderer.domElement;
+    // Pin CSS dimensions strictly to the parent container so HiDPI backing-store
+    // width never feeds back into CSS Grid track sizing (prevents ResizeObserver loops).
+    dom.style.position = "absolute";
+    dom.style.inset = "0";
+    dom.style.width = "100%";
+    dom.style.height = "100%";
+    dom.style.display = "block";
+    dom.style.cursor = "grab";
+    dom.style.touchAction = "pan-y";
+
+    let lastW = Math.max(240, Math.round(container.clientWidth || 460));
+    let lastH = Math.max(240, Math.round(container.clientHeight || 400));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height, false);
+    renderer.setSize(lastW, lastH, false);
     renderer.setClearColor(0x000000, 0);
     container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.appendChild(dom);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
-    camera.position.set(0, 0.18, 5.1);
+    const camera = new THREE.PerspectiveCamera(36, lastW / lastH, 0.1, 100);
+    camera.position.set(0, 0.14, 5.05);
 
-    // Studio key + subtle cool-warm planetary terminator lighting (no neon blue flood)
-    const ambient = new THREE.AmbientLight(0xd8d5cc, 0.85);
+    // Directional solar terminator lighting so topographic bumpMap reads cleanly
+    const ambient = new THREE.AmbientLight(0xd8d5cc, 0.72);
     scene.add(ambient);
-    const sunKey = new THREE.DirectionalLight(0xfff7ed, 2.0);
-    sunKey.position.set(5, 2.5, 4.5);
+    const sunKey = new THREE.DirectionalLight(0xfff5e4, 2.5);
+    sunKey.position.set(5.2, 2.4, 4.2);
     scene.add(sunKey);
-    const rimLight = new THREE.DirectionalLight(0x94a3b8, 0.7);
-    rimLight.position.set(-5, -1, -3);
+    const rimLight = new THREE.DirectionalLight(0x9fb4cc, 0.85);
+    rimLight.position.set(-5.0, -1.2, -3.2);
     scene.add(rimLight);
 
     const globeGroup = new THREE.Group();
@@ -212,23 +325,26 @@ export default function HolographicGlobe3D({
     const R = 1.78;
     const disposables = [];
 
-    // 1. Matte Physical Relief-Shaded Earth Sphere (ZERO wireframe!)
-    const earthTexture = createPhysicalEarthTexture();
-    const earthGeo = new THREE.SphereGeometry(R, 64, 48);
+    // 1. Physical Relief-Shaded Earth Sphere with Topographic Bump & Roughness Maps
+    const { colorMap, bumpMap, roughnessMap } = createPhysicalEarthMaps();
+    const earthGeo = new THREE.SphereGeometry(R, 72, 54);
     const earthMat = new THREE.MeshStandardMaterial({
-      map: earthTexture,
-      roughness: 0.78,
-      metalness: 0.12,
+      map: colorMap,
+      bumpMap,
+      bumpScale: 0.085,
+      roughnessMap,
+      roughness: 1.0,
+      metalness: 0.08,
     });
     globeGroup.add(new THREE.Mesh(earthGeo, earthMat));
-    disposables.push(earthTexture, earthGeo, earthMat);
+    disposables.push(colorMap, bumpMap, roughnessMap, earthGeo, earthMat);
 
-    // 2. Subtle Physical Atmospheric Horizon Rim (soft warm-white Rayleigh scattering)
-    const atmoGeo = new THREE.SphereGeometry(R * 1.035, 48, 48);
+    // 2. Subtle Physical Atmospheric Horizon Rim
+    const atmoGeo = new THREE.SphereGeometry(R * 1.032, 48, 48);
     const atmoMat = new THREE.MeshBasicMaterial({
       color: 0xd6d3c9,
       transparent: true,
-      opacity: 0.06,
+      opacity: 0.075,
       side: THREE.BackSide,
     });
     globeGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
@@ -239,7 +355,7 @@ export default function HolographicGlobe3D({
     const orbitMat = new THREE.MeshBasicMaterial({
       color: 0xf4f3ef,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.2,
     });
     const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
     orbitRing.rotation.x = 1.28;
@@ -253,19 +369,19 @@ export default function HolographicGlobe3D({
     orbitRing.add(satellite);
     disposables.push(satGeo, satMat);
 
-    // 4. Sparse, Crisp Telemetry Pins & Minimal Surface Ripples
+    // 4. Crisp Station Pins & Surface Ripples (all 8 corridors)
     const pulseRings = [];
     const pinPositions = {};
-    const sharedRingGeo = new THREE.RingGeometry(0.036, 0.052, 24);
+    const sharedRingGeo = new THREE.RingGeometry(0.038, 0.055, 24);
     disposables.push(sharedRingGeo);
 
     AFRICA_SECTORS.forEach((node, idx) => {
-      const surface = latLonToVec3(node.lat, node.lon, R * 1.006);
+      const surface = latLonToVec3(node.lat, node.lon, R * 1.008);
       pinPositions[node.code] = surface;
       const color = PIN_COLOR[node.level] || 0x2e8b6f;
 
       const dotGeo = new THREE.SphereGeometry(
-        node.level === "high" ? 0.038 : 0.028,
+        node.level === "high" ? 0.04 : 0.03,
         12,
         12
       );
@@ -275,14 +391,13 @@ export default function HolographicGlobe3D({
       globeGroup.add(dot);
       disposables.push(dotGeo, dotMat);
 
-      // Subtle vertical stem only on high-risk stations
       if (node.level === "high") {
-        const tip = surface.clone().normalize().multiplyScalar(R * 1.006 + 0.18);
+        const tip = surface.clone().normalize().multiplyScalar(R * 1.008 + 0.19);
         const lineGeo = new THREE.BufferGeometry().setFromPoints([surface, tip]);
         const lineMat = new THREE.LineBasicMaterial({
           color,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.9,
         });
         globeGroup.add(new THREE.Line(lineGeo, lineMat));
         disposables.push(lineGeo, lineMat);
@@ -292,25 +407,25 @@ export default function HolographicGlobe3D({
         color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.7,
       });
       const ring = new THREE.Mesh(sharedRingGeo, ringMat);
-      ring.position.copy(surface.clone().multiplyScalar(1.004));
+      ring.position.copy(surface.clone().multiplyScalar(1.005));
       ring.lookAt(surface.clone().multiplyScalar(2));
-      ring.userData = { phase: idx * 0.6, high: node.level === "high" };
+      ring.userData = { code: node.code, phase: idx * 0.6, high: node.level === "high" };
       globeGroup.add(ring);
       pulseRings.push(ring);
       disposables.push(ringMat);
     });
 
-    // 5. Restrained Regional Telemetry Arcs (3 key corridors)
+    // 5. Restrained Regional Telemetry Arcs (3 primary corridors)
     const arcPairs = [
       ["KE", "EG"],
       ["KE", "MZ"],
       ["EG", "MA"],
     ];
     const movingPackets = [];
-    const sharedPktGeo = new THREE.SphereGeometry(0.02, 8, 8);
+    const sharedPktGeo = new THREE.SphereGeometry(0.022, 8, 8);
     const sharedPktMat = new THREE.MeshBasicMaterial({ color: 0xf4f3ef });
     disposables.push(sharedPktGeo, sharedPktMat);
 
@@ -329,7 +444,7 @@ export default function HolographicGlobe3D({
       const arcMat = new THREE.LineBasicMaterial({
         color: 0xf4f3ef,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.24,
       });
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
       disposables.push(arcGeo, arcMat);
@@ -339,17 +454,15 @@ export default function HolographicGlobe3D({
       movingPackets.push({ mesh: pkt, curve, speed: 0.18 + idx * 0.03, offset: idx * 0.31 });
     });
 
-    // Pointer interaction
+    // Pointer drag interaction
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
-    let userInteracting = false;
-    let resumeTimer = 0;
 
     function onPointerDown(e) {
       isDragging = true;
-      userInteracting = true;
-      clearTimeout(resumeTimer);
+      pauseAutoSecRef.current = 60;
+      dom.style.cursor = "grabbing";
       prevX = e.clientX;
       prevY = e.clientY;
     }
@@ -367,16 +480,12 @@ export default function HolographicGlobe3D({
       if (reduced) renderFrame(0.016);
     }
     function onPointerUp() {
+      if (!isDragging) return;
       isDragging = false;
-      clearTimeout(resumeTimer);
-      resumeTimer = setTimeout(() => {
-        userInteracting = false;
-      }, 2400);
+      dom.style.cursor = "grab";
+      pauseAutoSecRef.current = 3;
     }
 
-    const dom = renderer.domElement;
-    dom.style.cursor = "grab";
-    dom.style.touchAction = "pan-y";
     dom.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
@@ -396,19 +505,25 @@ export default function HolographicGlobe3D({
 
     function renderFrame(dt) {
       elapsed += dt;
-      if (!reduced && !userInteracting) {
-        targetRotRef.current.y += 0.065 * dt;
+      if (pauseAutoSecRef.current > 0) {
+        pauseAutoSecRef.current = Math.max(0, pauseAutoSecRef.current - dt);
       }
-      const damp = 1 - Math.exp(-3.5 * dt);
+      if (!reduced && !isDragging && pauseAutoSecRef.current <= 0) {
+        targetRotRef.current.y += 0.055 * dt;
+      }
+      const damp = 1 - Math.exp(-4.2 * dt);
       globeGroup.rotation.y += (targetRotRef.current.y - globeGroup.rotation.y) * damp;
       globeGroup.rotation.x += (targetRotRef.current.x - globeGroup.rotation.x) * damp;
 
       if (!reduced) {
         pulseRings.forEach((ring) => {
-          const cycle = (elapsed * (ring.userData.high ? 1.0 : 0.65) + ring.userData.phase) % 1;
-          const s = 0.85 + cycle * 1.9;
+          const isSelected = ring.userData.code === activeCodeRef.current;
+          const speed = isSelected ? 1.15 : ring.userData.high ? 0.95 : 0.65;
+          const cycle = (elapsed * speed + ring.userData.phase) % 1;
+          const maxScale = isSelected ? 2.6 : 1.85;
+          const s = 0.85 + cycle * maxScale;
           ring.scale.set(s, s, 1);
-          ring.material.opacity = (1 - cycle) * 0.62;
+          ring.material.opacity = (1 - cycle) * (isSelected ? 0.92 : 0.58);
         });
         movingPackets.forEach((p) => {
           const u = (elapsed * p.speed + p.offset) % 1;
@@ -474,11 +589,18 @@ export default function HolographicGlobe3D({
 
     const ro = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (!rect || rect.width < 10 || rect.height < 10) return;
-      camera.aspect = rect.width / rect.height;
+      if (!rect) return;
+      const nextW = Math.round(rect.width);
+      const nextH = Math.round(rect.height);
+      if (nextW < 50 || nextH < 50 || (nextW === lastW && nextH === lastH)) {
+        return;
+      }
+      lastW = nextW;
+      lastH = nextH;
+      camera.aspect = nextW / nextH;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(rect.width, rect.height, false);
+      renderer.setSize(nextW, nextH, false);
       if (reduced) renderFrame(0.016);
     });
     ro.observe(container);
@@ -488,7 +610,6 @@ export default function HolographicGlobe3D({
 
     return () => {
       stopLoop();
-      clearTimeout(resumeTimer);
       io.disconnect();
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
@@ -506,31 +627,31 @@ export default function HolographicGlobe3D({
   }, [reduced]);
 
   return (
-    <div className="border border-[#252a34] bg-[#0d1016]">
+    <div className="min-w-0 overflow-hidden border border-[#252a34] bg-[#0d1016]">
       {/* Restrained Instrument Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#252a34] px-4 py-2.5 font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
-        <span>AFRICA COVERAGE INSTRUMENT · 3D RELIEF</span>
-        <span className="text-[#c7c6c0]">DRAG TO INSPECT</span>
+      <div className="flex items-center justify-between gap-2 border-b border-[#252a34] px-4 py-2.5 font-mono text-[10px] tracking-[0.14em] text-[#a6adb8] uppercase">
+        <span className="truncate">AFRICA RELIEF INSTRUMENT · REFERENCE CORRIDORS</span>
+        <span className="shrink-0 text-[#d8d7d0]">DRAG TO INSPECT</span>
       </div>
 
-      {/* Physical Earth Canvas */}
-      <div className="relative h-[360px] sm:h-[420px] w-full bg-[#090b0f]">
+      {/* Physical Relief Earth Canvas */}
+      <div className="relative h-[340px] sm:h-[400px] w-full overflow-hidden bg-[#090b0f]">
         {webglFailed ? (
-          <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-[#8a909b]">
+          <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-[#a6adb8]">
             AFRICA TELEMETRY INSTRUMENT ACTIVE
           </div>
         ) : (
           <div
             ref={mountRef}
-            className="h-full w-full"
-            aria-label="Interactive 3D Africa early-warning globe"
+            className="relative h-full w-full overflow-hidden"
+            aria-label="Interactive 3D Africa topographic relief globe"
           />
         )}
 
         {/* Crisp Editorial Coordinate Callout */}
-        <div className="pointer-events-none absolute left-4 bottom-4 border border-[#252a34] bg-[#0a0c10]/90 px-3.5 py-2.5">
-          <p className="font-mono text-[10px] tracking-[0.12em] text-[#8a909b]">
-            {activeNode.coords}
+        <div className="pointer-events-none absolute left-3.5 bottom-3.5 border border-[#2d3340] bg-[#0a0c10]/92 px-3.5 py-2.5">
+          <p className="font-mono text-[10px] tracking-[0.12em] text-[#a6adb8]">
+            {activeNode.coords} · SAMPLE SCENARIO
           </p>
           <p className="mt-0.5 text-sm font-semibold text-[#f4f3ef]">
             {activeNode.name}
@@ -541,7 +662,7 @@ export default function HolographicGlobe3D({
         </div>
 
         {/* Minimal Legend */}
-        <div className="pointer-events-none absolute right-4 bottom-4 hidden sm:flex items-center gap-3 border border-[#252a34] bg-[#0a0c10]/90 px-3 py-1.5 font-mono text-[9px] text-[#8a909b]">
+        <div className="pointer-events-none absolute right-3.5 bottom-3.5 hidden sm:flex items-center gap-3 border border-[#2d3340] bg-[#0a0c10]/92 px-3 py-1.5 font-mono text-[9px] text-[#b4bbc6]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[#e54b32]" /> HIGH
           </span>
@@ -554,24 +675,25 @@ export default function HolographicGlobe3D({
         </div>
       </div>
 
-      {/* Station Selector Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] divide-x divide-y sm:divide-y-0 divide-[#252a34]">
-        {AFRICA_SECTORS.slice(0, 4).map((node) => {
+      {/* All 8 Plotted Reference Corridors Selectable */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] bg-[#252a34] gap-px">
+        {AFRICA_SECTORS.map((node) => {
           const active = node.code === activeNode.code;
           return (
             <button
               key={node.code}
               type="button"
               onClick={() => focusNode(node)}
-              className={`px-3 py-2.5 text-left transition-colors ${
+              aria-pressed={active}
+              className={`min-w-0 px-3 py-2 text-left transition-colors ${
                 active
-                  ? "bg-[#181c23] text-[#f4f3ef]"
-                  : "bg-[#0d1016] text-[#8a909b] hover:bg-[#141820] hover:text-[#f4f3ef]"
+                  ? "bg-[#1a1f28] text-[#f4f3ef]"
+                  : "bg-[#0d1016] text-[#a6adb8] hover:bg-[#141820] hover:text-[#f4f3ef]"
               }`}
             >
               <p className="font-mono text-[9px] tracking-[0.12em] uppercase flex items-center gap-1.5">
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{
                     backgroundColor:
                       node.level === "high"
