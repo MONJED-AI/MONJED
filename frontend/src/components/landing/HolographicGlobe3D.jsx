@@ -26,16 +26,16 @@ function severityLevel(node) {
 
 function pinHexForNode(node) {
   const lvl = severityLevel(node);
-  if (lvl === "high") return 0xe54b32;
-  if (lvl === "medium" || lvl === "watch") return 0xd99b26;
-  return 0x2e8b6f;
+  if (lvl === "high") return 0xe11d48;
+  if (lvl === "medium" || lvl === "watch") return 0xd97706;
+  return 0x0d9488;
 }
 
 function pinCssForNode(node) {
   const lvl = severityLevel(node);
-  if (lvl === "high") return "#e54b32";
-  if (lvl === "medium" || lvl === "watch") return "#d99b26";
-  return "#2e8b6f";
+  if (lvl === "high") return "#e11d48";
+  if (lvl === "medium" || lvl === "watch") return "#d97706";
+  return "#0d9488";
 }
 
 function latLonToVec3(lat, lon, radius) {
@@ -62,6 +62,7 @@ const EARTH_VERTEX_SHADER = /* glsl */ `
   }
 `;
 
+// Photorealistic daylight-balanced Earth shader with proper ACES + sRGB output encoding
 const EARTH_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uDayMap;
   uniform sampler2D uNightMap;
@@ -83,35 +84,75 @@ const EARTH_FRAGMENT_SHADER = /* glsl */ `
     float specMask = texture2D(uSpecularMap, vUv).r;
     vec3 topoNormal = texture2D(uNormalMap, vUv).rgb * 2.0 - 1.0;
 
-    // Subtle topographic relief lighting from NASA normal map
-    float topoBoost = clamp(0.86 + topoNormal.g * 0.24 + topoNormal.r * 0.14, 0.72, 1.18);
+    // Subtle topographic mountain shading from satellite normal map
+    float topoBoost = clamp(0.90 + topoNormal.g * 0.20 + topoNormal.r * 0.12, 0.78, 1.16);
+
+    // Rich sapphire ocean lift + vibrant natural sunlit continents
+    vec3 oceanLift = vec3(0.028, 0.145, 0.35) * specMask;
+    vec3 boosted = dayTex * 1.42 + oceanLift;
+    float luma = dot(boosted, vec3(0.299, 0.587, 0.114));
+    vec3 vibrantDay = mix(vec3(luma), boosted, 1.18);
 
     float sunDot = dot(N, L);
-    float dayFactor = smoothstep(-0.18, 0.24, sunDot);
-    float diffuse = clamp(sunDot * 1.15 + 0.14, 0.0, 1.0);
+    float dayFactor = smoothstep(-0.24, 0.24, sunDot);
+    float diffuse = clamp(sunDot * 0.88 + 0.34, 0.0, 1.0);
 
-    // Photorealistic sunlit continents & ocean
-    vec3 dayColor = dayTex * topoBoost * (0.24 + 0.94 * diffuse);
+    vec3 dayColor = vibrantDay * topoBoost * (0.36 + 0.86 * diffuse);
 
-    // Subtle ocean solar reflection glint
+    // Crisp sunlit ocean specular sheen
     vec3 R = reflect(-L, N);
-    float spec = pow(max(dot(R, V), 0.0), 26.0) * specMask * 0.38 * dayFactor;
-    dayColor += vec3(0.95, 0.93, 0.88) * spec;
+    float spec = pow(max(dot(R, V), 0.0), 34.0) * specMask * 0.44 * dayFactor;
+    dayColor += vec3(0.94, 0.98, 1.0) * spec;
 
-    // Warm golden scattering along the orbital day/night terminator
-    float terminator = exp(-pow((sunDot + 0.02) * 5.0, 2.0));
-    vec3 twilight = vec3(0.46, 0.17, 0.06) * terminator * 0.65;
+    // Subtle warm golden scattering at the day/night horizon
+    float terminator = exp(-pow((sunDot + 0.03) * 4.8, 2.0));
+    vec3 twilight = vec3(0.42, 0.18, 0.07) * terminator * 0.45;
 
-    // Night hemisphere: real NASA Black Marble city lights + subtle earthshine
-    vec3 nightLit = nightTex * 1.55 + dayTex * 0.045;
+    // Night hemisphere: illuminated city lights + gentle earthshine
+    vec3 nightLit = nightTex * 1.85 + dayTex * 0.09;
 
     vec3 surface = mix(nightLit, dayColor, dayFactor) + twilight;
 
-    // Physical Rayleigh atmospheric horizon rim (ISS orbit perspective)
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-    vec3 atmoColor = vec3(0.32, 0.56, 0.88) * fresnel * (0.18 + 0.52 * dayFactor);
+    // Bright, natural sky-blue Rayleigh atmospheric horizon rim
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.1);
+    vec3 atmoColor = vec3(0.26, 0.60, 1.0) * fresnel * (0.16 + 0.68 * dayFactor);
 
     gl_FragColor = vec4(surface + atmoColor, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`;
+
+// Sunlit 3D cloud deck shader so clouds gleam crisp white in daylight and fade smoothly at night
+const CLOUD_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vUv = uv;
+    vWorldNormal = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const CLOUD_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uCloudsMap;
+  uniform vec3 uSunDir;
+
+  varying vec2 vUv;
+  varying vec3 vWorldNormal;
+
+  void main() {
+    vec4 cloudSample = texture2D(uCloudsMap, vUv);
+    float density = max(cloudSample.a, cloudSample.r);
+    float sunDot = dot(normalize(vWorldNormal), normalize(uSunDir));
+    float dayFactor = smoothstep(-0.22, 0.25, sunDot);
+    float brightness = mix(0.22, 1.05, dayFactor);
+    float alpha = density * mix(0.08, 0.52, dayFactor);
+
+    gl_FragColor = vec4(vec3(0.96, 0.98, 1.0) * brightness, alpha);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -132,8 +173,8 @@ const ATMO_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vViewDir;
 
   void main() {
-    float intensity = pow(clamp(0.68 - dot(vNormal, vViewDir), 0.0, 1.0), 3.6);
-    gl_FragColor = vec4(0.36, 0.60, 0.92, intensity * 0.55);
+    float intensity = pow(clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0), 3.2);
+    gl_FragColor = vec4(0.32, 0.66, 1.0, intensity * 0.72);
   }
 `;
 
@@ -152,23 +193,22 @@ export default function HolographicGlobe3D({
     quakes: [],
   });
   const [activeCode, setActiveCode] = useState(selectedCode);
-  const [lightingMode, setLightingMode] = useState("orbital"); // "orbital" | "night"
+  const [lightingMode, setLightingMode] = useState("day"); // "day" | "night"
   const [utcClock, setUtcClock] = useState(() =>
     new Date().toISOString().slice(11, 19)
   );
 
-  // Camera & orbital refs
-  const targetRotRef = useRef({ y: -2.02, x: 0.12 }); // Centered on Africa
-  const targetZoomRef = useRef(4.85);
+  // Centered squarely on Africa & Red Sea
+  const targetRotRef = useRef({ y: -2.02, x: 0.1 });
+  const targetZoomRef = useRef(4.65);
   const pauseAutoSecRef = useRef(0);
   const activeCodeRef = useRef(selectedCode);
-  const lightingModeRef = useRef("orbital");
+  const lightingModeRef = useRef("day");
   const liveDataRef = useRef({ sectors: INITIAL_SECTORS, quakes: [] });
 
   const activeNode =
     sectors.find((n) => n.code === activeCode) || sectors[0];
 
-  // Real-time ticking UTC operations clock
   useEffect(() => {
     const id = setInterval(() => {
       setUtcClock(new Date().toISOString().slice(11, 19));
@@ -176,7 +216,7 @@ export default function HolographicGlobe3D({
     return () => clearInterval(id);
   }, []);
 
-  // Fetch genuine live Open-Meteo + USGS feeds
+  // Fetch genuine live weather & seismic telemetry
   useEffect(() => {
     let active = true;
     fetchLiveFeeds()
@@ -230,19 +270,19 @@ export default function HolographicGlobe3D({
   }
 
   function adjustZoom(delta) {
-    targetZoomRef.current = Math.max(3.35, Math.min(5.6, targetZoomRef.current + delta));
+    targetZoomRef.current = Math.max(3.3, Math.min(5.5, targetZoomRef.current + delta));
     pauseAutoSecRef.current = Math.max(pauseAutoSecRef.current, 5);
   }
 
   function resetView() {
-    targetRotRef.current = { y: -2.02, x: 0.12 };
-    targetZoomRef.current = 4.85;
+    targetRotRef.current = { y: -2.02, x: 0.1 };
+    targetZoomRef.current = 4.65;
     pauseAutoSecRef.current = 4;
   }
 
   function toggleLighting() {
     setLightingMode((prev) => {
-      const next = prev === "orbital" ? "night" : "orbital";
+      const next = prev === "day" ? "night" : "day";
       lightingModeRef.current = next;
       return next;
     });
@@ -265,7 +305,6 @@ export default function HolographicGlobe3D({
     }
 
     const dom = renderer.domElement;
-    // Pin CSS strictly to parent bounds to prevent HiDPI ResizeObserver growth loops
     dom.style.position = "absolute";
     dom.style.inset = "0";
     dom.style.width = "100%";
@@ -278,19 +317,21 @@ export default function HolographicGlobe3D({
     let lastH = Math.max(240, Math.round(container.clientHeight || 420));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(lastW, lastH, false);
-    renderer.setClearColor(0x05070b, 1);
+    renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
     container.innerHTML = "";
     container.appendChild(dom);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, lastW / lastH, 0.1, 120);
-    camera.position.set(0, 0.1, targetZoomRef.current);
+    camera.position.set(0, 0.08, targetZoomRef.current);
 
     const disposables = [];
 
-    // 1. Subtle Deep-Space Starfield (deterministic, understated)
-    const starCount = 420;
+    // 1. Understated starfield matching daylight orbital exposure
+    const starCount = 320;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const u = ((i * 73.13) % 1000) / 1000;
@@ -305,16 +346,16 @@ export default function HolographicGlobe3D({
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
     const starMat = new THREE.PointsMaterial({
-      color: 0xd8dce6,
-      size: 0.055,
+      color: 0xe2ecff,
+      size: 0.05,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.3,
       sizeAttenuation: true,
     });
     scene.add(new THREE.Points(starGeo, starMat));
     disposables.push(starGeo, starMat);
 
-    // 2. Load Self-Hosted NASA Satellite Textures
+    // 2. Self-hosted high-res Earth textures
     const loader = new THREE.TextureLoader();
     const loadTex = (path, isColor = false) => {
       const tex = loader.load(path);
@@ -335,14 +376,14 @@ export default function HolographicGlobe3D({
     globeGroup.rotation.x = targetRotRef.current.x;
     scene.add(globeGroup);
 
-    const R = 1.76;
+    const R = 1.78;
 
-    // 3. Photorealistic NASA Earth Sphere with Custom Day/Night Terminator Shader
-    const orbitalSun = new THREE.Vector3(0.82, 0.28, 0.62).normalize();
-    const nightSun = new THREE.Vector3(-0.72, 0.18, -0.68).normalize();
-    const currentSun = orbitalSun.clone();
+    // 3. Bright Front-Lit Photorealistic Earth Sphere
+    const daySun = new THREE.Vector3(0.32, 0.30, 0.90).normalize();
+    const nightSun = new THREE.Vector3(-0.68, 0.16, -0.72).normalize();
+    const currentSun = daySun.clone();
 
-    const earthGeo = new THREE.SphereGeometry(R, 96, 72);
+    const earthGeo = new THREE.SphereGeometry(R, 120, 88);
     const earthMat = new THREE.ShaderMaterial({
       vertexShader: EARTH_VERTEX_SHADER,
       fragmentShader: EARTH_FRAGMENT_SHADER,
@@ -357,20 +398,24 @@ export default function HolographicGlobe3D({
     globeGroup.add(new THREE.Mesh(earthGeo, earthMat));
     disposables.push(earthGeo, earthMat);
 
-    // 4. Live Drifting 3D NASA Cloud Deck
-    const cloudGeo = new THREE.SphereGeometry(R * 1.012, 72, 54);
-    const cloudMat = new THREE.MeshBasicMaterial({
-      map: cloudsMap,
+    // 4. Sunlit Dynamic 3D Cloud Layer
+    const cloudGeo = new THREE.SphereGeometry(R * 1.013, 88, 64);
+    const cloudMat = new THREE.ShaderMaterial({
+      vertexShader: CLOUD_VERTEX_SHADER,
+      fragmentShader: CLOUD_FRAGMENT_SHADER,
+      uniforms: {
+        uCloudsMap: { value: cloudsMap },
+        uSunDir: { value: currentSun },
+      },
       transparent: true,
-      opacity: 0.42,
       depthWrite: false,
     });
     const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
     globeGroup.add(cloudMesh);
     disposables.push(cloudGeo, cloudMat);
 
-    // 5. Physical Rayleigh Atmospheric Horizon Halo
-    const atmoGeo = new THREE.SphereGeometry(R * 1.065, 64, 64);
+    // 5. Crisp Sky-Blue Rayleigh Atmosphere Halo
+    const atmoGeo = new THREE.SphereGeometry(R * 1.068, 64, 64);
     const atmoMat = new THREE.ShaderMaterial({
       vertexShader: ATMO_VERTEX_SHADER,
       fragmentShader: ATMO_FRAGMENT_SHADER,
@@ -382,26 +427,26 @@ export default function HolographicGlobe3D({
     scene.add(new THREE.Mesh(atmoGeo, atmoMat));
     disposables.push(atmoGeo, atmoMat);
 
-    // 6. Subtle Hairline Orbital Track + Earth Observation Satellite
-    const orbitGeo = new THREE.TorusGeometry(R * 1.24, 0.0028, 8, 128);
+    // 6. Subtle Cobalt Orbital Track + Satellite
+    const orbitGeo = new THREE.TorusGeometry(R * 1.22, 0.0028, 8, 128);
     const orbitMat = new THREE.MeshBasicMaterial({
-      color: 0xf4f3ef,
+      color: 0x93c5fd,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.24,
     });
     const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
-    orbitRing.rotation.x = 1.26;
-    orbitRing.rotation.y = 0.24;
+    orbitRing.rotation.x = 1.24;
+    orbitRing.rotation.y = 0.22;
     scene.add(orbitRing);
     disposables.push(orbitGeo, orbitMat);
 
     const satGeo = new THREE.SphereGeometry(0.028, 10, 10);
-    const satMat = new THREE.MeshBasicMaterial({ color: 0xf4f3ef });
+    const satMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
     const satellite = new THREE.Mesh(satGeo, satMat);
     orbitRing.add(satellite);
     disposables.push(satGeo, satMat);
 
-    // 7. Monitored Corridor Beacons (updated dynamically when live feeds arrive)
+    // 7. Monitored Station Pins (live colored)
     const pulseRings = [];
     const pinMeshes = {};
     const pinPositions = {};
@@ -409,18 +454,18 @@ export default function HolographicGlobe3D({
     disposables.push(sharedRingGeo);
 
     INITIAL_SECTORS.forEach((node, idx) => {
-      const surface = latLonToVec3(node.lat, node.lng, R * 1.016);
+      const surface = latLonToVec3(node.lat, node.lng, R * 1.018);
       pinPositions[node.code] = surface;
       const color = pinHexForNode(node);
 
-      const dotGeo = new THREE.SphereGeometry(0.032, 12, 12);
+      const dotGeo = new THREE.SphereGeometry(0.033, 12, 12);
       const dotMat = new THREE.MeshBasicMaterial({ color });
       const dot = new THREE.Mesh(dotGeo, dotMat);
       dot.position.copy(surface);
       globeGroup.add(dot);
       disposables.push(dotGeo, dotMat);
 
-      const tip = surface.clone().normalize().multiplyScalar(R * 1.016 + 0.13);
+      const tip = surface.clone().normalize().multiplyScalar(R * 1.018 + 0.12);
       const stemGeo = new THREE.BufferGeometry().setFromPoints([surface, tip]);
       const stemMat = new THREE.LineBasicMaterial({
         color,
@@ -434,7 +479,7 @@ export default function HolographicGlobe3D({
         color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.78,
       });
       const ring = new THREE.Mesh(sharedRingGeo, ringMat);
       ring.position.copy(surface.clone().multiplyScalar(1.003));
@@ -446,7 +491,7 @@ export default function HolographicGlobe3D({
       disposables.push(ringMat);
     });
 
-    // Dynamic group for LIVE USGS earthquake epicenters
+    // Dynamic group for recent live seismic epicenters
     const quakeGroup = new THREE.Group();
     globeGroup.add(quakeGroup);
     const quakeRings = [];
@@ -473,14 +518,14 @@ export default function HolographicGlobe3D({
         quakeRings.length = 0;
 
         quakes.slice(0, 18).forEach((ev, idx) => {
-          const pos = latLonToVec3(ev.lat, ev.lng, R * 1.018);
-          const qColor = ev.magnitude >= 4.5 ? 0xe54b32 : 0xd99b26;
+          const pos = latLonToVec3(ev.lat, ev.lng, R * 1.02);
+          const qColor = ev.magnitude >= 4.5 ? 0xe11d48 : 0xd97706;
           const qRingGeo = new THREE.RingGeometry(0.025, 0.044, 20);
           const qRingMat = new THREE.MeshBasicMaterial({
             color: qColor,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.88,
           });
           const qRing = new THREE.Mesh(qRingGeo, qRingMat);
           qRing.position.copy(pos);
@@ -492,7 +537,7 @@ export default function HolographicGlobe3D({
       }
     }
 
-    // 8. Regional Corridor Telemetry Arcs (3 key links)
+    // 8. Regional Monitoring Corridor Arcs
     const arcPairs = [
       ["KE", "EG"],
       ["KE", "MZ"],
@@ -500,7 +545,7 @@ export default function HolographicGlobe3D({
     ];
     const movingPackets = [];
     const sharedPktGeo = new THREE.SphereGeometry(0.02, 8, 8);
-    const sharedPktMat = new THREE.MeshBasicMaterial({ color: 0xf4f3ef });
+    const sharedPktMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
     disposables.push(sharedPktGeo, sharedPktMat);
 
     arcPairs.forEach(([fromCode, toCode], idx) => {
@@ -516,9 +561,9 @@ export default function HolographicGlobe3D({
       const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
       const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(36));
       const arcMat = new THREE.LineBasicMaterial({
-        color: 0xf4f3ef,
+        color: 0x93c5fd,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.3,
       });
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
       disposables.push(arcGeo, arcMat);
@@ -565,7 +610,6 @@ export default function HolographicGlobe3D({
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
 
-    // True rAF pause/resume for 60fps active / 0fps offscreen
     let rafId = 0;
     let inViewport = true;
     let tabVisible = document.visibilityState === "visible";
@@ -585,7 +629,7 @@ export default function HolographicGlobe3D({
         pauseAutoSecRef.current = Math.max(0, pauseAutoSecRef.current - dt);
       }
       if (!reduced && !isDragging && pauseAutoSecRef.current <= 0) {
-        targetRotRef.current.y += 0.042 * dt;
+        targetRotRef.current.y += 0.04 * dt;
       }
 
       const damp = 1 - Math.exp(-4.5 * dt);
@@ -593,27 +637,25 @@ export default function HolographicGlobe3D({
       globeGroup.rotation.x += (targetRotRef.current.x - globeGroup.rotation.x) * damp;
       camera.position.z += (targetZoomRef.current - camera.position.z) * damp;
 
-      // Smoothly transition sun angle between Orbital Daylight and Night Ops Black Marble
-      const goalSun = lightingModeRef.current === "night" ? nightSun : orbitalSun;
+      const goalSun = lightingModeRef.current === "night" ? nightSun : daySun;
       currentSun.lerp(goalSun, damp).normalize();
-      cloudMat.opacity = lightingModeRef.current === "night" ? 0.14 : 0.42;
 
       if (!reduced) {
-        cloudMesh.rotation.y += 0.014 * dt;
+        cloudMesh.rotation.y += 0.013 * dt;
 
         pulseRings.forEach((ring) => {
           const isSelected = ring.userData.code === activeCodeRef.current;
           const cycle = (elapsed * (isSelected ? 1.1 : 0.72) + ring.userData.phase) % 1;
-          const s = 0.85 + cycle * (isSelected ? 2.8 : 1.75);
+          const s = 0.85 + cycle * (isSelected ? 2.7 : 1.7);
           ring.scale.set(s, s, 1);
-          ring.material.opacity = (1 - cycle) * (isSelected ? 0.95 : 0.55);
+          ring.material.opacity = (1 - cycle) * (isSelected ? 0.95 : 0.58);
         });
 
         quakeRings.forEach((qr) => {
           const cycle = (elapsed * 0.85 + qr.userData.phase) % 1;
           const s = 0.8 + cycle * (1.8 + Math.max(0, qr.userData.mag - 2) * 0.45);
           qr.scale.set(s, s, 1);
-          qr.material.opacity = (1 - cycle) * 0.85;
+          qr.material.opacity = (1 - cycle) * 0.88;
         });
 
         movingPackets.forEach((p) => {
@@ -624,8 +666,8 @@ export default function HolographicGlobe3D({
 
         const satAngle = elapsed * 0.34;
         satellite.position.set(
-          Math.cos(satAngle) * R * 1.24,
-          Math.sin(satAngle) * R * 1.24,
+          Math.cos(satAngle) * R * 1.22,
+          Math.sin(satAngle) * R * 1.22,
           0
         );
       }
@@ -727,119 +769,119 @@ export default function HolographicGlobe3D({
   const topQuake = liveMeta.quakes[0] || null;
 
   return (
-    <div className="min-w-0 overflow-hidden border border-[#252a34] bg-[#0b0e13]">
-      {/* Operations-Room Top Status Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#252a34] px-3.5 py-2.5 font-mono text-[10px] tracking-[0.12em] uppercase">
-        <span className="inline-flex items-center gap-2 text-[#e6e5df]">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
+      {/* Clean Institutional Monitor Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-4 py-2.5 text-xs">
+        <span className="inline-flex items-center gap-2 font-medium text-bone">
           <span
             className={`h-2 w-2 rounded-full ${
-              isLive ? "bg-[#2e8b6f] animate-pulse" : "bg-[#d99b26]"
+              isLive ? "bg-teal animate-pulse" : "bg-warn"
             }`}
           />
           {isLive
-            ? "LIVE ORBITAL OPS · OPEN-METEO + USGS"
+            ? "Live Regional Monitor · Weather & Seismic"
             : liveMeta.status === "syncing"
-              ? "SYNCING OPEN-METEO + USGS…"
-              : "ORBITAL INSTRUMENT · OFFLINE CACHE"}
+              ? "Updating live conditions…"
+              : "Regional Monitor · Recent Snapshot"}
         </span>
-        <span className="text-[#a6adb8] tabular-nums">
-          {utcClock} UTC · {liveMeta.quakes7d} USGS (7D)
+        <span className="font-mono text-[11px] text-slate tabular-nums">
+          {utcClock} UTC · {liveMeta.quakes7d} tremors (7d)
         </span>
       </div>
 
-      {/* Photorealistic 3D Earth Viewport */}
-      <div className="relative h-[370px] sm:h-[430px] w-full overflow-hidden bg-[#05070b]">
+      {/* Sunlit Photorealistic 3D Earth Viewport */}
+      <div className="relative h-[370px] sm:h-[430px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_45%,#1d3c73_0%,#112347_62%,#0b1529_100%)] dark:bg-[radial-gradient(circle_at_50%_45%,#162c54_0%,#0e1b33_62%,#08101e_100%)]">
         {webglFailed ? (
-          <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-[#a6adb8]">
-            LIVE ORBITAL TELEMETRY ACTIVE
+          <div className="flex h-full items-center justify-center p-6 text-xs text-slate-300">
+            Regional monitoring active
           </div>
         ) : (
           <div
             ref={mountRef}
             className="relative h-full w-full overflow-hidden"
-            aria-label="Interactive photorealistic 3D operations-room Earth globe with live USGS earthquakes and Open-Meteo weather"
+            aria-label="Interactive 3D regional globe displaying live rainfall, weather conditions, and recent seismic activity"
           />
         )}
 
-        {/* Top-Right Compact Ops Camera Controls */}
-        <div className="absolute right-3 top-3 flex items-center border border-[#2d3340] bg-[#0a0c10]/90 divide-x divide-[#2d3340] font-mono text-[10px]">
+        {/* Top-Right Compact Controls */}
+        <div className="absolute right-3 top-3 flex items-center overflow-hidden rounded-lg border border-white/20 bg-slate-950/75 backdrop-blur-sm divide-x divide-white/15 text-[11px] font-medium text-white">
           <button
             type="button"
             onClick={() => adjustZoom(-0.55)}
-            aria-label="Zoom in Earth globe"
-            className="px-2.5 py-1.5 text-[#d8d7d0] hover:bg-[#1a1f28] hover:text-white transition-colors"
+            aria-label="Zoom in"
+            className="px-2.5 py-1.5 hover:bg-white/15 transition-colors"
           >
             +
           </button>
           <button
             type="button"
             onClick={() => adjustZoom(0.55)}
-            aria-label="Zoom out Earth globe"
-            className="px-2.5 py-1.5 text-[#d8d7d0] hover:bg-[#1a1f28] hover:text-white transition-colors"
+            aria-label="Zoom out"
+            className="px-2.5 py-1.5 hover:bg-white/15 transition-colors"
           >
             −
           </button>
           <button
             type="button"
             onClick={toggleLighting}
-            className="px-2.5 py-1.5 text-[#d8d7d0] hover:bg-[#1a1f28] hover:text-white transition-colors uppercase"
+            className="px-2.5 py-1.5 hover:bg-white/15 transition-colors"
           >
-            {lightingMode === "orbital" ? "Night Ops" : "Daylight"}
+            {lightingMode === "day" ? "Night View" : "Day View"}
           </button>
           <button
             type="button"
             onClick={resetView}
-            className="px-2.5 py-1.5 text-[#a6adb8] hover:bg-[#1a1f28] hover:text-white transition-colors uppercase"
+            className="px-2.5 py-1.5 text-slate-200 hover:bg-white/15 hover:text-white transition-colors"
           >
             Reset
           </button>
         </div>
 
-        {/* Bottom-Left Live Station Telemetry Readout */}
-        <div className="pointer-events-none absolute left-3 bottom-3 max-w-[270px] border border-[#2d3340] bg-[#0a0c10]/92 px-3.5 py-2.5">
-          <p className="font-mono text-[9px] tracking-[0.12em] text-[#a6adb8] uppercase">
-            {activeNode.coords} · {isLive ? "LIVE FEED" : "SYNCING"}
+        {/* Bottom-Left Live Station Readout */}
+        <div className="pointer-events-none absolute left-3 bottom-3 max-w-[275px] rounded-lg border border-line bg-panel/95 backdrop-blur-sm px-3.5 py-2.5 shadow-sm">
+          <p className="font-mono text-[10px] text-slate tabular-nums">
+            {activeNode.coords} · {isLive ? "Live station" : "Updating"}
           </p>
-          <p className="mt-0.5 text-sm font-semibold text-[#f4f3ef]">
+          <p className="mt-0.5 text-sm font-semibold text-bone">
             {activeNode.city}
           </p>
-          <p className="mt-1 font-mono text-[10px] text-[#e54b32]">
-            FLOOD {activeNode.flood_score} ({String(activeNode.flood_level).toUpperCase()}) · QUAKE {activeNode.earthquake_score} ({String(activeNode.earthquake_level).toUpperCase()})
+          <p className="mt-1 font-mono text-[11px] font-medium text-amber tabular-nums">
+            Flood {activeNode.flood_score} ({String(activeNode.flood_level).toLowerCase()}) · Seismic {activeNode.earthquake_score} ({String(activeNode.earthquake_level).toLowerCase()})
           </p>
           {activeNode.rainfall_24h_mm !== null && (
-            <p className="mt-1 font-mono text-[10px] text-[#d0cfc9] tabular-nums">
-              RAIN 24H: {activeNode.rainfall_24h_mm} mm
+            <p className="mt-1 font-mono text-[11px] text-mist tabular-nums">
+              24h rain: {activeNode.rainfall_24h_mm} mm
               {activeNode.temperature_c !== null ? ` · ${activeNode.temperature_c}°C` : ""}
               {activeNode.wind_kmh !== null ? ` · ${activeNode.wind_kmh} km/h` : ""}
             </p>
           )}
           {activeNode.nearest_quake ? (
-            <p className="mt-1 font-mono text-[9px] text-[#d99b26] truncate">
-              USGS M{activeNode.nearest_quake.magnitude} · {activeNode.nearest_quake.distance_km} km away
+            <p className="mt-1 text-[11px] font-medium text-warn truncate">
+              Nearby tremor: M{activeNode.nearest_quake.magnitude} · {activeNode.nearest_quake.distance_km} km away
             </p>
           ) : topQuake ? (
-            <p className="mt-1 font-mono text-[9px] text-[#a6adb8] truncate">
-              REGIONAL USGS: M{topQuake.magnitude} · {topQuake.place}
+            <p className="mt-1 text-[11px] text-slate truncate">
+              Regional tremor: M{topQuake.magnitude} · {topQuake.place}
             </p>
           ) : null}
         </div>
 
-        {/* Bottom-Right Minimal Operations Legend */}
-        <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3 border border-[#2d3340] bg-[#0a0c10]/92 px-3 py-1.5 font-mono text-[9px] text-[#b4bbc6]">
+        {/* Bottom-Right Legend */}
+        <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3 rounded-lg border border-line bg-panel/95 backdrop-blur-sm px-3 py-1.5 text-[10px] font-medium text-mist">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#e54b32]" /> ALERT / M4.5+
+            <span className="h-2 w-2 rounded-full bg-[#e11d48]" /> Warning
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#d99b26]" /> WATCH / QUAKE
+            <span className="h-2 w-2 rounded-full bg-[#d97706]" /> Advisory
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#2e8b6f]" /> NOMINAL
+            <span className="h-2 w-2 rounded-full bg-[#0d9488]" /> Normal
           </span>
         </div>
       </div>
 
-      {/* All 8 Live Monitored Corridors */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] bg-[#252a34] gap-px">
+      {/* All 8 Live Monitored Regions */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-line bg-line gap-px">
         {sectors.map((node) => {
           const active = node.code === activeNode.code;
           return (
@@ -848,27 +890,27 @@ export default function HolographicGlobe3D({
               type="button"
               onClick={() => focusNode(node)}
               aria-pressed={active}
-              className={`min-w-0 px-3 py-2 text-left transition-colors ${
+              className={`min-w-0 px-3 py-2.5 text-left transition-colors ${
                 active
-                  ? "bg-[#1a1f28] text-[#f4f3ef]"
-                  : "bg-[#0d1016] text-[#a6adb8] hover:bg-[#141820] hover:text-[#f4f3ef]"
+                  ? "bg-raised text-bone"
+                  : "bg-panel text-slate hover:bg-raised/60 hover:text-bone"
               }`}
             >
-              <div className="flex items-center justify-between gap-1 font-mono text-[9px] tracking-[0.1em] uppercase">
-                <span className="inline-flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-1 font-mono text-[10px]">
+                <span className="inline-flex items-center gap-1.5 font-semibold">
                   <span
-                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: pinCssForNode(node) }}
                   />
                   {node.code}
                 </span>
                 {node.temperature_c !== null && (
-                  <span className="text-[#8e96a3] tabular-nums">
+                  <span className="text-slate tabular-nums">
                     {Math.round(node.temperature_c)}°C
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 text-xs font-medium truncate">
+              <p className="mt-0.5 text-xs font-medium text-bone truncate">
                 {node.city.split(",")[0]}
               </p>
             </button>

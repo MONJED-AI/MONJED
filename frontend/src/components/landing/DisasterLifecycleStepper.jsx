@@ -1,43 +1,131 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
-const stages = [
-  { id: "before", number: "01", label: "BEFORE", title: "Prepare with a trusted signal", body: "ESP32 field sensors report through a LoRa mesh secured with AES-256-CTR and HMAC. Deterministic rules turn verified readings into clear, zero-hallucination alerts.", link: "/map", linkLabel: "Review zone readiness", tag: "SENSE · VERIFY · PREPARE" },
-  { id: "during", number: "02", label: "DURING", title: "Coordinate response in real time", body: "MONJED routes clear instructions while volunteer teams and rescue robot digital twins receive coordinated dispatch details for active incidents.", link: "/help", linkLabel: "Open assistance hub", tag: "ALERT · DISPATCH · SUPPORT" },
-  { id: "after", number: "03", label: "AFTER", title: "Learn from what happened", body: "Ground reports are audited against field observations and response records, building an accountable view of impact and recovery over time.", link: "/trends", linkLabel: "Explore incident trends", tag: "AUDIT · RECOVER · IMPROVE" },
+const PHASES = [
+  {
+    id: "before",
+    label: "Before an Event",
+    heading: "Prepare with clear, early notice",
+    body: "Local monitoring stations and regional observations issue advisories before rivers rise, severe storms make landfall, or heatwaves peak—giving households, schools, and local offices time to get ready.",
+    steps: [
+      "Check live hazard levels for your city or river basin on the regional map.",
+      "Review household emergency contacts, water reserves, and nearest higher ground.",
+      "Register your preferred language so urgent bulletins reach you right away.",
+    ],
+    link: "/map",
+    linkLabel: "Check live regional conditions",
+  },
+  {
+    id: "during",
+    label: "During an Alert",
+    heading: "Stay safe and coordinate help on the ground",
+    body: "Plain-language safety guidance reaches residents across phones and web while emergency help requests and local road reports help community volunteers reach people who cannot evacuate alone.",
+    steps: [
+      "Follow official shelter or evacuation guidance for the specific hazard.",
+      "Report flooded roads, downed power lines, or blocked bridges in your area.",
+      "Send an emergency help request with medical or mobility needs—no account needed.",
+    ],
+    link: "/help",
+    linkLabel: "Open emergency assistance",
+  },
+  {
+    id: "after",
+    label: "After & Recovery",
+    heading: "Support recovery and strengthen readiness",
+    body: "Verified local reports and incident logs help communities track damage, confirm when routes reopen safely, and plan better preparedness ahead of the next season.",
+    steps: [
+      "Wait for official all-clear updates before returning to flooded or damaged buildings.",
+      "Check regional trend history to see recurring flood or tremor patterns.",
+      "Join local volunteer networks to strengthen neighborhood response capacity.",
+    ],
+    link: "/trends",
+    linkLabel: "View regional hazard history",
+  },
 ];
 
 export default function DisasterLifecycleStepper() {
   const [active, setActive] = useState(0);
-  const select = (index) => setActive((index + stages.length) % stages.length);
-  const current = stages[active];
+  const select = (index) => setActive((index + PHASES.length) % PHASES.length);
+  const current = PHASES[active];
 
   return (
-    <section className="space-y-7" aria-label="Disaster lifecycle">
-      <div className="relative">
-        <div className="absolute left-[12%] right-[12%] top-1/2 h-px -translate-y-1/2 bg-line" />
-        <motion.div className="absolute left-[12%] top-1/2 h-px -translate-y-1/2 bg-amber" animate={{ width: `${active * 38}%` }} transition={{ type: "spring", stiffness: 120, damping: 22 }} />
-        <div role="tablist" aria-label="Disaster response phase" className="relative grid grid-cols-3 gap-2">
-          {stages.map((stage, index) => (
-            <button key={stage.id} type="button" role="tab" aria-selected={active === index} aria-controls="lifecycle-stage-panel" id={`lifecycle-tab-${stage.id}`} tabIndex={active === index ? 0 : -1} onClick={() => select(index)} onKeyDown={(event) => { if (event.key === "ArrowRight") { event.preventDefault(); select(active + 1); document.getElementById(`lifecycle-tab-${stages[(active + 1) % stages.length].id}`)?.focus(); } if (event.key === "ArrowLeft") { event.preventDefault(); select(active - 1); document.getElementById(`lifecycle-tab-${stages[(active + stages.length - 1) % stages.length].id}`)?.focus(); } }} className="group relative flex flex-col items-center gap-2">
-              <span className="relative grid h-11 w-11 place-items-center rounded-full border border-line bg-night font-mono text-[11px] text-mist group-hover:border-amber/60">
-                {active === index && <motion.span layoutId="lifecycle-pill" className="absolute inset-0 rounded-full border border-amber bg-amber/15" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
-                <span className="relative">{stage.number}</span>
-              </span>
-              <span className={`font-mono text-[10px] tracking-[0.14em] ${active === index ? "text-amber" : "text-muted"}`}>{stage.number} · {stage.label}</span>
+    <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label="Disaster preparedness phases"
+        className="flex flex-wrap border-b border-line gap-1"
+      >
+        {PHASES.map((phase, index) => {
+          const isSelected = active === index;
+          return (
+            <button
+              key={phase.id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              aria-controls="preparedness-stage-panel"
+              id={`preparedness-tab-${phase.id}`}
+              tabIndex={isSelected ? 0 : -1}
+              onClick={() => select(index)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight") {
+                  event.preventDefault();
+                  const next = (active + 1) % PHASES.length;
+                  select(next);
+                  document.getElementById(`preparedness-tab-${PHASES[next].id}`)?.focus();
+                }
+                if (event.key === "ArrowLeft") {
+                  event.preventDefault();
+                  const prev = (active + PHASES.length - 1) % PHASES.length;
+                  select(prev);
+                  document.getElementById(`preparedness-tab-${PHASES[prev].id}`)?.focus();
+                }
+              }}
+              className={`relative px-4 py-3 text-sm font-semibold transition-colors ${
+                isSelected
+                  ? "text-amber border-b-2 border-amber -mb-px"
+                  : "text-slate hover:text-bone"
+              }`}
+            >
+              {phase.label}
             </button>
-          ))}
-        </div>
+          );
+        })}
       </div>
-      <AnimatePresence mode="wait">
-        <motion.article key={current.id} id="lifecycle-stage-panel" role="tabpanel" aria-labelledby={`lifecycle-tab-${current.id}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }} className="rounded-2xl border border-line bg-panel p-5 sm:p-7">
-          <div className="mb-5 flex items-center justify-between gap-4"><span className="font-mono text-[10px] tracking-[0.16em] text-amber">{current.tag}</span><span className="font-mono text-xs text-muted">PHASE {current.number} / 03</span></div>
-          <h3 className="text-xl font-semibold text-bone sm:text-2xl">{current.title}</h3>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-mist">{current.body}</p>
-          <Link to={current.link} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-amber hover:text-amber-bright focus-visible:outline focus-visible:outline-amber">{current.linkLabel}<span aria-hidden="true">→</span></Link>
-        </motion.article>
-      </AnimatePresence>
-    </section>
+
+      <article
+        id="preparedness-stage-panel"
+        role="tabpanel"
+        aria-labelledby={`preparedness-tab-${current.id}`}
+        className="rounded-xl border border-line bg-panel p-6 sm:p-8 grid lg:grid-cols-[1.05fr_1fr] gap-8 items-start"
+      >
+        <div>
+          <h3 className="font-display text-xl sm:text-2xl font-bold text-bone">
+            {current.heading}
+          </h3>
+          <p className="mt-3 text-sm sm:text-base leading-relaxed text-mist">
+            {current.body}
+          </p>
+          <Link
+            to={current.link}
+            className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-amber hover:text-amber-bright transition-colors"
+          >
+            {current.linkLabel} <ArrowRight size={15} />
+          </Link>
+        </div>
+
+        <ul className="space-y-3 border-t lg:border-t-0 lg:border-l border-line pt-5 lg:pt-0 lg:pl-8">
+          {current.steps.map((step, idx) => (
+            <li key={step} className="flex gap-3 text-sm text-mist leading-relaxed">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-raised text-[11px] font-semibold text-amber">
+                {idx + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+    </div>
   );
 }

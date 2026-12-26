@@ -3,44 +3,43 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-serif: "Instrument Serif", Georgia, serif;
   --font-display: "Space Grotesk", ui-sans-serif, sans-serif;
-  --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  /* Architectural Warm Stone & Matte Ink (Light Editorial) */
-  --color-night: #f4f3ef;
+  /* Original MONJED Brand Palette — Soft Blue-Gray Daylight Canvas & Cobalt Blue */
+  --color-night: #f5f7fb;
   --color-panel: #ffffff;
-  --color-raised: #eae8e1;
-  --color-line: #d6d3c9;
-  --color-bone: #0d0f12;
-  --color-mist: #2d3139;
-  --color-slate: #5c626e;
-  --color-muted: #848b98;
-  --color-amber: #d9381e;
-  --color-amber-bright: #b92d16;
+  --color-raised: #e8eef8;
+  --color-line: #cfd8e6;
+  --color-bone: #0f172a;
+  --color-mist: #334155;
+  --color-slate: #475569;
+  --color-muted: #64748b;
+  --color-amber: #1d4ed8;
+  --color-amber-bright: #2563eb;
   --color-ink: #ffffff;
-  --color-crimson: #c81e1e;
-  --color-teal: #1b5e4a;
+  --color-crimson: #be123c;
+  --color-teal: #0f766e;
   --color-warn: #b45309;
 }
 
-/* Dark mode — Deep Matte Charcoal & Warm Bone (Anduril / Palantir Tactical Editorial) */
+/* Dark mode — Original MONJED Deep Maritime Navy */
 .dark {
-  --color-night: #0a0c10;
-  --color-panel: #111419;
-  --color-raised: #181c23;
-  --color-line: #252a34;
-  --color-bone: #f4f3ef;
-  --color-mist: #c7c6c0;
-  --color-slate: #8a909b;
-  --color-muted: #5d6470;
-  --color-amber: #e54b32;
-  --color-amber-bright: #f06048;
-  --color-ink: #ffffff;
-  --color-crimson: #ef4444;
-  --color-teal: #2e8b6f;
-  --color-warn: #d97706;
+  --color-night: #0b1220;
+  --color-panel: #121a2b;
+  --color-raised: #1a2438;
+  --color-line: #2a3548;
+  --color-bone: #e8eef8;
+  --color-mist: #cbd5e1;
+  --color-slate: #94a3b8;
+  --color-muted: #64748b;
+  --color-amber: #3b82f6;
+  --color-amber-bright: #60a5fa;
+  --color-ink: #0b1220;
+  --color-crimson: #f43f5e;
+  --color-teal: #2dd4bf;
+  --color-warn: #f59e0b;
 }
 
 html {
@@ -53,6 +52,7 @@ body {
   background: var(--color-night);
   color: var(--color-bone);
   font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
@@ -75,7 +75,7 @@ body {
 }
 
 .animate-ticker {
-  animation: ticker 34s linear infinite;
+  animation: ticker 38s linear infinite;
 }
 
 .ticker-wrap:hover .animate-ticker,
@@ -133,7 +133,8 @@ body {
   }
 
   .animate-ticker,
-  .animate-ping {
+  .animate-ping,
+  .animate-pulse {
     animation: none !important;
   }
 }

@@ -1,81 +1,111 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { Volume2, Square, Copy, Check, Bell, Smartphone, Globe2, Radio } from "lucide-react";
 
-const hazards = ["flood", "earthquake", "fire", "gas"];
-const languages = [
-  { id: "EN", label: "English", speech: "en-US" },
-  { id: "AR", label: "العربية", speech: "ar" },
-  { id: "FR", label: "Français", speech: "fr-FR" },
-  { id: "SW", label: "Kiswahili", speech: "sw-KE" },
+const HAZARDS = [
+  { id: "flood", label: "Flood", badge: "Flood Warning", severity: "crimson" },
+  { id: "earthquake", label: "Earthquake", badge: "Earthquake Alert", severity: "crimson" },
+  { id: "storm", label: "Severe Storm", badge: "Severe Storm Warning", severity: "warn" },
+  { id: "heat", label: "Extreme Heat", badge: "Extreme Heat Advisory", severity: "warn" },
+  { id: "landslide", label: "Landslide", badge: "Landslide Advisory", severity: "amber" },
 ];
-const profiles = [
+
+const LANGUAGES = [
+  { id: "EN", label: "English", speech: "en-US", dir: "ltr", lang: "en" },
+  { id: "AR", label: "العربية", speech: "ar", dir: "rtl", lang: "ar" },
+  { id: "FR", label: "Français", speech: "fr-FR", dir: "ltr", lang: "fr" },
+  { id: "SW", label: "Kiswahili", speech: "sw-KE", dir: "ltr", lang: "sw" },
+];
+
+const PROFILES = [
   { id: "standard", label: "Standard" },
-  { id: "visual", label: "Visually Impaired Audio" },
-  { id: "hearing", label: "Hearing Impaired Visual" },
-  { id: "mobility", label: "Mobility Impaired" },
+  { id: "visual", label: "Audio Guidance" },
+  { id: "hearing", label: "Visual Captions" },
+  { id: "mobility", label: "Mobility Support" },
 ];
-const messages = {
+
+const MESSAGES = {
   flood: {
-    EN: "Flood watch: move to higher ground. Avoid walking or driving through floodwater.",
-    AR: "تنبيه فيضان: انتقل إلى أرض مرتفعة. تجنب عبور مياه الفيضان سيرًا أو بالسيارة.",
-    FR: "Vigilance inondation : rejoignez un terrain élevé. Ne traversez pas les eaux de crue.",
-    SW: "Tahadhari ya mafuriko: nenda sehemu ya juu. Usitembee au kuendesha gari kwenye maji ya mafuriko.",
+    EN: "Flood Warning: Move to higher ground now. Do not walk, swim, or drive through moving floodwater.",
+    AR: "تحذير من فيضان: انتقل إلى أرض مرتفعة فورًا. لا تمشِ ولا تقد سيارتك عبر مياه الفيضان الجارية.",
+    FR: "Alerte inondation : rejoignez immédiatement un terrain élevé. Ne marchez pas et ne conduisez pas dans les eaux de crue.",
+    SW: "Onyo la Mafuriko: Hamia sehemu ya juu sasa. Usitembee wala kuendesha gari ndani ya maji yanayotiririka.",
   },
   earthquake: {
-    EN: "Earthquake alert: Drop, Cover, and Hold On. Stay clear of windows.",
-    AR: "تنبيه زلزال: انخفض واحتمِ وتمسك. ابتعد عن النوافذ.",
-    FR: "Alerte séisme : baissez-vous, abritez-vous et tenez bon. Éloignez-vous des fenêtres.",
-    SW: "Tahadhari ya tetemeko: Inama, Jisitiri na Ushikilie. Kaa mbali na madirisha.",
+    EN: "Earthquake Alert: Drop, Cover, and Hold On until shaking stops. Stay away from windows, glass, and outside walls.",
+    AR: "تنبيه زلزال: انخفض واحتمِ وتمسك حتى يتوقف الاهتزاز. ابتعد عن النوافذ والزجاج والجدران الخارجية.",
+    FR: "Alerte séisme : baissez-vous, abritez-vous et tenez bon jusqu'à la fin des secousses. Éloignez-vous des fenêtres et des murs extérieurs.",
+    SW: "Tahadhari ya Tetemeko: Inama, Jisitiri na Ushikilie hadi mtikisiko usimame. Kaa mbali na madirisha na kuta za nje.",
   },
-  fire: {
-    EN: "Fire alert: leave by the nearest safe exit. Do not use elevators.",
-    AR: "تنبيه حريق: اخرج من أقرب مخرج آمن. لا تستخدم المصاعد.",
-    FR: "Alerte incendie : sortez par la sortie sûre la plus proche. N'utilisez pas l'ascenseur.",
-    SW: "Tahadhari ya moto: toka kupitia njia salama iliyo karibu. Usitumie lifti.",
+  storm: {
+    EN: "Severe Storm Warning: Shelter indoors away from windows and low-lying coasts. Avoid downed power lines and flooded roads.",
+    AR: "تحذير من عاصفة شديدة: احتمِ داخل مبنى آمن بعيدًا عن النوافذ والمناطق الساحلية المنخفضة. تجنب أسلاك الكهرباء الساقطة والطرق المغمورة.",
+    FR: "Alerte tempête violente : mettez-vous à l'abri à l'intérieur, loin des fenêtres et du littoral bas. Évitez les câbles tombés et les routes inondées.",
+    SW: "Onyo la Dhoruba Kali: Jifiche ndani mbali na madirisha na maeneo ya pwani ya chini. Epuka nyaya zilizoanguka na barabara zilizojaa maji.",
   },
-  gas: {
-    EN: "Gas alert: leave the area. Do not use switches or open flames. Call emergency services from outside.",
-    AR: "تنبيه غاز: غادر المنطقة. لا تستخدم المفاتيح أو اللهب. اتصل بالطوارئ من الخارج.",
-    FR: "Alerte gaz : quittez la zone. N'actionnez aucun interrupteur et appelez les secours depuis l'extérieur.",
-    SW: "Tahadhari ya gesi: ondoka eneo hilo. Usitumie swichi au moto. Piga huduma za dharura ukiwa nje.",
+  heat: {
+    EN: "Extreme Heat Advisory: Stay in shade or cool indoor spaces during midday hours. Drink water regularly and check on older neighbors.",
+    AR: "إرشاد موجة حر شديدة: ابقَ في الظل أو في أماكن باردة خلال ساعات الظهيرة. اشرب الماء بانتظام واطمئن على كبار السن.",
+    FR: "Avis de chaleur extrême : restez à l'ombre ou dans un lieu frais aux heures les plus chaudes. Buvez de l'eau régulièrement et prenez des nouvelles des personnes âgées.",
+    SW: "Taarifa ya Joto Kali: Kaa kivulini au ndani mahali penye ubaridi saa za mchana. Kunywa maji mara kwa mara na wajali wazee walio karibu.",
+  },
+  landslide: {
+    EN: "Landslide Advisory: Heavy rain has saturated local slopes. Move away from steep hillsides, valleys, and cracking ground immediately.",
+    AR: "إرشاد انهيار أرضي: الأمطار الغزيرة شبّعت المنحدرات المحلية. ابتعد فورًا عن السفوح شديدة الانحدار والأودية ومناطق تشقق التربة.",
+    FR: "Avis de glissement de terrain : les fortes pluies ont saturé les pentes. Éloignez-vous immédiatement des versants abrupts et des sols fissurés.",
+    SW: "Taarifa ya Maporomoko ya Ardhi: Mvua kubwa imelowanisha miteremko. Ondoka haraka karibu na vilima vikali na ardhi yenye nyufa.",
   },
 };
-const labels = {
-  flood: "FLOOD WATCH",
-  earthquake: "EARTHQUAKE ALERT",
-  fire: "FIRE ALERT",
-  gas: "GAS ALERT",
-};
-const makeHex = (seed, count) =>
-  Array.from({ length: count }, (_, index) =>
-    ((seed * 31 + index * 73 + 41) % 256).toString(16).padStart(2, "0")
-  )
-    .join("")
-    .toUpperCase();
 
-function ControlGroup({ title, values, active, onChange }) {
+const ACTION_STEPS = {
+  flood: [
+    "Move family members and essential documents to upper floors or higher ground.",
+    "Disconnect ground-level electrical appliances only if safe and dry.",
+    "Avoid bridges and roads covered by fast-moving water.",
+  ],
+  earthquake: [
+    "Stay indoors until shaking stops completely; expect aftershocks.",
+    "Once safe, inspect for gas smells, damaged wiring, or structural cracks.",
+    "Keep phone lines clear for urgent emergency calls; use text messages.",
+  ],
+  storm: [
+    "Bring loose outdoor items inside and secure shutters or heavy curtains.",
+    "Charge phones and keep a flashlight and drinking water within reach.",
+    "Wait for official all-clear updates before clearing fallen branches.",
+  ],
+  heat: [
+    "Limit outdoor labor and travel between late morning and late afternoon.",
+    "Check on infants, older adults, and neighbors without cooling.",
+    "Seek medical help immediately for dizziness, confusion, or fainting.",
+  ],
+  landslide: [
+    "Listen for unusual rumbling sounds or cracking trees along nearby slopes.",
+    "Evacuate uphill or perpendicular to the path of potential debris flow.",
+    "Report blocked roads or damaged retaining walls to local responders.",
+  ],
+};
+
+function OptionGroup({ title, items, active, onChange }) {
   return (
     <fieldset className="min-w-0 border-0 p-0">
-      <legend className="mb-2 font-mono text-[10px] tracking-[0.14em] text-slate uppercase">
+      <legend className="mb-2.5 text-xs font-semibold text-mist">
         {title}
       </legend>
-      <div className="flex flex-wrap gap-1.5">
-        {values.map((item) => {
-          const id = typeof item === "string" ? item : item.id;
-          const label = typeof item === "string" ? item : item.label;
-          const isSelected = active === id;
+      <div className="flex flex-wrap gap-2">
+        {items.map((item) => {
+          const isSelected = active === item.id;
           return (
             <button
-              key={id}
+              key={item.id}
               type="button"
-              onClick={() => onChange(id)}
+              onClick={() => onChange(item.id)}
               aria-pressed={isSelected}
-              className={`rounded-[2px] border px-3 py-1.5 text-xs transition-colors ${
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                 isSelected
-                  ? "border-bone bg-bone text-night font-medium"
-                  : "border-line bg-panel text-slate hover:border-bone/50 hover:text-bone"
+                  ? "border-amber bg-amber text-white"
+                  : "border-line bg-panel text-mist hover:border-amber/60 hover:text-bone"
               }`}
             >
-              {label}
+              {item.label}
             </button>
           );
         })}
@@ -91,16 +121,10 @@ export default function AlertSimulator() {
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  const selectedHazard = HAZARDS.find((h) => h.id === hazard) || HAZARDS[0];
   const selectedLanguage =
-    languages.find((item) => item.id === language) || languages[0];
-  const message = messages[hazard][language];
-  const packet = useMemo(
-    () => ({
-      cipher: makeHex(hazards.indexOf(hazard) * 100 + language.charCodeAt(0), 24),
-      hmac: makeHex(hazards.indexOf(hazard) * 41 + profile.length, 16),
-    }),
-    [hazard, language, profile]
-  );
+    LANGUAGES.find((item) => item.id === language) || LANGUAGES[0];
+  const message = MESSAGES[hazard][language];
 
   useEffect(
     () => () => {
@@ -128,8 +152,17 @@ export default function AlertSimulator() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const copyPacket = async () => {
-    const text = `MONJED SIM PACKET\nAES-256-CTR ${packet.cipher}\nHMAC-SHA256 ${packet.hmac}\nSF7 AIRTIME 41.2 ms`;
+  const preview =
+    profile === "visual"
+      ? `${message} Spoken audio guidance is enabled below.`
+      : profile === "hearing"
+        ? `${selectedHazard.badge} — ${message}`
+        : profile === "mobility"
+          ? `${message} If you cannot leave safely on your own, shelter in the safest room available and send a help request so local responders know your location.`
+          : message;
+
+  const copyBulletin = async () => {
+    const text = `MONJED Public Bulletin (${selectedHazard.badge} · ${selectedLanguage.label})\n${preview}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -139,135 +172,134 @@ export default function AlertSimulator() {
     }
   };
 
-  const preview =
-    profile === "visual"
-      ? `${message} Audio readout is available below.`
-      : profile === "hearing"
-        ? `${labels[hazard]}. ${message}`
-        : profile === "mobility"
-          ? `${message} If movement is limited, shelter in place and signal your location to responders.`
-          : message;
+  const bannerBg =
+    selectedHazard.severity === "crimson"
+      ? "bg-crimson"
+      : selectedHazard.severity === "warn"
+        ? "bg-warn"
+        : "bg-amber";
 
   return (
-    <section
-      className="border border-line bg-panel"
-      aria-labelledby="alert-simulator-title"
-    >
-      <div className="border-b border-line p-6 sm:p-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-[11px] tracking-[0.16em] text-slate uppercase">
-            03 · INTERACTIVE BROADCAST TERMINAL (SIMULATION)
-          </p>
-          <h2
-            id="alert-simulator-title"
-            className="mt-2 font-serif text-3xl sm:text-4xl text-bone"
-          >
-            Multi-Hazard &amp; Multilingual Alert Simulator
-          </h2>
-          <p className="mt-2 text-sm text-slate max-w-2xl">
-            Inspect how deterministic backend safety templates adapt across four
-            hazards, four languages, and four accessibility profiles without AI
-            hallucination.
-          </p>
-        </div>
-        <span className="font-mono text-[10px] tracking-[0.14em] uppercase border border-line px-3 py-1.5 text-teal">
-          ZERO LLM HALLUCINATION · RULE TABLE
-        </span>
+    <section aria-labelledby="alert-simulator-title">
+      <div className="max-w-2xl">
+        <p className="text-xs font-semibold text-amber">
+          Public Alert Preview
+        </p>
+        <h2
+          id="alert-simulator-title"
+          className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone"
+        >
+          Clear safety warnings in four languages
+        </h2>
+        <p className="mt-3 text-base text-slate leading-relaxed">
+          Preview how MONJED formats official hazard bulletins across different
+          emergencies, languages, and accessibility preferences so every
+          household receives instructions they can act on immediately.
+        </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3 border-b border-line p-6 sm:p-8 bg-night/40">
-        <ControlGroup
-          title="HAZARD"
-          values={hazards}
-          active={hazard}
-          onChange={setHazard}
-        />
-        <ControlGroup
-          title="LANGUAGE"
-          values={languages.map((item) => ({
-            id: item.id,
-            label: `${item.id} · ${item.label}`,
-          }))}
-          active={language}
-          onChange={setLanguage}
-        />
-        <ControlGroup
-          title="ACCESSIBILITY PROFILE"
-          values={profiles}
-          active={profile}
-          onChange={setProfile}
-        />
-      </div>
+      <div className="mt-8 grid lg:grid-cols-[0.95fr_1.05fr] gap-8 items-start">
+        {/* Controls Panel */}
+        <div className="rounded-xl border border-line bg-panel p-6 space-y-6">
+          <OptionGroup
+            title="Hazard type"
+            items={HAZARDS}
+            active={hazard}
+            onChange={setHazard}
+          />
+          <OptionGroup
+            title="Language"
+            items={LANGUAGES}
+            active={language}
+            onChange={setLanguage}
+          />
+          <OptionGroup
+            title="Accessibility format"
+            items={PROFILES}
+            active={profile}
+            onChange={setProfile}
+          />
 
-      <div className="grid lg:grid-cols-[1.15fr_1fr] divide-y lg:divide-y-0 lg:divide-x divide-line">
-        {/* Alert Preview */}
-        <div className="p-6 sm:p-8 flex flex-col justify-between gap-6">
-          <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-amber uppercase">
-              BROADCAST OUTPUT · {labels[hazard]}
+          <div className="border-t border-line pt-5 space-y-2.5">
+            <p className="text-xs font-semibold text-mist">
+              How alerts reach communities
             </p>
+            <ul className="space-y-2 text-xs text-slate">
+              <li className="flex items-center gap-2.5">
+                <Smartphone size={14} className="shrink-0 text-amber" />
+                <span>Short text bulletins formatted for basic mobile phones</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Globe2 size={14} className="shrink-0 text-amber" />
+                <span>Live web map banners with spoken audio and visual captions</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <Radio size={14} className="shrink-0 text-amber" />
+                <span>Relayed through off-grid field stations and community notices</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        {/* Realistic Public Alert Bulletin Card */}
+        <div
+          className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm"
+          aria-live="polite"
+        >
+          <div
+            className={`${bannerBg} px-5 py-3.5 text-white flex items-center justify-between gap-3`}
+          >
+            <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
+              <Bell size={14} />
+              {selectedHazard.badge}
+            </span>
+            <span className="text-[11px] font-medium opacity-90">
+              Sample Bulletin · {selectedLanguage.label}
+            </span>
+          </div>
+
+          <div className="p-6 space-y-6">
             <p
-              dir={language === "AR" ? "rtl" : "ltr"}
-              lang={
-                language === "AR"
-                  ? "ar"
-                  : language === "FR"
-                    ? "fr"
-                    : language === "SW"
-                      ? "sw"
-                      : "en"
-              }
-              className="mt-4 text-lg sm:text-xl leading-relaxed text-bone font-medium"
+              dir={selectedLanguage.dir}
+              lang={selectedLanguage.lang}
+              className="text-lg sm:text-xl font-medium leading-relaxed text-bone"
             >
               {preview}
             </p>
-          </div>
-          <div>
-            <button
-              type="button"
-              onClick={readAlert}
-              className="rounded-[2px] border border-bone px-4 py-2 font-mono text-xs text-bone hover:bg-bone hover:text-night transition-colors"
-            >
-              {speaking ? "Stop audio readout" : "Play audio readout"}
-            </button>
-          </div>
-        </div>
 
-        {/* Encrypted LoRa Wire Frame */}
-        <div className="bg-[#0a0c10] text-[#c7c6c0] p-6 sm:p-8 font-mono text-[11px] flex flex-col justify-between gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-3 border-b border-[#252a34] pb-3">
-              <div>
-                <p className="text-[#f4f3ef] uppercase tracking-[0.12em]">
-                  ENCRYPTED LORA WIRE-PACKET PREVIEW
-                </p>
-                <p className="mt-1 text-[9px] text-[#8a909b]">
-                  ILLUSTRATIVE FORMAT · AES-256-CTR + HMAC-SHA256
-                </p>
-              </div>
+            <div className="rounded-lg bg-raised/60 border border-line p-4">
+              <p className="text-xs font-semibold text-bone">
+                Recommended immediate steps
+              </p>
+              <ul className="mt-2.5 space-y-1.5 text-sm text-mist">
+                {ACTION_STEPS[hazard].map((step) => (
+                  <li key={step} className="flex gap-2">
+                    <span className="text-amber font-bold" aria-hidden="true">
+                      •
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 type="button"
-                onClick={copyPacket}
-                className="rounded-[2px] border border-[#252a34] px-2.5 py-1 text-[10px] text-[#c7c6c0] hover:border-[#f4f3ef] hover:text-[#f4f3ef]"
+                onClick={readAlert}
+                className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-xs font-semibold text-white hover:bg-amber-bright transition-colors"
               >
-                {copied ? "Copied" : "Copy"}
+                {speaking ? <Square size={13} /> : <Volume2 size={14} />}
+                {speaking ? "Stop audio" : "Listen to alert"}
               </button>
-            </div>
-            <div className="mt-4 space-y-2.5 overflow-x-auto">
-              <p>
-                <span className="text-[#8a909b]">HEADER</span> MONJED / SIM /{" "}
-                {hazard.toUpperCase()} / {language}
-              </p>
-              <p className="break-all">
-                <span className="text-[#8a909b]">AES-256-CTR</span>{" "}
-                {packet.cipher}
-              </p>
-              <p className="break-all">
-                <span className="text-[#8a909b]">HMAC-SHA256</span> {packet.hmac}
-              </p>
-              <p>
-                <span className="text-[#8a909b]">AIRTIME</span> SF7 · 41.2 ms
-              </p>
+              <button
+                type="button"
+                onClick={copyBulletin}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-medium text-mist hover:border-amber hover:text-bone transition-colors"
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? "Copied" : "Copy bulletin"}
+              </button>
             </div>
           </div>
         </div>

@@ -36,7 +36,10 @@ export default function TelemetryTicker() {
           return;
         }
         const liveByZone = new Map(
-          payload.zones.map((row) => [String(row.code || row.zone_id || "").toUpperCase(), row])
+          payload.zones.map((row) => [
+            String(row.code || row.zone_id || "").toUpperCase(),
+            row,
+          ])
         );
         const merged = baseline.map((base) => {
           const liveRow = liveByZone.get(base.code);
@@ -65,7 +68,7 @@ export default function TelemetryTicker() {
   const items = [...zones, ...zones];
   return (
     <div
-      className="ticker-wrap flex h-11 min-w-0 items-center overflow-hidden border-y border-line bg-panel/90 text-xs text-bone"
+      className="ticker-wrap flex h-11 min-w-0 items-center overflow-hidden border-b border-line bg-panel text-xs text-bone"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
@@ -73,12 +76,14 @@ export default function TelemetryTicker() {
         if (!event.currentTarget.contains(event.relatedTarget)) setHovered(false);
       }}
     >
-      <div className="z-10 flex h-full shrink-0 items-center gap-2 border-r border-line bg-panel px-3 sm:px-4">
+      <div className="z-10 flex h-full shrink-0 items-center gap-2 border-r border-line bg-panel px-3.5 sm:px-5">
         <span
-          className={`h-1.5 w-1.5 rounded-full ${live ? "bg-teal animate-pulse" : "bg-amber"}`}
+          className={`h-2 w-2 rounded-full ${live ? "bg-teal animate-pulse" : "bg-warn"}`}
         />
-        <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-bone uppercase">
-          {live ? `LIVE · USGS (${quakes7d}) + OPEN-METEO` : "SYNCING LIVE FEEDS"}
+        <span className="text-[11px] font-semibold text-bone whitespace-nowrap">
+          {live
+            ? `Live Conditions · ${quakes7d} recent tremors`
+            : "Updating live conditions"}
         </span>
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
@@ -89,22 +94,23 @@ export default function TelemetryTicker() {
             <div
               key={`${zone.zone_id}-${index}`}
               aria-hidden={index >= zones.length}
-              className="flex shrink-0 items-center gap-3 px-5 font-mono text-[10px] tracking-wide"
+              className="flex shrink-0 items-center gap-2.5 px-5 text-[11px] tabular-nums"
             >
-              <span className="font-bold text-bone">{zone.code}</span>
-              <span className={tone(zone.flood_level)}>
-                FLD {Math.round(Number(zone.flood_score ?? 0))}
-                {zone.rainfall_24h_mm !== null ? ` (${zone.rainfall_24h_mm}mm)` : ""}
+              <span className="font-semibold text-bone">{zone.name}</span>
+              <span className={`font-mono ${tone(zone.flood_level)}`}>
+                Flood {Math.round(Number(zone.flood_score ?? 0))}
+                {zone.rainfall_24h_mm !== null ? ` (${zone.rainfall_24h_mm} mm)` : ""}
               </span>
               <span className="text-line">/</span>
-              <span className={tone(zone.earthquake_level)}>
-                QK {Math.round(Number(zone.earthquake_score ?? 0))} ·{" "}
-                {String(zone.earthquake_level || "low").toUpperCase()}
+              <span className={`font-mono ${tone(zone.earthquake_level)}`}>
+                Seismic {Math.round(Number(zone.earthquake_score ?? 0))}
               </span>
               {zone.temperature_c !== null && (
-                <span className="text-slate">{Math.round(zone.temperature_c)}°C</span>
+                <span className="font-mono text-slate">
+                  {Math.round(zone.temperature_c)}°C
+                </span>
               )}
-              <span className="text-line">•</span>
+              <span className="text-line">·</span>
             </div>
           ))}
         </div>
@@ -112,10 +118,10 @@ export default function TelemetryTicker() {
       <button
         type="button"
         onClick={() => setUserPaused((value) => !value)}
-        aria-label={userPaused ? "Play telemetry ticker" : "Pause telemetry ticker"}
-        className="z-10 h-full shrink-0 border-l border-line bg-panel px-3 font-mono text-[10px] text-mist hover:text-bone focus-visible:outline focus-visible:outline-amber"
+        aria-label={userPaused ? "Play live conditions ticker" : "Pause live conditions ticker"}
+        className="z-10 h-full shrink-0 border-l border-line bg-panel px-3.5 text-[11px] font-medium text-slate hover:text-bone transition-colors"
       >
-        {userPaused ? "PLAY" : "PAUSE"}
+        {userPaused ? "Play" : "Pause"}
       </button>
     </div>
   );
