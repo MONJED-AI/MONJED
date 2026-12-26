@@ -3,43 +3,44 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-display: "Space Grotesk", ui-sans-serif, sans-serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Soft blue-gray canvas (light) */
-  --color-night: #f5f7fb;
+  /* Architectural Warm Stone & Matte Ink (Light Editorial) */
+  --color-night: #f4f3ef;
   --color-panel: #ffffff;
-  --color-raised: #e8eef8;
-  --color-line: #cfd8e6;
-  --color-bone: #0f172a;
-  --color-mist: #334155;
-  --color-slate: #64748b;
-  --color-muted: #94a3b8;
-  --color-amber: #1d4ed8;
-  --color-amber-bright: #3b82f6;
+  --color-raised: #eae8e1;
+  --color-line: #d6d3c9;
+  --color-bone: #0d0f12;
+  --color-mist: #2d3139;
+  --color-slate: #5c626e;
+  --color-muted: #848b98;
+  --color-amber: #d9381e;
+  --color-amber-bright: #b92d16;
   --color-ink: #ffffff;
-  --color-crimson: #e11d48;
-  --color-teal: #0d9488;
-  --color-warn: #d97706;
+  --color-crimson: #c81e1e;
+  --color-teal: #1b5e4a;
+  --color-warn: #b45309;
 }
 
-/* Dark mode — Palantir/SpaceX deep obsidian mission-control surface */
+/* Dark mode — Deep Matte Charcoal & Warm Bone (Anduril / Palantir Tactical Editorial) */
 .dark {
-  --color-night: #050811;
-  --color-panel: #0a101f;
-  --color-raised: #111a2e;
-  --color-line: #1e293b;
-  --color-bone: #f1f5f9;
-  --color-mist: #cbd5e1;
-  --color-slate: #8b9cb6;
-  --color-muted: #64748b;
-  --color-amber: #38bdf8;
-  --color-amber-bright: #7dd3fc;
-  --color-ink: #050811;
-  --color-crimson: #fb7185;
-  --color-teal: #2dd4bf;
-  --color-warn: #fbbf24;
+  --color-night: #0a0c10;
+  --color-panel: #111419;
+  --color-raised: #181c23;
+  --color-line: #252a34;
+  --color-bone: #f4f3ef;
+  --color-mist: #c7c6c0;
+  --color-slate: #8a909b;
+  --color-muted: #5d6470;
+  --color-amber: #e54b32;
+  --color-amber-bright: #f06048;
+  --color-ink: #ffffff;
+  --color-crimson: #ef4444;
+  --color-teal: #2e8b6f;
+  --color-warn: #d97706;
 }
 
 html {

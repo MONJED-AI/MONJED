@@ -1,26 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Radio, ShieldCheck, Globe2, Sparkles } from "lucide-react";
 
-const AFRICA_NODES = [
-  { code: "KE", name: "Kenya", lat: -1.29, lon: 36.82, level: "high", hazard: "FLOOD 82" },
-  { code: "SO", name: "Somalia", lat: 5.15, lon: 46.2, level: "high", hazard: "FLOOD 76" },
-  { code: "MZ", name: "Mozambique", lat: -18.67, lon: 35.53, level: "high", hazard: "FLOOD 74" },
-  { code: "MA", name: "Morocco", lat: 31.79, lon: -7.09, level: "medium", hazard: "QUAKE 58" },
-  { code: "EG", name: "Egypt", lat: 26.82, lon: 30.8, level: "medium", hazard: "QUAKE 44" },
-  { code: "ET", name: "Ethiopia", lat: 9.15, lon: 40.49, level: "medium", hazard: "QUAKE 52" },
-  { code: "NG", name: "Nigeria", lat: 9.08, lon: 8.68, level: "medium", hazard: "FLOOD 49" },
-  { code: "SD", name: "Sudan", lat: 12.86, lon: 30.22, level: "medium", hazard: "FLOOD 61" },
-  { code: "GH", name: "Ghana", lat: 7.95, lon: -1.02, level: "low", hazard: "LOW 28" },
-  { code: "TZ", name: "Tanzania", lat: -6.37, lon: 34.89, level: "low", hazard: "LOW 32" },
-  { code: "CD", name: "DR Congo", lat: -4.04, lon: 21.76, level: "low", hazard: "LOW 36" },
-  { code: "ZA", name: "South Africa", lat: -30.56, lon: 22.94, level: "low", hazard: "LOW 19" },
+const AFRICA_SECTORS = [
+  { code: "KE", name: "Kisumu, Kenya", lat: -0.09, lon: 34.77, coords: "00.09°S 34.77°E", level: "high", summary: "FLOOD 82 / QUAKE 17" },
+  { code: "EG", name: "Cairo, Egypt", lat: 30.04, lon: 31.24, coords: "30.04°N 31.24°E", level: "medium", summary: "FLOOD 28 / QUAKE 44" },
+  { code: "MA", name: "Al Haouz, Morocco", lat: 31.34, lon: -7.95, coords: "31.34°N 07.95°W", level: "medium", summary: "FLOOD 31 / QUAKE 58" },
+  { code: "SO", name: "Beledweyne, Somalia", lat: 4.74, lon: 45.2, coords: "04.74°N 45.20°E", level: "high", summary: "FLOOD 76 / QUAKE 18" },
+  { code: "MZ", name: "Beira, Mozambique", lat: -19.84, lon: 34.84, coords: "19.84°S 34.84°E", level: "high", summary: "FLOOD 74 / QUAKE 14" },
+  { code: "NG", name: "Lokoja, Nigeria", lat: 7.8, lon: 6.74, coords: "07.80°N 06.74°E", level: "medium", summary: "FLOOD 49 / QUAKE 31" },
+  { code: "ET", name: "Awash, Ethiopia", lat: 8.99, lon: 40.17, coords: "08.99°N 40.17°E", level: "medium", summary: "FLOOD 35 / QUAKE 52" },
+  { code: "ZA", name: "Durban, South Africa", lat: -29.86, lon: 31.02, coords: "29.86°S 31.02°E", level: "low", summary: "FLOOD 19 / QUAKE 12" },
 ];
 
-const LEVEL_HEX = {
-  high: 0xf43f5e,
-  medium: 0xf59e0b,
-  low: 0x2dd4bf,
+const PIN_COLOR = {
+  high: 0xe54b32,
+  medium: 0xd99b26,
+  low: 0x2e8b6f,
 };
 
 function latLonToVec3(lat, lon, radius) {
@@ -33,26 +28,117 @@ function latLonToVec3(lat, lon, radius) {
   );
 }
 
-// Rough Africa + Mediterranean landmass polygon check for high-contrast holographic continent points
-function isAfricaOrNeighborLand(lat, lon) {
-  // Africa main continent envelope
-  if (lat >= -35 && lat <= 37 && lon >= -18 && lon <= 52) {
-    if (lat > 14 && lon < -17) return false;
-    if (lat < 5 && lon < 8) return false;
-    if (lat < -10 && lon > 41 && !(lat > -26 && lat < -12 && lon > 43 && lon < 50)) return false;
-    if (lat > 12 && lon > 43 && lat < 30 && lon < 52) return lat > 15 && lon > 38;
-    if (lat < -20 && lon < 13) return false;
-    if (lat > 20 && lon < -13 && lat < 30) return lon > -17;
-    if (lat > 5 && lat < 15 && lon > -17 && lon < 51) return true;
-    if (lat >= -10 && lat <= 5 && lon >= 9 && lon <= 42) return true;
-    if (lat >= -26 && lat < -10 && lon >= 12 && lon <= 41) return true;
-    if (lat >= -35 && lat < -26 && lon >= 16 && lon <= 33) return true;
-    if (lat > 15 && lat <= 36 && lon >= -12 && lon <= 36) return true;
+// Accurate simplified landmass polygons (lon, lat) for crisp physical cartography
+const LAND_POLYGONS = [
+  // Africa mainland
+  [
+    [-17, 15], [-16, 21], [-13, 28], [-6, 36], [10, 37], [11, 33], [20, 32],
+    [25, 32], [32, 31], [35, 24], [39, 18], [43, 12], [51, 11], [49, 5],
+    [41, -2], [40, -10], [40, -16], [35, -24], [33, -27], [28, -33],
+    [20, -35], [18, -33], [15, -26], [12, -17], [13, -10], [9, -2],
+    [9, 4], [2, 6], [-5, 5], [-8, 5], [-13, 8], [-17, 12],
+  ],
+  // Madagascar
+  [[49, -12], [50, -16], [47, -25], [44, -25], [44, -18], [47, -14]],
+  // Arabian Peninsula & Levant
+  [[34, 31], [36, 36], [42, 37], [48, 30], [56, 26], [60, 22], [54, 16], [44, 13], [40, 20], [35, 28]],
+  // Europe & Mediterranean
+  [[-9, 37], [-9, 43], [-2, 44], [-4, 48], [2, 51], [8, 54], [14, 54], [24, 58], [32, 60], [42, 56], [42, 45], [30, 46], [26, 41], [22, 37], [16, 40], [12, 44], [5, 43], [0, 39], [-5, 36]],
+  // South America (east coast context)
+  [[-50, 1], [-35, -6], [-38, -14], [-41, -23], [-53, -34], [-65, -42], [-72, -52], [-75, -18], [-80, -2], [-74, 10], [-60, 8]],
+  // Asia western/central context
+  [[42, 45], [52, 55], [75, 62], [105, 58], [122, 40], [110, 20], [95, 16], [80, 8], [68, 23], [58, 25], [48, 30], [42, 37]],
+];
+
+function createPhysicalEarthTexture() {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  // Matte deep charcoal-slate ocean
+  const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
+  oceanGrad.addColorStop(0, "#10141c");
+  oceanGrad.addColorStop(0.5, "#0b0e14");
+  oceanGrad.addColorStop(1, "#10141c");
+  ctx.fillStyle = oceanGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Ultra-subtle cartographic graticule lines (5% white)
+  ctx.strokeStyle = "rgba(244, 243, 239, 0.055)";
+  ctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 15) {
+    const x = ((lon + 180) / 360) * w;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
   }
-  // Arabian Peninsula / Southern Europe context dots
-  if (lat >= 13 && lat <= 33 && lon >= 36 && lon <= 59) return true;
-  if (lat >= 36 && lat <= 46 && lon >= -9 && lon <= 32) return true;
-  return false;
+  for (let lat = -75; lat <= 75; lat += 15) {
+    const y = ((90 - lat) / 180) * h;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  // Equator subtle accent line
+  ctx.strokeStyle = "rgba(244, 243, 239, 0.12)";
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+
+  const toXY = (lon, lat) => [((lon + 180) / 360) * w, ((90 - lat) / 180) * h];
+
+  // Landmasses — matte stone-graphite with subtle Sahara / East African Rift warm relief
+  LAND_POLYGONS.forEach((poly, idx) => {
+    ctx.beginPath();
+    poly.forEach(([lon, lat], i) => {
+      const [x, y] = toXY(lon, lat);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+
+    if (idx === 0 || idx === 1) {
+      // Africa highlighted with warm muted stone-slate relief
+      const afGrad = ctx.createLinearGradient(w * 0.45, h * 0.28, w * 0.62, h * 0.7);
+      afGrad.addColorStop(0, "#2f2c27");
+      afGrad.addColorStop(0.45, "#262a2e");
+      afGrad.addColorStop(1, "#21262b");
+      ctx.fillStyle = afGrad;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(244, 243, 239, 0.34)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#181c22";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(244, 243, 239, 0.14)";
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+    }
+  });
+
+  // Subtle topographic dot grid inside Africa for cartographic precision
+  ctx.fillStyle = "rgba(244, 243, 239, 0.12)";
+  for (let lat = -32; lat <= 34; lat += 4) {
+    for (let lon = -14; lon <= 48; lon += 4) {
+      const [x, y] = toXY(lon, lat);
+      const pixel = ctx.getImageData(Math.floor(x), Math.floor(y), 1, 1).data;
+      if (pixel[0] > 30) {
+        ctx.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
 }
 
 export default function HolographicGlobe3D({
@@ -63,10 +149,11 @@ export default function HolographicGlobe3D({
   const mountRef = useRef(null);
   const [webglFailed, setWebglFailed] = useState(false);
   const [activeCode, setActiveCode] = useState(selectedCode);
-  const targetRotRef = useRef({ y: -1.95, x: 0.14 });
+  // Start centered squarely on Africa (lon ~22°E, lat ~4°N)
+  const targetRotRef = useRef({ y: -1.96, x: 0.12 });
 
   const activeNode =
-    AFRICA_NODES.find((n) => n.code === activeCode) || AFRICA_NODES[0];
+    AFRICA_SECTORS.find((n) => n.code === activeCode) || AFRICA_SECTORS[0];
 
   function focusNode(node) {
     setActiveCode(node.code);
@@ -75,7 +162,7 @@ export default function HolographicGlobe3D({
     const latRad = (node.lat * Math.PI) / 180;
     targetRotRef.current = {
       y: -Math.PI / 2 - lonRad,
-      x: Math.max(-0.55, Math.min(0.55, latRad * 0.65)),
+      x: Math.max(-0.55, Math.min(0.55, latRad * 0.6)),
     };
   }
 
@@ -95,25 +182,26 @@ export default function HolographicGlobe3D({
       return () => clearTimeout(t);
     }
 
-    const width = container.clientWidth || 440;
-    const height = container.clientHeight || 440;
+    const width = container.clientWidth || 460;
+    const height = container.clientHeight || 460;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     renderer.setClearColor(0x000000, 0);
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.35, 5.25);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
+    camera.position.set(0, 0.18, 5.1);
 
-    const ambient = new THREE.AmbientLight(0x93c5fd, 1.2);
+    // Studio key + subtle cool-warm planetary terminator lighting (no neon blue flood)
+    const ambient = new THREE.AmbientLight(0xd8d5cc, 0.85);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight(0x38bdf8, 2.2);
-    keyLight.position.set(4, 3, 5);
-    scene.add(keyLight);
-    const rimLight = new THREE.PointLight(0x2dd4bf, 1.8, 16);
-    rimLight.position.set(-4, -2, 3);
+    const sunKey = new THREE.DirectionalLight(0xfff7ed, 2.0);
+    sunKey.position.set(5, 2.5, 4.5);
+    scene.add(sunKey);
+    const rimLight = new THREE.DirectionalLight(0x94a3b8, 0.7);
+    rimLight.position.set(-5, -1, -3);
     scene.add(rimLight);
 
     const globeGroup = new THREE.Group();
@@ -121,208 +209,143 @@ export default function HolographicGlobe3D({
     globeGroup.rotation.x = targetRotRef.current.x;
     scene.add(globeGroup);
 
-    const R = 1.72;
+    const R = 1.78;
     const disposables = [];
 
-    // 1. Dark Obsidian Core Sphere
-    const coreGeo = new THREE.SphereGeometry(R * 0.985, 48, 48);
-    const coreMat = new THREE.MeshPhongMaterial({
-      color: 0x071226,
-      emissive: 0x0a1c3d,
-      emissiveIntensity: 0.7,
-      shininess: 35,
-      transparent: true,
-      opacity: 0.94,
+    // 1. Matte Physical Relief-Shaded Earth Sphere (ZERO wireframe!)
+    const earthTexture = createPhysicalEarthTexture();
+    const earthGeo = new THREE.SphereGeometry(R, 64, 48);
+    const earthMat = new THREE.MeshStandardMaterial({
+      map: earthTexture,
+      roughness: 0.78,
+      metalness: 0.12,
     });
-    globeGroup.add(new THREE.Mesh(coreGeo, coreMat));
-    disposables.push(coreGeo, coreMat);
+    globeGroup.add(new THREE.Mesh(earthGeo, earthMat));
+    disposables.push(earthTexture, earthGeo, earthMat);
 
-    // 2. Holographic Latitude/Longitude Wireframe Shell
-    const wireGeo = new THREE.SphereGeometry(R * 1.002, 28, 20);
-    const wireMat = new THREE.MeshBasicMaterial({
-      color: 0x3b82f6,
-      wireframe: true,
+    // 2. Subtle Physical Atmospheric Horizon Rim (soft warm-white Rayleigh scattering)
+    const atmoGeo = new THREE.SphereGeometry(R * 1.035, 48, 48);
+    const atmoMat = new THREE.MeshBasicMaterial({
+      color: 0xd6d3c9,
       transparent: true,
-      opacity: 0.14,
-    });
-    globeGroup.add(new THREE.Mesh(wireGeo, wireMat));
-    disposables.push(wireGeo, wireMat);
-
-    // 3. Atmospheric Rim Glow Halo
-    const haloGeo = new THREE.SphereGeometry(R * 1.08, 40, 40);
-    const haloMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.08,
+      opacity: 0.06,
       side: THREE.BackSide,
     });
-    globeGroup.add(new THREE.Mesh(haloGeo, haloMat));
-    disposables.push(haloGeo, haloMat);
+    globeGroup.add(new THREE.Mesh(atmoGeo, atmoMat));
+    disposables.push(atmoGeo, atmoMat);
 
-    // 4. Glowing Continent & Global Dot-Matrix Point Cloud (Africa highlighted bright cyan/blue)
-    const landPositions = [];
-    const landColors = [];
-    const oceanPositions = [];
-    const cAfrica = new THREE.Color(0x38bdf8);
-    const cEdge = new THREE.Color(0x2dd4bf);
-    for (let lat = -76; lat <= 76; lat += 3.2) {
-      const stepLon = Math.max(3.2, 3.2 / Math.max(0.25, Math.cos((lat * Math.PI) / 180)));
-      for (let lon = -180; lon < 180; lon += stepLon) {
-        const pt = latLonToVec3(lat, lon, R * 1.008);
-        if (isAfricaOrNeighborLand(lat, lon)) {
-          landPositions.push(pt.x, pt.y, pt.z);
-          const mix = lat < 0 ? cEdge : cAfrica;
-          landColors.push(mix.r, mix.g, mix.b);
-        } else {
-          oceanPositions.push(pt.x, pt.y, pt.z);
-        }
-      }
-    }
-
-    const landGeo = new THREE.BufferGeometry();
-    landGeo.setAttribute("position", new THREE.Float32BufferAttribute(landPositions, 3));
-    landGeo.setAttribute("color", new THREE.Float32BufferAttribute(landColors, 3));
-    const landMat = new THREE.PointsMaterial({
-      size: 0.042,
-      vertexColors: true,
+    // 3. Single Restrained Equatorial Orbital Track (1px hairline)
+    const orbitGeo = new THREE.TorusGeometry(R * 1.24, 0.003, 8, 128);
+    const orbitMat = new THREE.MeshBasicMaterial({
+      color: 0xf4f3ef,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.18,
     });
-    globeGroup.add(new THREE.Points(landGeo, landMat));
-    disposables.push(landGeo, landMat);
+    const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
+    orbitRing.rotation.x = 1.28;
+    orbitRing.rotation.y = 0.22;
+    scene.add(orbitRing);
+    disposables.push(orbitGeo, orbitMat);
 
-    const oceanGeo = new THREE.BufferGeometry();
-    oceanGeo.setAttribute("position", new THREE.Float32BufferAttribute(oceanPositions, 3));
-    const oceanMat = new THREE.PointsMaterial({
-      size: 0.02,
-      color: 0x1e3a8a,
-      transparent: true,
-      opacity: 0.38,
-    });
-    globeGroup.add(new THREE.Points(oceanGeo, oceanMat));
-    disposables.push(oceanGeo, oceanMat);
+    const satGeo = new THREE.SphereGeometry(0.028, 10, 10);
+    const satMat = new THREE.MeshBasicMaterial({ color: 0xf4f3ef });
+    const satellite = new THREE.Mesh(satGeo, satMat);
+    orbitRing.add(satellite);
+    disposables.push(satGeo, satMat);
 
-    // 5. 3D Threat Beacons & Vertical Telemetry Pillars at Real African Coordinates
+    // 4. Sparse, Crisp Telemetry Pins & Minimal Surface Ripples
     const pulseRings = [];
-    const beaconPositions = {};
-    AFRICA_NODES.forEach((node, idx) => {
-      const surface = latLonToVec3(node.lat, node.lon, R * 1.012);
-      beaconPositions[node.code] = surface;
-      const color = LEVEL_HEX[node.level] || 0x2dd4bf;
+    const pinPositions = {};
+    const sharedRingGeo = new THREE.RingGeometry(0.036, 0.052, 24);
+    disposables.push(sharedRingGeo);
 
-      const dotGeo = new THREE.SphereGeometry(node.level === "high" ? 0.048 : 0.034, 12, 12);
+    AFRICA_SECTORS.forEach((node, idx) => {
+      const surface = latLonToVec3(node.lat, node.lon, R * 1.006);
+      pinPositions[node.code] = surface;
+      const color = PIN_COLOR[node.level] || 0x2e8b6f;
+
+      const dotGeo = new THREE.SphereGeometry(
+        node.level === "high" ? 0.038 : 0.028,
+        12,
+        12
+      );
       const dotMat = new THREE.MeshBasicMaterial({ color });
       const dot = new THREE.Mesh(dotGeo, dotMat);
       dot.position.copy(surface);
       globeGroup.add(dot);
       disposables.push(dotGeo, dotMat);
 
-      // Vertical holographic spike
-      const pillarH = node.level === "high" ? 0.34 : node.level === "medium" ? 0.2 : 0.12;
-      const tip = surface.clone().normalize().multiplyScalar(R * 1.012 + pillarH);
-      const lineGeo = new THREE.BufferGeometry().setFromPoints([surface, tip]);
-      const lineMat = new THREE.LineBasicMaterial({
-        color,
-        transparent: true,
-        opacity: 0.85,
-      });
-      globeGroup.add(new THREE.Line(lineGeo, lineMat));
-      disposables.push(lineGeo, lineMat);
+      // Subtle vertical stem only on high-risk stations
+      if (node.level === "high") {
+        const tip = surface.clone().normalize().multiplyScalar(R * 1.006 + 0.18);
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([surface, tip]);
+        const lineMat = new THREE.LineBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.85,
+        });
+        globeGroup.add(new THREE.Line(lineGeo, lineMat));
+        disposables.push(lineGeo, lineMat);
+      }
 
-      // Expanding surface radar ring
-      const ringGeo = new THREE.RingGeometry(0.045, 0.068, 24);
       const ringMat = new THREE.MeshBasicMaterial({
         color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.75,
+        opacity: 0.65,
       });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.position.copy(surface.clone().multiplyScalar(1.006));
+      const ring = new THREE.Mesh(sharedRingGeo, ringMat);
+      ring.position.copy(surface.clone().multiplyScalar(1.004));
       ring.lookAt(surface.clone().multiplyScalar(2));
-      ring.userData = { phase: idx * 0.55, high: node.level === "high" };
+      ring.userData = { phase: idx * 0.6, high: node.level === "high" };
       globeGroup.add(ring);
       pulseRings.push(ring);
-      disposables.push(ringGeo, ringMat);
+      disposables.push(ringMat);
     });
 
-    // 6. Animated 3D Curved LoRa / Satellite Signal Arcs between Regional Hubs
+    // 5. Restrained Regional Telemetry Arcs (3 key corridors)
     const arcPairs = [
-      ["KE", "EG", 0x38bdf8],
-      ["KE", "SO", 0xf43f5e],
-      ["KE", "MZ", 0xf43f5e],
-      ["EG", "MA", 0xf59e0b],
-      ["NG", "KE", 0x2dd4bf],
-      ["ZA", "MZ", 0x2dd4bf],
-      ["ET", "SD", 0x38bdf8],
+      ["KE", "EG"],
+      ["KE", "MZ"],
+      ["EG", "MA"],
     ];
     const movingPackets = [];
-    arcPairs.forEach(([fromCode, toCode, hex], idx) => {
-      const pA = beaconPositions[fromCode];
-      const pB = beaconPositions[toCode];
+    const sharedPktGeo = new THREE.SphereGeometry(0.02, 8, 8);
+    const sharedPktMat = new THREE.MeshBasicMaterial({ color: 0xf4f3ef });
+    disposables.push(sharedPktGeo, sharedPktMat);
+
+    arcPairs.forEach(([fromCode, toCode], idx) => {
+      const pA = pinPositions[fromCode];
+      const pB = pinPositions[toCode];
       if (!pA || !pB) return;
       const mid = pA
         .clone()
         .add(pB)
         .multiplyScalar(0.5)
         .normalize()
-        .multiplyScalar(R * 1.32);
+        .multiplyScalar(R * 1.22);
       const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
-      const pts = curve.getPoints(36);
-      const arcGeo = new THREE.BufferGeometry().setFromPoints(pts);
+      const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(32));
       const arcMat = new THREE.LineBasicMaterial({
-        color: hex,
+        color: 0xf4f3ef,
         transparent: true,
-        opacity: 0.42,
+        opacity: 0.22,
       });
       globeGroup.add(new THREE.Line(arcGeo, arcMat));
       disposables.push(arcGeo, arcMat);
 
-      const pktGeo = new THREE.SphereGeometry(0.026, 8, 8);
-      const pktMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const pkt = new THREE.Mesh(pktGeo, pktMat);
+      const pkt = new THREE.Mesh(sharedPktGeo, sharedPktMat);
       globeGroup.add(pkt);
-      movingPackets.push({ mesh: pkt, curve, speed: 0.24 + idx * 0.03, offset: idx * 0.17 });
-      disposables.push(pktGeo, pktMat);
+      movingPackets.push({ mesh: pkt, curve, speed: 0.18 + idx * 0.03, offset: idx * 0.31 });
     });
 
-    // 7. Three Tilted Orbital Satellite Rings + Orbiting Satellites
-    const orbitGroup = new THREE.Group();
-    scene.add(orbitGroup);
-    const orbitSpecs = [
-      { radius: R * 1.28, rx: 0.52, rz: 0.28, color: 0x38bdf8, opacity: 0.3 },
-      { radius: R * 1.42, rx: -0.68, rz: -0.42, color: 0x2dd4bf, opacity: 0.22 },
-      { radius: R * 1.56, rx: 1.15, rz: 0.18, color: 0x60a5fa, opacity: 0.15 },
-    ];
-    const satellites = [];
-    orbitSpecs.forEach((spec, idx) => {
-      const torusGeo = new THREE.TorusGeometry(spec.radius, 0.0055, 8, 96);
-      const torusMat = new THREE.MeshBasicMaterial({
-        color: spec.color,
-        transparent: true,
-        opacity: spec.opacity,
-      });
-      const ring = new THREE.Mesh(torusGeo, torusMat);
-      ring.rotation.x = spec.rx;
-      ring.rotation.z = spec.rz;
-      orbitGroup.add(ring);
-      disposables.push(torusGeo, torusMat);
-
-      const satGeo = new THREE.OctahedronGeometry(0.042, 0);
-      const satMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
-      const sat = new THREE.Mesh(satGeo, satMat);
-      ring.add(sat);
-      satellites.push({ mesh: sat, radius: spec.radius, speed: 0.45 + idx * 0.18, phase: idx * 2.1 });
-      disposables.push(satGeo, satMat);
-    });
-
-    // 8. Interactive Pointer Drag / Spin
+    // Pointer interaction
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
     let userInteracting = false;
-
     let resumeTimer = 0;
+
     function onPointerDown(e) {
       isDragging = true;
       userInteracting = true;
@@ -336,10 +359,10 @@ export default function HolographicGlobe3D({
       const dy = e.clientY - prevY;
       prevX = e.clientX;
       prevY = e.clientY;
-      targetRotRef.current.y += dx * 0.007;
+      targetRotRef.current.y += dx * 0.0065;
       targetRotRef.current.x = Math.max(
-        -0.75,
-        Math.min(0.75, targetRotRef.current.x + dy * 0.006)
+        -0.65,
+        Math.min(0.65, targetRotRef.current.x + dy * 0.0055)
       );
       if (reduced) renderFrame(0.016);
     }
@@ -348,7 +371,7 @@ export default function HolographicGlobe3D({
       clearTimeout(resumeTimer);
       resumeTimer = setTimeout(() => {
         userInteracting = false;
-      }, 2200);
+      }, 2400);
     }
 
     const dom = renderer.domElement;
@@ -359,7 +382,7 @@ export default function HolographicGlobe3D({
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("pointercancel", onPointerUp);
 
-    // 9. ResizeObserver + True rAF Pause/Resume when offscreen or hidden (0fps idle GPU)
+    // True rAF pause/resume for 60fps active / 0fps offscreen
     let rafId = 0;
     let inViewport = true;
     let tabVisible = document.visibilityState === "visible";
@@ -374,34 +397,30 @@ export default function HolographicGlobe3D({
     function renderFrame(dt) {
       elapsed += dt;
       if (!reduced && !userInteracting) {
-        targetRotRef.current.y += 0.11 * dt;
+        targetRotRef.current.y += 0.065 * dt;
       }
-      const damp = 1 - Math.exp(-3.6 * dt);
+      const damp = 1 - Math.exp(-3.5 * dt);
       globeGroup.rotation.y += (targetRotRef.current.y - globeGroup.rotation.y) * damp;
       globeGroup.rotation.x += (targetRotRef.current.x - globeGroup.rotation.x) * damp;
 
       if (!reduced) {
         pulseRings.forEach((ring) => {
-          const cycle = (elapsed * (ring.userData.high ? 1.3 : 0.85) + ring.userData.phase) % 1;
-          const s = 0.8 + cycle * 2.1;
+          const cycle = (elapsed * (ring.userData.high ? 1.0 : 0.65) + ring.userData.phase) % 1;
+          const s = 0.85 + cycle * 1.9;
           ring.scale.set(s, s, 1);
-          ring.material.opacity = (1 - cycle) * 0.78;
+          ring.material.opacity = (1 - cycle) * 0.62;
         });
-
         movingPackets.forEach((p) => {
           const u = (elapsed * p.speed + p.offset) % 1;
           p.curve.getPoint(u, tmpVec);
           p.mesh.position.copy(tmpVec);
         });
-
-        satellites.forEach((s) => {
-          const angle = elapsed * s.speed + s.phase;
-          s.mesh.position.set(
-            Math.cos(angle) * s.radius,
-            Math.sin(angle) * s.radius,
-            0
-          );
-        });
+        const satAngle = elapsed * 0.35;
+        satellite.position.set(
+          Math.cos(satAngle) * R * 1.24,
+          Math.sin(satAngle) * R * 1.24,
+          0
+        );
       }
 
       renderer.render(scene, camera);
@@ -487,78 +506,86 @@ export default function HolographicGlobe3D({
   }, [reduced]);
 
   return (
-    <div className="relative rounded-2xl border border-white/15 bg-[#060d1f]/80 backdrop-blur-xl shadow-2xl shadow-blue-950/50 overflow-hidden">
-      {/* Top HUD Bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5 font-mono text-[10px] tracking-[0.14em] text-white/70">
-        <span className="inline-flex items-center gap-1.5">
-          <Globe2 size={13} className="text-sky-400" />
-          3D GEOSPATIAL COMMAND GLOBE
-        </span>
-        <span className="inline-flex items-center gap-1.5 text-teal-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-pulse" />
-          DRAG TO ORBIT
-        </span>
+    <div className="border border-[#252a34] bg-[#0d1016]">
+      {/* Restrained Instrument Header */}
+      <div className="flex items-center justify-between gap-2 border-b border-[#252a34] px-4 py-2.5 font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+        <span>AFRICA COVERAGE INSTRUMENT · 3D RELIEF</span>
+        <span className="text-[#c7c6c0]">DRAG TO INSPECT</span>
       </div>
 
-      {/* 3D Canvas Viewport */}
-      <div className="relative h-[340px] sm:h-[400px] w-full">
+      {/* Physical Earth Canvas */}
+      <div className="relative h-[360px] sm:h-[420px] w-full bg-[#090b0f]">
         {webglFailed ? (
-          <div className="flex h-full flex-col items-center justify-center p-6 text-center text-white/70">
-            <Radio size={36} className="text-sky-400 animate-pulse" />
-            <p className="mt-3 font-mono text-xs uppercase tracking-widest">
-              AFRICA MULTI-HAZARD MESH ACTIVE
-            </p>
+          <div className="flex h-full items-center justify-center p-6 font-mono text-xs text-[#8a909b]">
+            AFRICA TELEMETRY INSTRUMENT ACTIVE
           </div>
         ) : (
-          <div ref={mountRef} className="h-full w-full" aria-label="Interactive 3D Africa hazard command globe" />
+          <div
+            ref={mountRef}
+            className="h-full w-full"
+            aria-label="Interactive 3D Africa early-warning globe"
+          />
         )}
 
-        {/* Floating Active Node Telemetry HUD */}
-        <div className="pointer-events-none absolute left-3 bottom-3 rounded-xl border border-white/15 bg-[#050b18]/85 backdrop-blur-md px-3.5 py-2.5 text-left">
-          <p className="font-mono text-[9px] tracking-[0.14em] text-sky-300 uppercase inline-flex items-center gap-1">
-            <Sparkles size={10} /> LOCKED SECTOR · {activeNode.code}
+        {/* Crisp Editorial Coordinate Callout */}
+        <div className="pointer-events-none absolute left-4 bottom-4 border border-[#252a34] bg-[#0a0c10]/90 px-3.5 py-2.5">
+          <p className="font-mono text-[10px] tracking-[0.12em] text-[#8a909b]">
+            {activeNode.coords}
           </p>
-          <p className="mt-0.5 font-display text-sm font-bold text-white">
+          <p className="mt-0.5 text-sm font-semibold text-[#f4f3ef]">
             {activeNode.name}
           </p>
-          <p className="font-mono text-[10px] text-white/70">
-            {activeNode.hazard} · AES-256-CTR MESH
+          <p className="mt-0.5 font-mono text-[10px] text-[#e54b32]">
+            {activeNode.summary}
           </p>
         </div>
 
-        {/* Security Watermark Badge */}
-        <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-500/10 px-2.5 py-1 font-mono text-[9px] text-teal-300">
-          <ShieldCheck size={11} /> ZERO-TRUST LORA LINK
+        {/* Minimal Legend */}
+        <div className="pointer-events-none absolute right-4 bottom-4 hidden sm:flex items-center gap-3 border border-[#252a34] bg-[#0a0c10]/90 px-3 py-1.5 font-mono text-[9px] text-[#8a909b]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#e54b32]" /> HIGH
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#d99b26]" /> WATCH
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#2e8b6f]" /> NOMINAL
+          </span>
         </div>
       </div>
 
-      {/* Quick Sector Focus Pills */}
-      <div className="flex flex-wrap items-center gap-1.5 border-t border-white/10 bg-[#050b18]/80 px-3.5 py-2.5">
-        {AFRICA_NODES.slice(0, 8).map((node) => {
+      {/* Station Selector Bar */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] divide-x divide-y sm:divide-y-0 divide-[#252a34]">
+        {AFRICA_SECTORS.slice(0, 4).map((node) => {
           const active = node.code === activeNode.code;
           return (
             <button
               key={node.code}
               type="button"
               onClick={() => focusNode(node)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] transition-all ${
+              className={`px-3 py-2.5 text-left transition-colors ${
                 active
-                  ? "border-sky-400 bg-sky-500/20 text-white font-semibold"
-                  : "border-white/10 bg-white/5 text-white/65 hover:border-white/25 hover:text-white"
+                  ? "bg-[#181c23] text-[#f4f3ef]"
+                  : "bg-[#0d1016] text-[#8a909b] hover:bg-[#141820] hover:text-[#f4f3ef]"
               }`}
             >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{
-                  backgroundColor:
-                    node.level === "high"
-                      ? "#f43f5e"
-                      : node.level === "medium"
-                        ? "#f59e0b"
-                        : "#2dd4bf",
-                }}
-              />
-              {node.name}
+              <p className="font-mono text-[9px] tracking-[0.12em] uppercase flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      node.level === "high"
+                        ? "#e54b32"
+                        : node.level === "medium"
+                          ? "#d99b26"
+                          : "#2e8b6f",
+                  }}
+                />
+                {node.code}
+              </p>
+              <p className="mt-0.5 text-xs font-medium truncate">
+                {node.name.split(",")[0]}
+              </p>
             </button>
           );
         })}

@@ -1,25 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  ArrowRight,
-  Waves,
-  Mountain,
-  Users,
-  LifeBuoy,
-  Menu,
-  X,
-  ChevronDown,
-  ShieldCheck,
-  Globe2,
-  Cpu,
-  Search,
-  Radio,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Menu, X, ChevronDown, Search } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import MonjedLogo from "../components/MonjedLogo.jsx";
-import OrbitalRadarBackdrop from "../components/landing/OrbitalRadarBackdrop.jsx";
 import TelemetryTicker from "../components/landing/TelemetryTicker.jsx";
 import ImpactComparisonVisualizer from "../components/landing/ImpactComparisonVisualizer.jsx";
 import SensorMeshVisualizer from "../components/landing/SensorMeshVisualizer.jsx";
@@ -27,7 +11,7 @@ import DisasterLifecycleStepper from "../components/landing/DisasterLifecycleSte
 import EnterpriseROISection from "../components/landing/EnterpriseROISection.jsx";
 import AlertSimulator from "../components/landing/AlertSimulator.jsx";
 import AnimatedCounter from "../components/ui/AnimatedCounter.jsx";
-import { fadeUpItem, staggerContainer, EASE_COMMAND } from "../lib/motion.js";
+import { EASE_COMMAND } from "../lib/motion.js";
 import { useAuth } from "../lib/auth.jsx";
 
 const HolographicGlobe3D = lazy(() =>
@@ -51,62 +35,39 @@ function useReducedMotion() {
 
 function GlobeFallback() {
   return (
-    <div className="relative flex h-[430px] sm:h-[490px] w-full flex-col items-center justify-center rounded-2xl border border-white/15 bg-[#060d1f]/80 backdrop-blur-xl text-center">
-      <div className="relative h-32 w-32 rounded-full border border-sky-400/30 flex items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-t-2 border-sky-400 animate-spin" />
-        <Radio size={28} className="text-sky-400" />
+    <div className="border border-[#252a34] bg-[#0d1016]">
+      <div className="border-b border-[#252a34] px-4 py-2.5 font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+        AFRICA COVERAGE INSTRUMENT · 3D RELIEF
       </div>
-      <p className="mt-4 font-mono text-[10px] tracking-[0.18em] text-sky-300 uppercase">
-        INITIALIZING 3D COMMAND GLOBE…
-      </p>
+      <div className="flex h-[360px] sm:h-[420px] items-center justify-center bg-[#090b0f] font-mono text-[11px] tracking-[0.14em] text-[#8a909b]">
+        LOADING RELIEF MODEL…
+      </div>
+      <div className="h-[54px] border-t border-[#252a34]" />
     </div>
   );
 }
 
-const STEPS = [
-  {
-    n: "01",
-    t: "Watch independent signals",
-    d: "Rainfall, ultrasonic river level, soil moisture, and triaxial seismic feeds stay separate — never blended into one vague index.",
-  },
-  {
-    n: "02",
-    t: "Deterministic risk scoring",
-    d: "Every hazard produces an explainable 0–100 score, plain severity tier, and auditable triggers — zero black-box AI guesses.",
-  },
-  {
-    n: "03",
-    t: "Ground-truth verification",
-    d: "Field LoRa nodes and citizen ground reports confirm blocked roads, flash surges, and structural damage in real time.",
-  },
-  {
-    n: "04",
-    t: "Human & robotic last mile",
-    d: "When someone cannot evacuate, MONJED matches verified local volunteers and dispatches its rescue robot digital twin.",
-  },
-];
-
 const FAQ = [
   {
-    q: "How does MONJED prevent AI hallucinations during life-safety alerts?",
-    a: "The deterministic backend risk engine computes every score and operational decision. The AI layer is strictly schema-bound and validated against protected backend values — it only translates and adapts safety directives into English, Arabic, French, and Swahili.",
+    q: "How does MONJED prevent AI hallucinations during life-safety warnings?",
+    a: "All risk scoring and alert decisions happen inside deterministic backend engines. The AI layer is strictly schema-bound and validated against protected backend fields so it only translates and adapts verified safety instructions into English, Arabic, French, and Swahili.",
   },
   {
-    q: "How does MONJED operate when cellular towers or internet fail?",
-    a: "Modular ESP32 + SX1278 LoRa 433 MHz nodes transmit encrypted telemetry over long-range radio (up to 10+ km line-of-sight) without internet, secured end-to-end with AES-256-CTR + HMAC-SHA256, monotonic anti-replay, and dual anti-DoS firewalls.",
+    q: "How does the field hardware operate when cellular networks go down?",
+    a: "Each modular ESP32 + SX1278 LoRa node transmits on 433 MHz radio over 10+ km line-of-sight without internet, encrypted with per-device AES-256-CTR + HMAC-SHA256 and protected by monotonic sequence anti-replay and dual anti-DoS rate limiting.",
   },
   {
-    q: "Why are Flood and Earthquake scores never combined?",
-    a: "A zone can face a critical flood while seismic risk is low (or vice versa). Averaging hides which threat is moving. Keeping both axes independent gives factories, ministries, and communities unambiguous action orders.",
+    q: "Why are flood and earthquake scores never combined into one index?",
+    a: "A district can experience critical river flooding while seismic risk is negligible, or face an active fault line during dry weather. Keeping both axes separate gives civil defense, industrial sites, and families unambiguous guidance.",
   },
 ];
 
 const NAV = [
-  { to: "#impact-sim", label: "Impact", hash: true },
-  { to: "#sensor-mesh", label: "Architecture", hash: true },
-  { to: "#enterprise-roi", label: "Enterprise", hash: true },
+  { to: "#mission", label: "Mission", hash: true },
+  { to: "#hardware", label: "Hardware", hash: true },
   { to: "#alert-simulator", label: "Simulator", hash: true },
-  { to: "/volunteer", label: "Volunteer", hash: false },
+  { to: "#enterprise", label: "Deployment", hash: true },
+  { to: "/volunteer", label: "Responders", hash: false },
 ];
 
 export default function Landing() {
@@ -120,27 +81,27 @@ export default function Landing() {
   return (
     <div id="top" className="min-h-screen bg-night text-bone overflow-x-clip">
       <a
-        href="#impact-sim"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-20 focus:z-50 focus:bg-amber focus:text-ink focus:px-3 focus:py-2 focus:rounded"
+        href="#mission"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-20 focus:z-50 focus:bg-amber focus:text-ink focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
 
-      {/* STICKY GLASS COMMAND HEADER */}
-      <header className="sticky top-0 z-40 border-b border-line bg-panel/80 backdrop-blur-xl">
+      {/* MINIMAL ARCHITECTURAL HEADER */}
+      <header className="sticky top-0 z-40 border-b border-[#252a34] bg-[#0a0c10]/95 backdrop-blur-md text-[#f4f3ef]">
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <div className="flex h-16 items-center justify-between gap-4">
             <a href="#top" className="shrink-0">
-              <MonjedLogo size="sm" tone="dark" />
+              <MonjedLogo size="sm" tone="light" />
             </a>
 
-            <nav className="hidden lg:flex items-center gap-6 text-sm text-mist">
+            <nav className="hidden lg:flex items-center gap-7 text-sm text-[#a6abb4]">
               {NAV.map((l) =>
                 l.hash ? (
                   <a
                     key={l.to}
                     href={l.to}
-                    className="hover:text-bone transition-colors"
+                    className="hover:text-[#f4f3ef] transition-colors"
                   >
                     {l.label}
                   </a>
@@ -148,7 +109,7 @@ export default function Landing() {
                   <Link
                     key={l.to}
                     to={l.to}
-                    className="hover:text-bone transition-colors"
+                    className="hover:text-[#f4f3ef] transition-colors"
                   >
                     {l.label}
                   </Link>
@@ -156,32 +117,30 @@ export default function Landing() {
               )}
             </nav>
 
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() =>
                   window.dispatchEvent(new Event("monjed:open-command"))
                 }
-                className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-line bg-night/50 px-3 py-1.5 font-mono text-[11px] text-slate hover:border-amber/60 hover:text-bone transition-colors"
+                className="hidden sm:inline-flex items-center gap-2 rounded-[2px] border border-[#252a34] bg-[#111419] px-3 py-1.5 font-mono text-[11px] text-[#8a909b] hover:border-[#8a909b] hover:text-[#f4f3ef] transition-colors"
                 aria-label="Open command palette"
               >
-                <Search size={13} className="text-amber" />
-                <span>Quick jump</span>
-                <kbd className="rounded bg-raised px-1.5 py-0.5 text-[9px] text-mist">
-                  ⌘K
-                </kbd>
+                <Search size={12} />
+                <span>Jump</span>
+                <kbd className="text-[10px] text-[#c7c6c0]">⌘K</kbd>
               </button>
               <ThemeToggle />
               <Link
                 to={mapTo}
                 state={mapState}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg bg-amber px-4 py-2 text-sm font-semibold text-ink hover:bg-amber-bright shadow-lg shadow-amber/20 transition-all active:scale-95"
+                className="hidden md:inline-flex items-center gap-2 rounded-[2px] bg-[#e54b32] px-4 py-2 text-xs font-mono font-medium tracking-wide uppercase text-white hover:bg-[#d9381e] transition-colors"
               >
-                Open live map <ArrowRight size={15} />
+                Open Risk Map <ArrowRight size={14} />
               </Link>
               <button
                 type="button"
-                className="lg:hidden text-bone p-1"
+                className="lg:hidden text-[#f4f3ef] p-1"
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
               >
@@ -192,13 +151,13 @@ export default function Landing() {
         </div>
 
         {menuOpen && (
-          <div className="lg:hidden border-t border-line bg-night px-5 py-4 space-y-3">
+          <div className="lg:hidden border-t border-[#252a34] bg-[#0a0c10] px-5 py-4 space-y-3">
             {NAV.map((l) =>
               l.hash ? (
                 <a
                   key={l.to}
                   href={l.to}
-                  className="block text-sm text-mist"
+                  className="block text-sm text-[#c7c6c0]"
                   onClick={() => setMenuOpen(false)}
                 >
                   {l.label}
@@ -207,7 +166,7 @@ export default function Landing() {
                 <Link
                   key={l.to}
                   to={l.to}
-                  className="block text-sm text-mist"
+                  className="block text-sm text-[#c7c6c0]"
                   onClick={() => setMenuOpen(false)}
                 >
                   {l.label}
@@ -217,136 +176,95 @@ export default function Landing() {
             <Link
               to={mapTo}
               state={mapState}
-              className="block text-center rounded-lg bg-amber px-4 py-2 text-sm font-semibold text-ink"
+              className="block text-center rounded-[2px] bg-[#e54b32] px-4 py-2.5 font-mono text-xs uppercase text-white"
               onClick={() => setMenuOpen(false)}
             >
-              Open live map
+              Open Risk Map
             </Link>
           </div>
         )}
       </header>
 
-      {/* HERO — 100% 3D HOLOGRAPHIC COMMAND CENTER (ZERO STOCK PHOTOS) */}
-      <section className="relative min-h-[min(92vh,880px)] overflow-hidden border-b border-line bg-[#040814] text-white flex flex-col">
-        {/* Deep Space Gradient Mesh + Tactical Grid + Orbital Radar */}
-        <div
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 75% 65% at 72% 42%, rgba(56,189,248,0.18), transparent 62%), radial-gradient(ellipse 55% 55% at 15% 85%, rgba(45,212,191,0.14), transparent 60%)",
-          }}
-        />
-        <div className="bg-tactical-grid pointer-events-none absolute inset-0 opacity-60" />
-        <OrbitalRadarBackdrop reduced={reduced} />
+      {/* HERO — EDITORIAL MISSION BRIEF + PHYSICAL 3D EARTH INSTRUMENT */}
+      <section className="border-b border-[#252a34] bg-[#0a0c10] text-[#f4f3ef]">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-14 sm:py-20 lg:py-24 grid lg:grid-cols-[1.08fr_1fr] gap-12 lg:gap-16 items-center">
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.18em] text-[#8a909b] uppercase">
+              MONJED · MULTI-HAZARD EARLY WARNING INFRASTRUCTURE
+            </p>
 
-        <div className="relative flex-1 mx-auto w-full max-w-7xl px-5 sm:px-8 pt-12 pb-12 lg:py-16 grid lg:grid-cols-[1.05fr_1fr] gap-10 lg:gap-12 items-center">
-          <motion.div
-            variants={staggerContainer(0.08, 0.04)}
-            initial="hidden"
-            animate="show"
-            className="max-w-2xl"
-          >
-            <motion.div variants={fadeUpItem} className="inline-flex items-center gap-2 rounded-full border border-sky-400/35 bg-sky-500/10 px-3.5 py-1.5 font-mono text-[10px] tracking-[0.18em] text-sky-300 uppercase">
-              <Sparkles size={12} />
-              AUTONOMOUS MULTI-HAZARD INTELLIGENCE · ZERO-INTERNET LORA
-            </motion.div>
+            <h1 className="mt-6 font-serif text-5xl sm:text-6xl lg:text-[4.35rem] leading-[1.02] tracking-[-0.02em] text-[#f4f3ef]">
+              Early warning that reaches the{" "}
+              <span className="italic text-[#e54b32]">last mile.</span>
+            </h1>
 
-            <motion.h1
-              variants={fadeUpItem}
-              className="mt-6 font-display text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.05] tracking-tight text-white"
-            >
-              Detect before impact.
-              <br />
-              <span className="bg-gradient-to-r from-sky-300 via-cyan-200 to-teal-300 bg-clip-text text-transparent">
-                Command every second.
-              </span>
-            </motion.h1>
+            <p className="mt-6 text-base sm:text-lg leading-relaxed text-[#c7c6c0] max-w-xl">
+              MONJED pairs autonomous 433 MHz LoRa field sensors with NASA,
+              USGS, and GDACS feeds to score flood and earthquake risk
+              independently — then coordinates multilingual alerts and verified
+              local responders from Kisumu to Cairo and Beira.
+            </p>
 
-            <motion.p
-              variants={fadeUpItem}
-              className="mt-6 text-base sm:text-lg leading-relaxed text-slate-300 max-w-xl"
-            >
-              MONJED fuses AES-256 encrypted LoRa field sensors, USGS/NASA/GDACS
-              satellite feeds, deterministic risk engines, and verified responder
-              dispatch into one defense-grade platform for governments,
-              industrial plants, and communities.
-            </motion.p>
-
-            <motion.div variants={fadeUpItem} className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link
                 to={mapTo}
                 state={mapState}
-                className="inline-flex items-center gap-2 rounded-xl bg-sky-400 px-6 py-3.5 text-sm sm:text-base font-bold text-[#040814] hover:bg-sky-300 shadow-lg shadow-sky-400/25 transition-all active:scale-95"
+                className="inline-flex items-center gap-2 rounded-[2px] bg-[#e54b32] px-6 py-3.5 font-mono text-xs font-medium tracking-[0.1em] uppercase text-white hover:bg-[#d9381e] transition-colors"
               >
-                Launch live risk map <ArrowRight size={18} />
+                Open Live Risk Map <ArrowRight size={15} />
               </Link>
               <Link
                 to="/help"
-                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-lg shadow-rose-600/30 active:scale-95 transition-all"
+                className="inline-flex items-center gap-2.5 rounded-[2px] border border-[#3a404c] bg-transparent px-6 py-3.5 font-mono text-xs font-medium tracking-[0.1em] uppercase text-[#f4f3ef] hover:border-[#f4f3ef] transition-colors"
               >
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
-                </span>
-                Emergency SOS
+                <span className="h-2 w-2 rounded-full bg-[#e54b32]" />
+                Request Help
               </Link>
-              <a
-                href="#alert-simulator"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3.5 text-sm font-semibold text-white hover:border-sky-400/50 hover:bg-white/10 transition-all"
-              >
-                Try Alert Simulator
-              </a>
-            </motion.div>
+            </div>
 
-            {/* Animated Flagship KPI Bar */}
-            <motion.div
-              variants={fadeUpItem}
-              className="mt-9 grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-2xl border border-white/12 bg-white/[0.04] backdrop-blur-md p-4"
-            >
+            {/* Compact Hairline Telemetry Index */}
+            <dl className="mt-12 grid grid-cols-2 sm:grid-cols-4 border-t border-[#252a34] pt-6 gap-y-5 gap-x-6">
               <div>
-                <p className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase inline-flex items-center gap-1">
-                  <Globe2 size={10} className="text-sky-400" /> Coverage
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-white">
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                  Coverage
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
                   <AnimatedCounter value={20} suffix="+" />
-                </p>
-                <p className="text-[10px] text-slate-400">African zones</p>
+                </dd>
               </div>
               <div>
-                <p className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase inline-flex items-center gap-1">
-                  <Waves size={10} className="text-teal-300" /> Engines
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-white">
-                  <AnimatedCounter value={2} />
-                </p>
-                <p className="text-[10px] text-slate-400">Unblended axes</p>
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                  Hazard Axes
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
+                  <AnimatedCounter value={2} />{" "}
+                  <span className="text-xs text-[#8a909b]">separate</span>
+                </dd>
               </div>
               <div>
-                <p className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase inline-flex items-center gap-1">
-                  <ShieldCheck size={10} className="text-teal-300" /> LoRa Auth
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-white">
-                  <AnimatedCounter value={256} suffix="-bit" />
-                </p>
-                <p className="text-[10px] text-slate-400">AES-CTR + HMAC</p>
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                  Radio Auth
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
+                  AES-256
+                </dd>
               </div>
               <div>
-                <p className="font-mono text-[9px] tracking-[0.14em] text-slate-400 uppercase inline-flex items-center gap-1">
-                  <Cpu size={10} className="text-sky-400" /> Languages
-                </p>
-                <p className="mt-1 font-display text-2xl font-bold text-white">
-                  <AnimatedCounter value={4} />
-                </p>
-                <p className="text-[10px] text-slate-400">EN · AR · FR · SW</p>
+                <dt className="font-mono text-[10px] tracking-[0.14em] text-[#8a909b] uppercase">
+                  Languages
+                </dt>
+                <dd className="mt-1 font-mono text-xl font-medium text-[#f4f3ef]">
+                  EN · AR · FR · SW
+                </dd>
               </div>
-            </motion.div>
-          </motion.div>
+            </dl>
+          </div>
 
-          {/* REAL 3D INTERACTIVE THREE.JS AFRICA COMMAND GLOBE */}
+          {/* Physical Relief 3D Earth Instrument */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.12, ease: EASE_COMMAND }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_COMMAND }}
           >
             <Suspense fallback={<GlobeFallback />}>
               <HolographicGlobe3D reduced={reduced} />
@@ -355,264 +273,206 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* LIVE MULTI-HAZARD TELEMETRY TICKER */}
+      {/* LIVE MULTI-HAZARD TELEMETRY STRIP */}
       <TelemetryTicker />
 
-      {/* INTERACTIVE OPERATIONAL IMPACT VISUALIZER (REPLACES NEPAL PHOTO) */}
-      <section
-        id="impact-sim"
-        className="border-b border-line bg-night scroll-mt-20"
-      >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.45, ease: EASE_COMMAND }}
-          >
-            <ImpactComparisonVisualizer />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 3D SENSOR-TO-ACTION HOLOGRAPHIC PIPELINE (REPLACES CARTOON BOT) */}
-      <section
-        id="sensor-mesh"
-        className="border-b border-line bg-panel/30 scroll-mt-20"
-      >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.1 }}
-            transition={{ duration: 0.45, ease: EASE_COMMAND }}
-          >
-            <SensorMeshVisualizer />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* BEFORE / DURING / AFTER LIFECYCLE */}
-      <section
-        id="how-it-works"
-        className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24"
-      >
-        <p className="font-mono text-[11px] tracking-[0.18em] text-amber uppercase">
-          BEFORE · DURING · AFTER
-        </p>
-        <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold max-w-2xl">
-          Full-lifecycle disaster intelligence, built for action
-        </h2>
-        <div className="mt-10">
-          <DisasterLifecycleStepper />
-        </div>
-        <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {STEPS.map((s) => (
-            <div
-              key={s.n}
-              className="rounded-xl border border-line bg-panel/60 p-5 hover:border-amber/40 transition-colors"
-            >
-              <span className="font-mono text-xs text-amber">{s.n}</span>
-              <h3 className="mt-3 font-display text-lg font-bold">{s.t}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate">{s.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* TWO INDEPENDENT SCIENTIFIC ENGINES */}
-      <section id="platform" className="border-y border-line bg-panel/30">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-amber uppercase">
-            TWO HAZARDS · TWO INDEPENDENT AXES
-          </p>
-          <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold max-w-3xl">
-            Flood and earthquake never share one blended number.
-          </h2>
-          <div className="mt-10 grid md:grid-cols-2 gap-6">
-            <div className="rounded-2xl border border-line bg-panel/70 p-6 sm:p-7">
-              <Waves size={24} className="text-amber" strokeWidth={1.75} />
-              <h3 className="mt-4 font-display text-xl font-bold">
-                Hydrological Flood Engine
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-slate">
-                Correlates 1h/24h rainfall surge, soil saturation, ultrasonic
-                LoRa water-distance readings, and rising trends into an
-                explainable 0–100 score with plain triggers.
+      {/* UNIFIED EDITORIAL CANVAS — MISSION + ORBITAL PHOTOGRAPHY + IMPACT MODEL */}
+      <section id="mission" className="bg-night text-bone scroll-mt-16">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-28 space-y-16">
+          <div className="grid lg:grid-cols-[0.95fr_1.15fr] gap-10 lg:gap-14 items-end">
+            <div>
+              <p className="font-mono text-[11px] tracking-[0.16em] text-slate uppercase">
+                THE OPERATIONAL GAP
               </p>
+              <h2 className="mt-3 font-serif text-4xl sm:text-5xl tracking-tight leading-[1.05] text-bone">
+                Raw forecasts stop at the screen. Action has to reach the street.
+              </h2>
             </div>
-            <div className="rounded-2xl border border-line bg-panel/70 p-6 sm:p-7">
-              <Mountain size={24} className="text-crimson" strokeWidth={1.75} />
-              <h3 className="mt-4 font-display text-xl font-bold">
-                Seismic Earthquake Engine
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-slate">
-                Tracks USGS epicenters, depth, distance attenuation, and local
-                MPU6050 triaxial acceleration independently so seismic alerts
-                never get diluted by dry weather.
-              </p>
+            <p className="text-base sm:text-lg text-slate leading-relaxed">
+              Satellite rainfall models and seismic bulletins already exist, yet
+              industrial sites, municipalities, and families still lose critical
+              minutes to language barriers, offline telecoms, and unverified
+              ground routes. MONJED closes that gap from sensor silicon to
+              human response.
+            </p>
+          </div>
+
+          <figure className="border border-line bg-panel">
+            <img
+              src="/media/monjed-orbital-earth.jpg"
+              alt="Orbital Earth observation across the Nile River valley, Red Sea, and East African highlands"
+              width={1600}
+              height={900}
+              loading="lazy"
+              decoding="async"
+              className="w-full aspect-[21/9] object-cover block"
+            />
+            <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 font-mono text-[10px] text-slate uppercase">
+              <span>ORBITAL CORRIDOR · NILE BASIN, RED SEA &amp; EAST AFRICAN RIFT</span>
+              <span>CORRELATED WITH NASA POWER · USGS · GDACS</span>
+            </figcaption>
+          </figure>
+
+          <ImpactComparisonVisualizer />
+        </div>
+      </section>
+
+      {/* SINGLE HEROIC DARK IMMERSION BAND — FIELD HARDWARE & 5-STAGE ARCHITECTURE */}
+      <section
+        id="hardware"
+        className="border-y border-[#252a34] bg-[#0a0c10] text-[#f4f3ef] scroll-mt-16"
+      >
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-28">
+          <SensorMeshVisualizer />
+        </div>
+      </section>
+
+      {/* UNIFIED EDITORIAL CANVAS — LIFECYCLE, BROADCAST SIMULATOR, ECONOMICS & SECURITY */}
+      <section className="bg-night text-bone">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-28 space-y-24">
+          {/* Before / During / After */}
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.16em] text-slate uppercase">
+              FULL LIFECYCLE COORDINATION
+            </p>
+            <h2 className="mt-3 font-serif text-4xl sm:text-5xl tracking-tight text-bone max-w-2xl">
+              Before the surge, during dispatch, and after recovery.
+            </h2>
+            <div className="mt-10">
+              <DisasterLifecycleStepper />
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* GOVERNMENT & ENTERPRISE ROI + ZERO-TRUST SECURITY POSTURE */}
-      <section
-        id="enterprise-roi"
-        className="border-b border-line bg-night scroll-mt-20"
-      >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.08 }}
-            transition={{ duration: 0.45, ease: EASE_COMMAND }}
-          >
-            <EnterpriseROISection />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* INTERACTIVE MULTI-HAZARD & MULTILINGUAL ALERT SIMULATOR */}
-      <section
-        id="alert-simulator"
-        className="border-b border-line bg-panel/30 scroll-mt-20"
-      >
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.05 }}
-            transition={{ duration: 0.45, ease: EASE_COMMAND }}
-          >
+          {/* Interactive Broadcast Simulator */}
+          <div id="alert-simulator" className="scroll-mt-20">
             <AlertSimulator />
-          </motion.div>
-        </div>
-      </section>
+          </div>
 
-      {/* RESPONDERS & CITIZEN ACTION */}
-      <section
-        id="responders"
-        className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24"
-      >
-        <div className="grid md:grid-cols-2 gap-6">
-          <div className="rounded-2xl border border-crimson/30 bg-crimson/5 p-7">
-            <LifeBuoy size={24} className="text-crimson" strokeWidth={1.75} />
-            <h3 className="mt-4 font-display text-2xl font-bold">
-              Need emergency help right now?
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-slate max-w-md">
-              Send a distress request with zero login required, attach mobility
-              or medical needs, and use the interactive Preparedness Checklist.
+          {/* Enterprise Economics + Security Spec */}
+          <div id="enterprise" className="scroll-mt-20">
+            <EnterpriseROISection />
+          </div>
+
+          {/* Two Direct Actions — Editorial Columns */}
+          <div className="grid md:grid-cols-2 border-y border-line divide-y md:divide-y-0 md:divide-x divide-line">
+            <div className="py-10 md:pr-10">
+              <p className="font-mono text-[10px] tracking-[0.16em] text-amber uppercase">
+                CITIZEN ASSISTANCE
+              </p>
+              <h3 className="mt-3 font-serif text-3xl text-bone">
+                Need emergency help right now?
+              </h3>
+              <p className="mt-3 text-sm text-slate leading-relaxed max-w-md">
+                Submit a distress request with no account required, attach
+                mobility or medical flags, and review the offline preparedness
+                checklist.
+              </p>
+              <Link
+                to="/help"
+                className="mt-6 inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-bone border-b border-bone pb-1 hover:text-amber hover:border-amber transition-colors"
+              >
+                Open Emergency Hub <ArrowRight size={13} />
+              </Link>
+            </div>
+            <div className="py-10 md:pl-10">
+              <p className="font-mono text-[10px] tracking-[0.16em] text-teal uppercase">
+                VERIFIED RESPONDER NETWORK
+              </p>
+              <h3 className="mt-3 font-serif text-3xl text-bone">
+                Volunteer in your district.
+              </h3>
+              <p className="mt-3 text-sm text-slate leading-relaxed max-w-md">
+                Register your skills, transport capacity, and coverage zone
+                once. Assignments arrive in your private OTP-verified dashboard.
+              </p>
+              <Link
+                to="/volunteer"
+                className="mt-6 inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-bone border-b border-bone pb-1 hover:text-teal hover:border-teal transition-colors"
+              >
+                Register as a responder <ArrowRight size={13} />
+              </Link>
+            </div>
+          </div>
+
+          {/* FAQ */}
+          <div>
+            <p className="font-mono text-[11px] tracking-[0.16em] text-slate uppercase">
+              TECHNICAL GOVERNANCE FAQ
             </p>
-            <Link
-              to="/help"
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-crimson hover:underline"
-            >
-              Open Emergency Hub <ArrowRight size={15} />
-            </Link>
-          </div>
-          <div className="rounded-2xl border border-teal/30 bg-teal/5 p-7">
-            <Users size={24} className="text-teal" strokeWidth={1.75} />
-            <h3 className="mt-4 font-display text-2xl font-bold">
-              Join the verified responder mesh
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-slate max-w-md">
-              Register your skills, vehicle capacity, and zone once. Verified
-              assignments arrive in your private OTP-protected responder inbox.
-            </p>
-            <Link
-              to="/volunteer"
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline"
-            >
-              Become a volunteer <ArrowRight size={15} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* FAQ */}
-      <section className="border-t border-line bg-panel/20">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-20 sm:py-24">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-amber uppercase">
-            ARCHITECTURE &amp; GOVERNANCE FAQ
-          </p>
-          <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold">
-            Built for transparent, auditable deployment
-          </h2>
-          <div className="mt-10 divide-y divide-line border-y border-line">
-            {FAQ.map((item, i) => {
-              const on = faqOpen === i;
-              return (
-                <div key={item.q}>
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between gap-4 py-5 text-left"
-                    onClick={() => setFaqOpen(on ? -1 : i)}
-                    aria-expanded={on}
-                  >
-                    <span className="font-display text-base sm:text-lg font-bold">
-                      {item.q}
-                    </span>
-                    <ChevronDown
-                      size={18}
-                      className={`shrink-0 text-slate transition-transform ${
-                        on ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                  {on && (
-                    <p className="pb-5 max-w-3xl text-sm leading-relaxed text-slate">
-                      {item.a}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
+            <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-bone">
+              How the system is bounded and verified
+            </h2>
+            <div className="mt-8 divide-y divide-line border-y border-line">
+              {FAQ.map((item, i) => {
+                const on = faqOpen === i;
+                return (
+                  <div key={item.q}>
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                      onClick={() => setFaqOpen(on ? -1 : i)}
+                      aria-expanded={on}
+                    >
+                      <span className="text-base sm:text-lg font-medium text-bone">
+                        {item.q}
+                      </span>
+                      <ChevronDown
+                        size={18}
+                        className={`shrink-0 text-slate transition-transform ${
+                          on ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {on && (
+                      <p className="pb-5 max-w-3xl text-sm leading-relaxed text-slate">
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-line bg-night">
+      {/* MINIMALIST FOOTER */}
+      <footer className="border-t border-[#252a34] bg-[#0a0c10] text-[#f4f3ef]">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-12">
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
             <div>
-              <MonjedLogo size="md" tone="dark" />
-              <p className="mt-3 max-w-sm text-sm text-slate leading-relaxed">
-                Autonomous multi-hazard early warning, AES-256 LoRa sensor mesh,
-                and coordinated last-mile response for governments, enterprises,
-                and communities.
+              <MonjedLogo size="md" tone="light" />
+              <p className="mt-3 max-w-sm text-sm text-[#8a909b] leading-relaxed">
+                Multi-hazard early warning, encrypted LoRa field telemetry, and
+                coordinated emergency response across Africa.
               </p>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-mist">
-              <Link to="/about" className="hover:text-bone transition-colors">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#c7c6c0]">
+              <Link to="/about" className="hover:text-white transition-colors">
                 About
               </Link>
-              <Link to="/contact" className="hover:text-bone transition-colors">
+              <Link to="/contact" className="hover:text-white transition-colors">
                 Contact
               </Link>
-              <Link
-                to="/volunteer"
-                className="hover:text-bone transition-colors"
-              >
-                Volunteer
+              <Link to="/volunteer" className="hover:text-white transition-colors">
+                Responders
               </Link>
-              <Link to="/help" className="hover:text-bone transition-colors">
-                Emergency SOS
+              <Link to="/help" className="hover:text-white transition-colors">
+                Request Help
               </Link>
               <a
-                href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx"
+                href="https://github.com/MONJED-AI/MONJED/tree/main/docs"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-amber transition-colors"
+                className="hover:text-[#e54b32] transition-colors"
               >
-                Executive Deck (PPTX)
+                Executive Deck (13 Slides)
               </a>
             </div>
           </div>
-          <div className="mt-10 pt-6 border-t border-line flex flex-col sm:flex-row justify-between gap-3 font-mono text-[11px] text-muted">
+          <div className="mt-10 pt-6 border-t border-[#252a34] flex flex-col sm:flex-row justify-between gap-3 font-mono text-[10px] tracking-[0.12em] text-[#8a909b] uppercase">
             <span>FLOOD AND EARTHQUAKE SCORES ARE NEVER BLENDED.</span>
-            <span>MONJED · ZERO-TRUST EARLY WARNING PLATFORM</span>
+            <span>MONJED · EARLY WARNING INFRASTRUCTURE</span>
           </div>
         </div>
       </footer>

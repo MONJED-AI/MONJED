@@ -1,17 +1,6 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import {
-  Building2,
-  Landmark,
-  ShieldCheck,
-  Radio,
-  DollarSign,
-  Lock,
-  CheckCircle2,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { API_BASE_URL } from "../../lib/api.js";
-import { EASE_COMMAND } from "../../lib/motion.js";
 
 const DEFAULT_CONTROLS = [
   {
@@ -60,13 +49,6 @@ export default function EnterpriseROISection() {
     live: false,
     threat_level: "green",
     controls: DEFAULT_CONTROLS,
-    metrics: {
-      active_lora_nodes: 3,
-      verified_packets: 0,
-      blocked_spoofing: 0,
-      blocked_replay: 0,
-      blocked_dos: 0,
-    },
   });
 
   useEffect(() => {
@@ -79,12 +61,10 @@ export default function EnterpriseROISection() {
           live: true,
           threat_level: data.threat_level || "green",
           controls: data.controls,
-          metrics: data.metrics || posture.metrics,
         });
       })
       .catch(() => {});
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const monjedTotal = nodeCount * monjedUnitCost;
@@ -94,41 +74,39 @@ export default function EnterpriseROISection() {
   const coverageKm2 = Math.round(nodeCount * 12.5);
 
   return (
-    <div className="space-y-12">
-      {/* Government & Enterprise Deployment ROI Calculator */}
-      <div className="rounded-2xl border border-line bg-gradient-to-br from-panel via-panel to-raised/50 p-5 sm:p-8 shadow-xl shadow-black/10">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <p className="font-mono text-[11px] tracking-[0.18em] text-amber uppercase inline-flex items-center gap-1.5">
-              <Landmark size={13} /> Built for Governments, Municipalities &amp; Industrial Plants
-            </p>
-            <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold leading-tight">
-              Deploy a Regional Sensor Network at a Fraction of Legacy Cost
-            </h2>
-            <p className="mt-2 text-sm text-slate leading-relaxed">
-              Adjust your deployment size and unit assumptions below to model CAPEX savings compared
-              to proprietary telemetry stations (editable planning estimates).
-            </p>
-          </div>
+    <div className="space-y-16">
+      {/* Deployment Economics — Editorial Financial Table */}
+      <div className="grid lg:grid-cols-[1fr_1.15fr] gap-10 lg:gap-14 items-start">
+        <div>
+          <p className="font-mono text-[11px] tracking-[0.16em] text-slate uppercase">
+            04 · DEPLOYMENT ECONOMICS
+          </p>
+          <h2 className="mt-3 font-serif text-4xl sm:text-5xl tracking-tight text-bone leading-[1.06]">
+            Built for ministries, municipalities, and industrial corridors.
+          </h2>
+          <p className="mt-4 text-base text-slate leading-relaxed">
+            Proprietary telemetry stations price out regional coverage. Adjust
+            the assumptions below to model capital outlay for modular MONJED
+            LoRa field nodes against conventional station procurement.
+          </p>
 
           <a
-            href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx"
+            href="https://github.com/MONJED-AI/MONJED/tree/main/docs"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber/50 bg-amber/10 px-4 py-2.5 text-xs font-semibold text-amber hover:bg-amber/20 transition-colors"
+            className="mt-6 inline-flex items-center gap-1.5 border-b border-bone pb-1 text-sm font-semibold text-bone hover:text-amber hover:border-amber transition-colors"
           >
-            Executive Deck (PowerPoint) <ExternalLink size={13} />
+            Inspect 13-slide executive briefing <ArrowUpRight size={15} />
           </a>
         </div>
 
-        <div className="mt-7 grid lg:grid-cols-[1.1fr_1fr] gap-6 items-center">
-          {/* Interactive Controls */}
-          <div className="space-y-5 rounded-xl border border-line bg-night/60 p-5">
+        <div className="border border-line bg-panel">
+          <div className="p-6 border-b border-line space-y-5">
             <div>
               <div className="flex items-center justify-between font-mono text-xs">
-                <span className="text-mist">FIELD SENSOR NODES</span>
-                <span className="text-amber font-bold text-base tabular-nums">
-                  {nodeCount} nodes
+                <span className="text-slate uppercase">FIELD SENSOR NODES</span>
+                <span className="text-bone font-semibold tabular-nums">
+                  {nodeCount} units
                 </span>
               </div>
               <input
@@ -139,31 +117,33 @@ export default function EnterpriseROISection() {
                 value={nodeCount}
                 aria-label="Number of MONJED field sensor nodes"
                 onChange={(e) => setNodeCount(Number(e.target.value))}
-                className="mt-2.5 w-full accent-amber cursor-pointer"
+                className="mt-3 w-full accent-[#d9381e] cursor-pointer"
               />
               <div className="mt-1 flex justify-between font-mono text-[10px] text-muted">
-                <span>5 (Factory Site)</span>
-                <span>100 (Municipality)</span>
-                <span>500 (National Corridor)</span>
+                <span>5 · Plant</span>
+                <span>100 · District</span>
+                <span>500 · National Corridor</span>
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-line">
+            <div className="grid sm:grid-cols-2 gap-4 pt-3 border-t border-line">
               <label className="block">
-                <span className="block font-mono text-[10px] text-slate uppercase mb-1">
-                  MONJED Node Assumption (USD)
+                <span className="block font-mono text-[10px] text-slate uppercase mb-1.5">
+                  MONJED Unit Assumption (USD)
                 </span>
                 <input
                   type="number"
                   min={20}
                   max={500}
                   value={monjedUnitCost}
-                  onChange={(e) => setMonjedUnitCost(Math.max(1, Number(e.target.value) || 45))}
-                  className="w-full rounded-lg border border-line bg-panel px-3 py-2 font-mono text-sm text-bone"
+                  onChange={(e) =>
+                    setMonjedUnitCost(Math.max(1, Number(e.target.value) || 45))
+                  }
+                  className="w-full rounded-[2px] border border-line bg-night px-3 py-2 font-mono text-sm text-bone"
                 />
               </label>
               <label className="block">
-                <span className="block font-mono text-[10px] text-slate uppercase mb-1">
+                <span className="block font-mono text-[10px] text-slate uppercase mb-1.5">
                   Legacy Station Assumption (USD)
                 </span>
                 <input
@@ -172,101 +152,89 @@ export default function EnterpriseROISection() {
                   max={100000}
                   step={500}
                   value={legacyUnitCost}
-                  onChange={(e) => setLegacyUnitCost(Math.max(100, Number(e.target.value) || 20000))}
-                  className="w-full rounded-lg border border-line bg-panel px-3 py-2 font-mono text-sm text-bone"
+                  onChange={(e) =>
+                    setLegacyUnitCost(Math.max(100, Number(e.target.value) || 20000))
+                  }
+                  className="w-full rounded-[2px] border border-line bg-night px-3 py-2 font-mono text-sm text-bone"
                 />
               </label>
             </div>
           </div>
 
-          {/* Calculated Enterprise Metrics */}
-          <div className="grid grid-cols-2 gap-3">
-            <motion.div
-              key={`m-${monjedTotal}`}
-              initial={{ scale: 0.98 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 0.2, ease: EASE_COMMAND }}
-              className="rounded-xl border border-teal/40 bg-teal/10 p-4"
-            >
-              <p className="font-mono text-[10px] text-teal uppercase inline-flex items-center gap-1">
-                <DollarSign size={11} /> MONJED Deployment
-              </p>
-              <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-bone tabular-nums">
+          <dl className="grid grid-cols-2 divide-x divide-y divide-line">
+            <div className="p-5">
+              <dt className="font-mono text-[10px] text-slate uppercase">
+                MONJED Hardware Outlay
+              </dt>
+              <dd className="mt-1.5 font-mono text-2xl font-semibold text-teal tabular-nums">
                 ${monjedTotal.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate">Modular ESP32 + LoRa hardware</p>
-            </motion.div>
-
-            <div className="rounded-xl border border-line bg-panel/70 p-4">
-              <p className="font-mono text-[10px] text-slate uppercase inline-flex items-center gap-1">
-                <Building2 size={11} /> Legacy Equivalent
-              </p>
-              <p className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-mist tabular-nums">
+              </dd>
+            </div>
+            <div className="p-5">
+              <dt className="font-mono text-[10px] text-slate uppercase">
+                Legacy Hardware Equivalent
+              </dt>
+              <dd className="mt-1.5 font-mono text-2xl font-semibold text-mist tabular-nums">
                 ${legacyTotal.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[11px] text-slate">Proprietary vendor stations</p>
+              </dd>
             </div>
-
-            <div className="rounded-xl border border-amber/40 bg-amber/10 p-4">
-              <p className="font-mono text-[10px] text-amber uppercase">
+            <div className="p-5">
+              <dt className="font-mono text-[10px] text-slate uppercase">
                 Estimated CAPEX Reduction
-              </p>
-              <p className="mt-1.5 font-display text-2xl font-bold text-bone tabular-nums">
-                {reductionPct}%
-              </p>
-              <p className="mt-1 text-[11px] text-slate tabular-nums">
-                ~${savings.toLocaleString()} saved
-              </p>
+              </dt>
+              <dd className="mt-1.5 font-mono text-2xl font-semibold text-amber tabular-nums">
+                {reductionPct}%{" "}
+                <span className="text-xs font-normal text-slate">
+                  (${savings.toLocaleString()})
+                </span>
+              </dd>
             </div>
-
-            <div className="rounded-xl border border-line bg-panel/70 p-4">
-              <p className="font-mono text-[10px] text-slate uppercase inline-flex items-center gap-1">
-                <Radio size={11} className="text-teal" /> Offline Mesh Reach
-              </p>
-              <p className="mt-1.5 font-display text-2xl font-bold text-bone tabular-nums">
+            <div className="p-5">
+              <dt className="font-mono text-[10px] text-slate uppercase">
+                Offline LoRa Footprint
+              </dt>
+              <dd className="mt-1.5 font-mono text-2xl font-semibold text-bone tabular-nums">
                 ~{coverageKm2.toLocaleString()} km²
-              </p>
-              <p className="mt-1 text-[11px] text-slate">433 MHz zero-internet coverage</p>
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
       </div>
 
-      {/* Zero-Trust Cyber-Defense Posture Matrix */}
-      <div className="rounded-2xl border border-line bg-[#060d1f] p-5 sm:p-8 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Verified Security Posture — Crisp Specification Rows (Zero Checkmark Card Grid) */}
+      <div className="border-t border-line pt-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.18em] text-teal-300 uppercase inline-flex items-center gap-1.5">
-              <Lock size={12} /> Defense-in-Depth Architecture
+            <p className="font-mono text-[11px] tracking-[0.16em] text-slate uppercase">
+              05 · SECURITY &amp; INTEGRITY SPECIFICATION
             </p>
-            <h3 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold text-white">
-              Verified Security &amp; Anti-Intrusion Posture
+            <h3 className="mt-2 font-serif text-3xl sm:text-4xl text-bone">
+              Auditable controls across radio, API, and browser.
             </h3>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-teal-400/40 bg-teal-500/15 px-3 py-1 font-mono text-[10px] tracking-wider text-teal-300 uppercase">
-            <ShieldCheck size={13} />
-            {posture.live ? `LIVE API POSTURE · ${posture.threat_level}` : "VERIFIED BASELINE CONTROLS"}
+          <span className="font-mono text-[10px] tracking-[0.14em] uppercase border border-line px-3 py-1.5 text-teal">
+            {posture.live
+              ? `LIVE API POSTURE · ${posture.threat_level}`
+              : "VERIFIED BASELINE CONTROLS"}
           </span>
         </div>
 
-        <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {posture.controls.map((ctrl) => (
+        <div className="mt-8 border-t border-line divide-y divide-line">
+          {posture.controls.map((ctrl, idx) => (
             <div
               key={ctrl.id}
-              className="rounded-xl border border-white/10 bg-white/[0.03] p-4 hover:border-sky-400/40 transition-colors"
+              className="py-4 grid md:grid-cols-[64px_1.1fr_1.4fr_90px] gap-2 md:gap-6 items-baseline"
             >
-              <div className="flex items-start justify-between gap-2">
-                <CheckCircle2 size={16} className="text-teal-400 shrink-0 mt-0.5" />
-                <span className="rounded bg-teal-500/15 px-2 py-0.5 font-mono text-[9px] uppercase text-teal-300">
-                  {ctrl.status}
-                </span>
-              </div>
-              <p className="mt-2.5 text-sm font-semibold text-white leading-snug">
+              <span className="font-mono text-[11px] text-muted">
+                0{idx + 1}
+              </span>
+              <span className="text-sm font-semibold text-bone">
                 {ctrl.name}
-              </p>
-              <p className="mt-1.5 text-xs text-white/65 leading-relaxed">
-                {ctrl.detail}
-              </p>
+              </span>
+              <span className="text-sm text-slate">{ctrl.detail}</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-teal md:text-right">
+                {ctrl.status}
+              </span>
             </div>
           ))}
         </div>

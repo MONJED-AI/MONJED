@@ -10,7 +10,7 @@ function getPreferredTheme() {
   } catch {
     /* ignore */
   }
-  return "dark";
+  return "light";
 }
 
 function applyTheme(theme) {
