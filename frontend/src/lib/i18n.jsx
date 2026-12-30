@@ -51,7 +51,7 @@ const TRANSLATIONS = {
         "the heat peaks.",
       ],
       subtitle:
-        "Continental early warning across all 54 African nations, turning live weather and seismic signals into clear four-language alerts and local rescue.",
+        "Real-time early warning across Africa, turning live weather and seismic signals into clear multilingual alerts and rapid local rescue.",
       primaryCta: "Open Live Hazard Map",
       emergencyCta: "Request Emergency Help",
       loadingMap: "Loading live continental view…",
@@ -300,7 +300,7 @@ const TRANSLATIONS = {
         "تشتد الحرارة.",
       ],
       subtitle:
-        "نظام إنذار مبكر قاري يغطي جميع دول أفريقيا الـ 54، يحوّل بيانات الطقس والزلازل الحية إلى تنبيهات واضحة بأربع لغات واستجابة ميدانية فورية.",
+        "إنذار مبكر حيّ على امتداد القارة الأفريقية، يحوّل إشارات الطقس والزلازل اللحظية إلى تنبيهات واضحة متعددة اللغات واستجابة إنقاذ فورية.",
       primaryCta: "افتح خريطة المخاطر الحية",
       emergencyCta: "اطلب مساعدة طارئة",
       loadingMap: "جاري تحميل خريطة أفريقيا الحية…",
@@ -549,7 +549,7 @@ const TRANSLATIONS = {
         "la chaleur culmine.",
       ],
       subtitle:
-        "Alerte précoce continentale sur les 54 pays africains, transformant les signaux météo et sismiques en direct en alertes claires en quatre langues et secours locaux.",
+        "Alerte précoce en direct à travers toute l'Afrique, transformant les signaux météo et sismiques en alertes multilingues claires et secours rapides.",
       primaryCta: "Ouvrir la carte en direct",
       emergencyCta: "Demander une aide d'urgence",
       loadingMap: "Chargement de la carte continentale…",
@@ -798,7 +798,7 @@ const TRANSLATIONS = {
         "joto halijazidi.",
       ],
       subtitle:
-        "Mfumo wa tahadhari ya mapema kwa nchi zote 54 za Afrika, ukibadilisha taarifa za hali ya hewa na mitetemeko kuwa maonyo wazi kwa lugha nne na uokoaji wa haraka.",
+        "Tahadhari ya mapema moja kwa moja barani Afrika, ikibadilisha ishara za hali ya hewa na mitetemeko kuwa maonyo wazi ya lugha nyingi na uokoaji wa haraka.",
       primaryCta: "Fungua Ramani ya Hatari",
       emergencyCta: "Omba Msaada wa Dharura",
       loadingMap: "Inapakia ramani ya Afrika…",
