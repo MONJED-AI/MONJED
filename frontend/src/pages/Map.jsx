@@ -153,57 +153,63 @@ export default function MapPage() {
     countryForSession(session, ZONES.map(emptyCountry))
   );
   const [metric, setMetric] = useState("flood");
+  const [dataMode, setDataMode] = useState("live"); // "live" | "scenario"
   const [listOpen, setListOpen] = useState(false);
   const [focusedHome, setFocusedHome] = useState(true);
 
-  const loadMapRisk = useCallback(async (forceRefresh = false) => {
+  const loadMapRisk = useCallback(async (forceRefresh = false, modeOverride = null) => {
+  const activeMode = modeOverride || dataMode;
   setLoadState("loading");
   setLoadError("");
 
-  try {
-    // Primary path: genuine real-time Open-Meteo precipitation + USGS earthquake feeds
-    const liveData = await fetchLiveFeeds({ force: Boolean(forceRefresh) });
-    if (Array.isArray(liveData?.zones) && liveData.zones.length > 0) {
-      const liveByCode = new Map(
-        liveData.zones.map((row) => [String(row.code || row.zone_id || "").toUpperCase(), row])
-      );
-      const mapped = ZONES.map((zone) => {
-        const live = liveByCode.get(zone.code);
-        if (!live) return fallbackCountry(zone);
-        const floodReasons = [
-          ...(Array.isArray(live.flood_reasons) ? live.flood_reasons : []),
-          `Live Open-Meteo: ${live.rainfall_24h_mm} mm / 24h (${live.rainfall_1h_mm} mm / 1h)${
-            live.temperature_c != null ? ` · ${live.temperature_c}°C` : ""
-          }`,
-        ];
-        const quakeReasons = [
-          ...(Array.isArray(live.earthquake_reasons) ? live.earthquake_reasons : []),
-          ...(live.nearest_quake
-            ? [
-                `Live USGS: M${live.nearest_quake.magnitude} (${live.nearest_quake.distance_km} km away · ${live.nearest_quake.place})`,
-              ]
-            : ["Live USGS 7-day feed: No M≥2.0 earthquakes within 600 km"]),
-        ];
-        return {
-          ...zone,
-          flood: mapLevel(live.flood_level),
-          quake: mapLevel(live.earthquake_level),
-          floodScore: live.flood_score ?? 0,
-          quakeScore: live.earthquake_score ?? 0,
-          floodReasons,
-          quakeReasons,
-          floodApiLevel: live.flood_level,
-          quakeApiLevel: live.earthquake_level,
-          updated: live.updated_at || liveData.generated_at || new Date().toISOString(),
-          source: "api",
-        };
-      });
-      setCountries(mapped);
-      setLoadState("ok");
-      return;
+  if (activeMode === "live") {
+    try {
+      // Primary path: genuine real-time weather rainfall + seismic observations
+      const liveData = await fetchLiveFeeds({ force: Boolean(forceRefresh) });
+      if (Array.isArray(liveData?.zones) && liveData.zones.length > 0) {
+        const liveByCode = new Map(
+          liveData.zones.map((row) => [String(row.code || row.zone_id || "").toUpperCase(), row])
+        );
+        const mapped = ZONES.map((zone) => {
+          const live = liveByCode.get(zone.code);
+          if (!live) return fallbackCountry(zone);
+          const floodReasons = [
+            ...(Array.isArray(live.flood_reasons) ? live.flood_reasons : []),
+            `Current 24h rainfall: ${live.rainfall_24h_mm} mm (1h: ${live.rainfall_1h_mm} mm)${
+              live.temperature_c != null ? ` · ${live.temperature_c}°C` : ""
+            }`,
+          ];
+          const quakeReasons = [
+            ...(Array.isArray(live.earthquake_reasons) ? live.earthquake_reasons : []),
+            ...(live.nearest_quake
+              ? [
+                  `Recent tremor: M${live.nearest_quake.magnitude} (${live.nearest_quake.distance_km} km away · ${live.nearest_quake.place})`,
+                ]
+              : ["No significant tremors recorded within 600 km in the last 7 days"]),
+          ];
+          return {
+            ...zone,
+            flood: mapLevel(live.flood_level),
+            quake: mapLevel(live.earthquake_level),
+            floodScore: live.flood_score ?? 0,
+            quakeScore: live.earthquake_score ?? 0,
+            rainfall24h: live.rainfall_24h_mm ?? 0,
+            tempC: live.temperature_c ?? null,
+            floodReasons,
+            quakeReasons,
+            floodApiLevel: live.flood_level,
+            quakeApiLevel: live.earthquake_level,
+            updated: live.updated_at || liveData.generated_at || new Date().toISOString(),
+            source: "api",
+          };
+        });
+        setCountries(mapped);
+        setLoadState("ok");
+        return;
+      }
+    } catch (liveErr) {
+      console.warn("Live feed fetch failed, falling back to per-zone API:", liveErr);
     }
-  } catch (liveErr) {
-    console.warn("Live scientific feed fetch failed, falling back to per-zone API:", liveErr);
   }
 
   try {
@@ -252,7 +258,7 @@ export default function MapPage() {
         : "Could not load live risk data. The map is showing sample data."
     );
   }
-}, []);
+}, [dataMode]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -277,8 +283,9 @@ export default function MapPage() {
   }, [countries, homeCountry, focusedHome]);
 
   function selectCountry(c) {
-    setSelected(c);
-    setFocusedHome(c.code === homeCountry.code);
+    const matched = countries.find((item) => item.code === c.code) || c;
+    setSelected(matched);
+    setFocusedHome(matched.code === homeCountry.code);
   }
 
   const regions = useMemo(
@@ -314,15 +321,16 @@ export default function MapPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-5 sm:px-8 py-10">
-      <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-        YOUR AREA · LIVE MAP · POST /risk/flood · /risk/earthquake
+      <p className="text-xs font-semibold text-amber">
+        Regional Multi-Hazard Risk Map
       </p>
-      <h1 className="mt-3 font-display text-3xl font-bold">
-        Risk around {homeCountry.name}
+      <h1 className="mt-2 font-display text-3xl font-bold">
+        Conditions around {homeCountry.name}
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-slate leading-relaxed">
-        Country colors come from the MONJED risk engine. Flood and earthquake
-        stay separate.
+        Live weather and seismic levels stay separate for every country. Calm or
+        dry weather naturally shows Low risk; switch to Hazard Drill Scenario to
+        preview active storm and tremor alerts.
       </p>
       {focusedHome && (
         <p className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-teal/30 bg-teal/10 px-3 py-1.5 font-mono text-[10px] text-teal tracking-wide">
@@ -331,6 +339,37 @@ export default function MapPage() {
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setDataMode("live");
+              void loadMapRisk(false, "live");
+            }}
+            className={`rounded-md px-3 py-1 font-semibold transition-colors ${
+              dataMode === "live"
+                ? "bg-amber text-white"
+                : "text-slate hover:text-bone"
+            }`}
+          >
+            Live Conditions
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDataMode("scenario");
+              void loadMapRisk(false, "scenario");
+            }}
+            className={`rounded-md px-3 py-1 font-semibold transition-colors ${
+              dataMode === "scenario"
+                ? "bg-amber text-white"
+                : "text-slate hover:text-bone"
+            }`}
+          >
+            Hazard Drill Scenario
+          </button>
+        </div>
+
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
             loadState === "ok"
@@ -344,7 +383,7 @@ export default function MapPage() {
             <Loader2 size={11} className="animate-spin" />
           ) : null}
           {loadState === "ok"
-            ? `LIVE RISK · ${highCount} high ${metric}`
+            ? `${dataMode === "live" ? "LIVE" : "DRILL"} · ${highCount} high ${metric}`
             : loadState === "local"
               ? `MAP READY · ${highCount} high ${metric}`
               : "LOADING ZONES…"}
@@ -355,7 +394,7 @@ export default function MapPage() {
           disabled={loadState === "loading"}
           className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-slate hover:text-bone disabled:opacity-50"
         >
-          <RefreshCw size={11} /> Refresh risk
+          <RefreshCw size={11} /> Refresh
         </button>
       </div>
       {loadError && (
@@ -555,6 +594,11 @@ export default function MapPage() {
                               </span>
                             ) : null}
                           </span>
+                          {dataMode === "live" && c.tempC != null && (
+                            <span className="hidden sm:inline font-mono text-[10px] text-slate tabular-nums">
+                              {Math.round(c.tempC)}°C · {c.rainfall24h ?? 0} mm
+                            </span>
+                          )}
                           <RiskBadge level={c.floodApiLevel || c.flood} />
                           <RiskBadge level={c.quakeApiLevel || c.quake} />
                         </button>
@@ -617,7 +661,10 @@ export default function MapPage() {
               Request help in {selected.name}
             </Link>
           </div>
-          <FloodAssessPanel defaultZoneId={selected.code} />
+          <FloodAssessPanel
+            defaultZoneId={selected.code}
+            onSelectZone={selectCountry}
+          />
         </div>
       </div>
     </div>

@@ -100,6 +100,7 @@ function findZone(zoneId) {
 export default function FloodAssessPanel({
   defaultZoneId,
   allowPipeline = false,
+  onSelectZone,
 }) {
   const { session } = useAuth();
 
@@ -109,6 +110,13 @@ export default function FloodAssessPanel({
       session?.countryCode ||
       "EG"
   );
+  const [prevDefaultZone, setPrevDefaultZone] = useState(defaultZoneId);
+
+  // Keep input synced when the user selects another country on the map
+  if (defaultZoneId && defaultZoneId !== prevDefaultZone) {
+    setPrevDefaultZone(defaultZoneId);
+    setZoneId(defaultZoneId);
+  }
 
   const [rain1h, setRain1h] = useState("12");
   const [rain24h, setRain24h] = useState("62");
@@ -249,7 +257,14 @@ export default function FloodAssessPanel({
         <TextField
           label="Zone / Country ID"
           value={zoneId}
-          onChange={(e) => setZoneId(e.target.value)}
+          onChange={(e) => {
+            const nextVal = e.target.value;
+            setZoneId(nextVal);
+            const matched = findZone(nextVal);
+            if (matched && onSelectZone) {
+              onSelectZone(matched);
+            }
+          }}
           placeholder="EG, Egypt, or Cairo"
           required
         />

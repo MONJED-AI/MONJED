@@ -14,20 +14,28 @@ import "leaflet/dist/leaflet.css";
 const GEO_URL =
   "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
-/** ISO 3166-1 numeric → MONJED country code */
+/** ISO 3166-1 numeric → MONJED country code (all 20 monitored African countries) */
 const ISO_TO_CODE = {
+  818: "EG",
   404: "KE",
+  504: "MA",
   706: "SO",
-  231: "ET",
   508: "MZ",
   566: "NG",
+  231: "ET",
   710: "ZA",
-  504: "MA",
-  818: "EG",
-  288: "GH",
-  834: "TZ",
   729: "SD",
+  434: "LY",
+  12: "DZ",
   180: "CD",
+  834: "TZ",
+  800: "UG",
+  450: "MG",
+  454: "MW",
+  288: "GH",
+  120: "CM",
+  148: "TD",
+  728: "SS",
 };
 
 const RISK_COLOR = {
@@ -43,8 +51,8 @@ function riskColor(level) {
 function FlyToSelected({ country }) {
   const map = useMap();
   useEffect(() => {
-    if (!country?.lat || !country?.lng) return;
-    map.flyTo([country.lat, country.lng], 5.4, { duration: 0.75 });
+    if (country?.lat == null || country?.lng == null) return;
+    map.flyTo([country.lat, country.lng], 4.8, { duration: 0.7 });
   }, [country?.code, country?.lat, country?.lng, map]);
   return null;
 }
@@ -168,9 +176,10 @@ export default function RiskMap({
         className="h-[440px] w-full z-0"
         worldCopyJump={false}
         maxBounds={[
-          [-38, -28],
-          [42, 58],
+          [-37, -22],
+          [39, 54],
         ]}
+        maxBoundsViscosity={0.9}
       >
         <TileLayer
           key={isDark ? "dark" : "light"}
