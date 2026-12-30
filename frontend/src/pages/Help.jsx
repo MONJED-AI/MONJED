@@ -222,8 +222,24 @@ export default function HelpPage() {
       <p className="mt-3 text-sm text-slate">
         {session?.access_token
           ? `Signed in as ${session.name || "a MONJED user"}. Send a request to find an available responder.`
-          : "No account needed. Provide a contact number so responders can reach you."}
+          : "No account needed. Provide a contact number so responders can reach you immediately."}
       </p>
+
+      {/* CAP 3-second clarity strip for high-stress arrival */}
+      <dl className="mt-5 grid grid-cols-3 gap-3 border-y border-line py-3.5 text-[13px]">
+        <div>
+          <dt className="text-slate">Access</dt>
+          <dd className="mt-0.5 font-semibold text-bone">No account required</dd>
+        </div>
+        <div>
+          <dt className="text-slate">Dispatch</dt>
+          <dd className="mt-0.5 font-semibold text-bone">Zone-matched help</dd>
+        </div>
+        <div>
+          <dt className="text-slate">Support</dt>
+          <dd className="mt-0.5 font-semibold text-bone">Medical &amp; mobility</dd>
+        </div>
+      </dl>
 
       {/* Interactive Preparedness & Evacuation Checklist Banner */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber/35 bg-amber/8 px-4 py-3.5">

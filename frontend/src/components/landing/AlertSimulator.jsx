@@ -2,11 +2,41 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2, Square, Copy, Check, Bell, Smartphone, Globe2, Radio } from "lucide-react";
 
 const HAZARDS = [
-  { id: "flood", label: "Flood", badge: "Flood warning", severity: "crimson" },
-  { id: "earthquake", label: "Earthquake", badge: "Earthquake alert", severity: "crimson" },
-  { id: "storm", label: "Severe storm", badge: "Severe storm warning", severity: "warn" },
-  { id: "heat", label: "Extreme heat", badge: "Extreme heat advisory", severity: "warn" },
-  { id: "landslide", label: "Landslide", badge: "Landslide advisory", severity: "amber" },
+  {
+    id: "flood",
+    label: "Flood",
+    badge: "Flood warning",
+    severity: "crimson",
+    cap: { level: "Severe", urgency: "Immediate", certainty: "Observed", window: "Act now" },
+  },
+  {
+    id: "earthquake",
+    label: "Earthquake",
+    badge: "Earthquake alert",
+    severity: "crimson",
+    cap: { level: "Extreme", urgency: "Immediate", certainty: "Observed", window: "Immediate cover" },
+  },
+  {
+    id: "storm",
+    label: "Severe storm",
+    badge: "Severe storm warning",
+    severity: "warn",
+    cap: { level: "Severe", urgency: "Expected", certainty: "Likely", window: "Next 2 hours" },
+  },
+  {
+    id: "heat",
+    label: "Extreme heat",
+    badge: "Extreme heat advisory",
+    severity: "warn",
+    cap: { level: "Moderate", urgency: "Expected", certainty: "Likely", window: "Midday peak" },
+  },
+  {
+    id: "landslide",
+    label: "Landslide",
+    badge: "Landslide advisory",
+    severity: "amber",
+    cap: { level: "Severe", urgency: "Immediate", certainty: "Likely", window: "Leave slopes" },
+  },
 ];
 
 const LANGUAGES = [
@@ -360,7 +390,27 @@ export default function AlertSimulator() {
             </span>
           </div>
 
-          <div className="p-6 space-y-6">
+          <div className="p-6 space-y-5">
+            {/* CAP 3-second scan bar: Severity · Urgency · Certainty · Action window */}
+            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-line pb-4 text-[13px]">
+              <div>
+                <dt className="text-slate">Severity</dt>
+                <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.level}</dd>
+              </div>
+              <div>
+                <dt className="text-slate">Urgency</dt>
+                <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.urgency}</dd>
+              </div>
+              <div>
+                <dt className="text-slate">Certainty</dt>
+                <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.certainty}</dd>
+              </div>
+              <div>
+                <dt className="text-slate">Action window</dt>
+                <dd className="mt-0.5 font-semibold text-amber">{selectedHazard.cap.window}</dd>
+              </div>
+            </dl>
+
             <p
               dir={selectedLanguage.dir}
               lang={selectedLanguage.lang}

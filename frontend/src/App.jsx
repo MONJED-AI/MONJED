@@ -46,6 +46,7 @@ export default function App() {
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/about" element={<AboutPage />} />
 
               <Route element={<ProtectedRoute role="volunteer" loginTo="/volunteer" />}>
                 <Route
@@ -71,7 +72,6 @@ export default function App() {
               </Route>
 
               <Route element={<AppLayout />}>
-                <Route path="/about" element={<AboutPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/volunteer" element={<VolunteerAuthPage />} />

@@ -491,9 +491,9 @@ export default function MapPage() {
 
             <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate">
               {[
-                { level: "high", label: "High" },
-                { level: "medium", label: "Medium" },
-                { level: "low", label: "Low" },
+                { level: "high", label: "High · Take action" },
+                { level: "medium", label: "Medium · Prepare" },
+                { level: "low", label: "Low · Normal watch" },
               ].map((l) => (
                 <span key={l.level} className="inline-flex items-center gap-1.5">
                   <span
