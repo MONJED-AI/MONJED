@@ -161,14 +161,14 @@ export default function Landing() {
         <span className="block">Protect every life</span>
         <span className="block mt-1">
           before{" "}
-          <span className="relative inline-grid align-bottom overflow-hidden pb-1">
+          <span className="relative inline-grid min-h-[1.15em] align-bottom overflow-hidden pb-1">
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={activePhrase}
-                initial={reduced ? false : { y: "72%", opacity: 0 }}
+                initial={reduced ? false : { y: "45%", opacity: 0 }}
                 animate={{ y: "0%", opacity: 1 }}
-                exit={reduced ? undefined : { y: "-72%", opacity: 0 }}
-                transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                exit={reduced ? undefined : { y: "-45%", opacity: 0 }}
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 className="relative inline-block text-amber"
               >
                 {activePhrase}

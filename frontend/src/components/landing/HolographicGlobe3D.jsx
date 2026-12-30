@@ -16,6 +16,8 @@ const INITIAL_COUNTRIES = ZONES.map((z) => ({
   nearest_quake: null,
 }));
 
+const COUNTRY_BY_CODE = new Map(INITIAL_COUNTRIES.map((c) => [c.code, c]));
+
 const REGION_FILTERS = [
   { id: "All", label: "All 54" },
   { id: "Alerts", label: "Alerts" },
@@ -26,6 +28,27 @@ const REGION_FILTERS = [
   { id: "Southern Africa", label: "Southern" },
 ];
 
+// Iconic translucent regional palette draped over photorealistic 3D satellite relief
+const REGION_STYLES = {
+  "North Africa": { fill: "rgba(232, 182, 42, 0.50)", stroke: "rgba(255, 244, 204, 0.65)" },
+  "West Africa": { fill: "rgba(52, 174, 88, 0.48)", stroke: "rgba(218, 255, 228, 0.65)" },
+  "Central Africa": { fill: "rgba(148, 72, 214, 0.50)", stroke: "rgba(238, 220, 255, 0.65)" },
+  "East Africa": { fill: "rgba(64, 140, 204, 0.48)", stroke: "rgba(214, 238, 255, 0.65)" },
+  "Southern Africa": { fill: "rgba(202, 74, 38, 0.50)", stroke: "rgba(255, 224, 212, 0.65)" },
+};
+
+const REGION_LABELS = [
+  { text: "NORTH AFRICA", lat: 24.5, lon: 14.0 },
+  { text: "WEST AFRICA", lat: 11.2, lon: -5.5 },
+  { text: "CENTRAL AFRICA", lat: -0.5, lon: 18.8 },
+  { text: "EAST AFRICA", lat: 2.2, lon: 38.0 },
+  { text: "SOUTHERN AFRICA", lat: -23.0, lon: 23.5 },
+];
+
+// Centered squarely on Africa (lat ~ 0.5°N, lon ~ 19°E) with full unclipped 3D planetary halo
+const AFRICA_CENTER_ROT = { y: -1.90, x: 0.01 };
+const HERO_ZOOM = 6.55;
+const CARD_ZOOM = 6.65;
 const AUTO_REFRESH_MS = 90_000;
 
 function severityLevel(node) {
@@ -45,7 +68,7 @@ function pinHexForNode(node) {
   const lvl = severityLevel(node);
   if (lvl === "high") return 0xe11d48;
   if (lvl === "medium" || lvl === "watch") return 0xf59e0b;
-  return 0x10b981;
+  return 0x2dd4bf;
 }
 
 function pinCssForNode(node) {
@@ -65,8 +88,200 @@ function latLonToVec3(lat, lon, radius) {
   );
 }
 
-// Smooth, artifact-free procedural cloud wisps
-function createSmoothCloudTexture() {
+function vec3ToLatLon(vec) {
+  const n = vec.clone().normalize();
+  const lat = 90 - Math.acos(Math.max(-1, Math.min(1, n.y))) * (180 / Math.PI);
+  const theta = Math.atan2(n.z, -n.x);
+  let lon = theta * (180 / Math.PI) - 180;
+  if (lon < -180) lon += 360;
+  if (lon > 180) lon -= 360;
+  return { lat, lon };
+}
+
+function pointInRing(lon, lat, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0];
+    const yi = ring[i][1];
+    const xj = ring[j][0];
+    const yj = ring[j][1];
+    const intersect =
+      yi > lat !== yj > lat &&
+      lon < ((xj - xi) * (lat - yi)) / (yj - yi + 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function findCountryAtLatLon(lat, lon, features) {
+  if (Array.isArray(features)) {
+    for (const feat of features) {
+      const code = feat?.properties?.code;
+      const geom = feat?.geometry;
+      if (!code || !geom) continue;
+      const polys =
+        geom.type === "Polygon"
+          ? [geom.coordinates]
+          : geom.type === "MultiPolygon"
+            ? geom.coordinates
+            : [];
+      for (const poly of polys) {
+        if (poly.length > 0 && pointInRing(lon, lat, poly[0])) {
+          const hit = COUNTRY_BY_CODE.get(code);
+          if (hit) return hit;
+        }
+      }
+    }
+  }
+  // Fallback nearest African nation within 4.5° (helpful for small island states)
+  let best = null;
+  let bestDist = 4.5 * 4.5;
+  for (const node of INITIAL_COUNTRIES) {
+    const dLat = node.lat - lat;
+    const dLon = node.lng - lon;
+    const d2 = dLat * dLat + dLon * dLon;
+    if (d2 < bestDist) {
+      bestDist = d2;
+      best = node;
+    }
+  }
+  return best;
+}
+
+function tracePolygonRings(ctx, geom, W, H) {
+  const polys =
+    geom.type === "Polygon"
+      ? [geom.coordinates]
+      : geom.type === "MultiPolygon"
+        ? geom.coordinates
+        : [];
+  for (const poly of polys) {
+    for (const ring of poly) {
+      if (!ring.length) continue;
+      for (let i = 0; i < ring.length; i++) {
+        const x = ((ring[i][0] + 180) / 360) * W;
+        const y = ((90 - ring[i][1]) / 180) * H;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    }
+  }
+}
+
+function drawAfricaOverlayCanvas(canvas, features, {
+  showRegions = true,
+  activeCode = "EG",
+  activeRegionFilter = "All",
+  nightMode = false,
+} = {}) {
+  const W = canvas.width;
+  const H = canvas.height;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, W, H);
+
+  // Subtle nautical latitude/longitude graticule (Equator + Prime Meridian + 20° grid)
+  ctx.save();
+  ctx.strokeStyle = nightMode
+    ? "rgba(148, 197, 255, 0.16)"
+    : "rgba(215, 236, 255, 0.16)";
+  ctx.lineWidth = 1.25;
+  for (let lat = -40; lat <= 40; lat += 20) {
+    const y = ((90 - lat) / 180) * H;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  for (let lon = -20; lon <= 60; lon += 20) {
+    const x = ((lon + 180) / 360) * W;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  if (!Array.isArray(features) || features.length === 0) return;
+
+  // 1. Translucent regional color washes draped over the real 3D satellite relief
+  for (const feat of features) {
+    const code = feat?.properties?.code;
+    const country = COUNTRY_BY_CODE.get(code);
+    if (!country || !feat.geometry) continue;
+
+    const style = REGION_STYLES[country.region] || REGION_STYLES["East Africa"];
+    const regionHighlighted =
+      activeRegionFilter === "All" ||
+      activeRegionFilter === "Alerts" ||
+      activeRegionFilter === country.region;
+
+    ctx.save();
+    ctx.beginPath();
+    tracePolygonRings(ctx, feat.geometry, W, H);
+
+    if (showRegions && !nightMode) {
+      ctx.fillStyle = style.fill;
+      ctx.globalAlpha = regionHighlighted ? 1 : 0.28;
+      ctx.fill("evenodd");
+    } else if (nightMode && showRegions) {
+      ctx.fillStyle = style.fill;
+      ctx.globalAlpha = regionHighlighted ? 0.34 : 0.12;
+      ctx.fill("evenodd");
+    }
+
+    // Crisp country borders for all 54 African nations
+    ctx.globalAlpha = regionHighlighted ? 0.85 : 0.32;
+    ctx.strokeStyle = showRegions
+      ? style.stroke
+      : "rgba(226, 240, 255, 0.58)";
+    ctx.lineWidth = 1.65;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. Luminous crisp highlight on the currently selected country's exact borders
+  for (const feat of features) {
+    if (feat?.properties?.code !== activeCode || !feat.geometry) continue;
+    ctx.save();
+    ctx.beginPath();
+    tracePolygonRings(ctx, feat.geometry, W, H);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.fill("evenodd");
+    ctx.shadowColor = "rgba(255, 255, 255, 0.9)";
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3.4;
+    ctx.lineJoin = "round";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Clean region titles matching the continental reference look
+  if (showRegions) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '700 28px "Space Grotesk", "IBM Plex Sans", sans-serif';
+    for (const lbl of REGION_LABELS) {
+      const x = ((lbl.lon + 180) / 360) * W;
+      const y = ((90 - lbl.lat) / 180) * H;
+      ctx.shadowColor = "rgba(6, 14, 28, 0.95)";
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 2;
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = "rgba(8, 18, 36, 0.82)";
+      ctx.strokeText(lbl.text, x, y);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(lbl.text, x, y);
+    }
+    ctx.restore();
+  }
+}
+
+// Soft oceanic cloud wisps that stay clear of central Africa
+function createSubtleCloudTexture() {
   const w = 1024;
   const h = 512;
   const canvas = document.createElement("canvas");
@@ -76,18 +291,14 @@ function createSmoothCloudTexture() {
   ctx.clearRect(0, 0, w, h);
 
   const puffs = [
-    [0.12, 0.25, 110, 26, 0.22],
-    [0.24, 0.30, 95, 22, 0.20],
-    [0.42, 0.56, 85, 20, 0.18],
-    [0.54, 0.62, 75, 18, 0.16],
-    [0.64, 0.68, 120, 28, 0.23],
-    [0.72, 0.42, 105, 24, 0.18],
-    [0.84, 0.30, 115, 26, 0.20],
-    [0.34, 0.72, 130, 28, 0.22],
-    [0.48, 0.22, 95, 22, 0.16],
-    [0.61, 0.26, 90, 20, 0.15],
-    [0.18, 0.66, 120, 26, 0.20],
-    [0.78, 0.74, 135, 30, 0.23],
+    [0.14, 0.26, 110, 26, 0.20],
+    [0.28, 0.34, 95, 22, 0.16],
+    [0.36, 0.72, 120, 26, 0.22],
+    [0.72, 0.66, 115, 26, 0.20],
+    [0.82, 0.32, 110, 24, 0.18],
+    [0.18, 0.68, 125, 28, 0.20],
+    [0.64, 0.18, 95, 20, 0.16],
+    [0.44, 0.14, 90, 20, 0.15],
   ];
 
   puffs.forEach(([ux, uy, rx, ry, alpha]) => {
@@ -98,7 +309,7 @@ function createSmoothCloudTexture() {
     ctx.scale(1, ry / rx);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
     g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
-    g.addColorStop(0.55, `rgba(248, 252, 255, ${alpha * 0.45})`);
+    g.addColorStop(0.55, `rgba(245, 251, 255, ${alpha * 0.42})`);
     g.addColorStop(1, "rgba(255, 255, 255, 0)");
     ctx.fillStyle = g;
     ctx.beginPath();
@@ -131,9 +342,9 @@ const ATMO_FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vViewDir;
 
   void main() {
-    float rim = clamp(0.74 - dot(vNormal, vViewDir), 0.0, 1.0);
-    float intensity = pow(rim, 3.0);
-    gl_FragColor = vec4(0.36, 0.70, 1.0, intensity * 0.82);
+    float rim = clamp(0.72 - dot(vNormal, vViewDir), 0.0, 1.0);
+    float intensity = pow(rim, 2.8);
+    gl_FragColor = vec4(0.32, 0.68, 1.0, intensity * 0.85);
   }
 `;
 
@@ -149,6 +360,7 @@ export default function HolographicGlobe3D({
   const [regionFilter, setRegionFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [showRegions, setShowRegions] = useState(true);
   const [liveMeta, setLiveMeta] = useState({
     status: "syncing",
     generatedAt: null,
@@ -161,13 +373,23 @@ export default function HolographicGlobe3D({
     new Date().toISOString().slice(11, 19)
   );
 
-  // Full unclipped Earth centered squarely on Africa
-  const targetRotRef = useRef({ y: -1.98, x: 0.08 });
-  const targetZoomRef = useRef(heroLead ? 6.6 : 6.55);
+  // Locked squarely on Africa with crisp close-up 3D relief
+  const defaultZoom = heroLead ? HERO_ZOOM : CARD_ZOOM;
+  const targetRotRef = useRef({ ...AFRICA_CENTER_ROT });
+  const targetZoomRef = useRef(defaultZoom);
   const pauseAutoSecRef = useRef(0);
   const activeCodeRef = useRef(selectedCode);
   const lightingModeRef = useRef("day");
+  const showRegionsRef = useRef(true);
+  const regionFilterRef = useRef("All");
+  const geoFeaturesRef = useRef(null);
+  const overlayDirtyRef = useRef(true);
   const liveDataRef = useRef({ sectors: INITIAL_COUNTRIES, quakes: [] });
+  const onSelectNodeRef = useRef(onSelectNode);
+
+  useEffect(() => {
+    onSelectNodeRef.current = onSelectNode;
+  }, [onSelectNode]);
 
   const activeNode =
     sectors.find((n) => n.code === activeCode) || sectors[0];
@@ -192,7 +414,6 @@ export default function HolographicGlobe3D({
           c.city.toLowerCase().includes(q)
       );
     }
-    // Keep active alert countries cleanly surfaced first when viewing All/Alerts
     if (regionFilter === "Alerts") {
       return [...list].sort(
         (a, b) =>
@@ -208,6 +429,22 @@ export default function HolographicGlobe3D({
       setUtcClock(new Date().toISOString().slice(11, 19));
     }, 1000);
     return () => clearInterval(id);
+  }, []);
+
+  // Load crisp 50m local GeoJSON for all 54 African countries
+  useEffect(() => {
+    let active = true;
+    fetch("/geo/africa-countries.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fc) => {
+        if (!active || !Array.isArray(fc?.features)) return;
+        geoFeaturesRef.current = fc.features;
+        overlayDirtyRef.current = true;
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const syncLiveFeeds = useCallback(async (force = false) => {
@@ -248,7 +485,6 @@ export default function HolographicGlobe3D({
     }
   }, []);
 
-  // Fetch immediately on mount + auto-refresh every 90s for real moment-by-moment updates
   useEffect(() => {
     const initial = setTimeout(() => {
       void syncLiveFeeds(false);
@@ -264,27 +500,51 @@ export default function HolographicGlobe3D({
     };
   }, [syncLiveFeeds]);
 
-  function focusNode(node) {
+  const focusNode = useCallback((node) => {
     setActiveCode(node.code);
     activeCodeRef.current = node.code;
-    onSelectNode?.(node);
+    overlayDirtyRef.current = true;
+    onSelectNodeRef.current?.(node);
     const lonRad = (node.lng * Math.PI) / 180;
     const latRad = (node.lat * Math.PI) / 180;
     targetRotRef.current = {
-      y: -Math.PI / 2 - lonRad,
-      x: Math.max(-0.62, Math.min(0.62, latRad * 0.62)),
+      y: Math.max(-2.6, Math.min(-1.2, -Math.PI / 2 - lonRad)),
+      x: Math.max(-0.58, Math.min(0.58, latRad * 0.65)),
     };
-    pauseAutoSecRef.current = 8;
+    pauseAutoSecRef.current = 10;
+  }, []);
+
+  function selectRegionFilter(nextRegion) {
+    setRegionFilter(nextRegion);
+    regionFilterRef.current = nextRegion;
+    overlayDirtyRef.current = true;
+    const regionCenters = {
+      "North Africa": { lat: 25, lng: 14 },
+      "West Africa": { lat: 11, lng: -4 },
+      "Central Africa": { lat: 0, lng: 19 },
+      "East Africa": { lat: 3, lng: 37 },
+      "Southern Africa": { lat: -22, lng: 24 },
+    };
+    const center = regionCenters[nextRegion];
+    if (center) {
+      targetRotRef.current = {
+        y: -Math.PI / 2 - (center.lng * Math.PI) / 180,
+        x: Math.max(-0.58, Math.min(0.58, (center.lat * Math.PI) / 180 * 0.65)),
+      };
+      pauseAutoSecRef.current = 10;
+    } else if (nextRegion === "All") {
+      targetRotRef.current = { ...AFRICA_CENTER_ROT };
+    }
   }
 
   function adjustZoom(delta) {
-    targetZoomRef.current = Math.max(4.35, Math.min(7.4, targetZoomRef.current + delta));
-    pauseAutoSecRef.current = Math.max(pauseAutoSecRef.current, 5);
+    targetZoomRef.current = Math.max(3.65, Math.min(6.75, targetZoomRef.current + delta));
+    pauseAutoSecRef.current = Math.max(pauseAutoSecRef.current, 6);
   }
 
   function resetView() {
-    targetRotRef.current = { y: -1.98, x: 0.08 };
-    targetZoomRef.current = heroLead ? 6.6 : 6.55;
+    targetRotRef.current = { ...AFRICA_CENTER_ROT };
+    targetZoomRef.current = defaultZoom;
     pauseAutoSecRef.current = 4;
   }
 
@@ -292,6 +552,16 @@ export default function HolographicGlobe3D({
     setLightingMode((prev) => {
       const next = prev === "day" ? "night" : "day";
       lightingModeRef.current = next;
+      overlayDirtyRef.current = true;
+      return next;
+    });
+  }
+
+  function toggleRegions() {
+    setShowRegions((prev) => {
+      const next = !prev;
+      showRegionsRef.current = next;
+      overlayDirtyRef.current = true;
       return next;
     });
   }
@@ -321,58 +591,34 @@ export default function HolographicGlobe3D({
     dom.style.cursor = "grab";
     dom.style.touchAction = "pan-y";
 
-    let lastW = Math.max(240, Math.round(container.clientWidth || 560));
-    let lastH = Math.max(240, Math.round(container.clientHeight || 370));
+    let lastW = Math.max(240, Math.round(container.clientWidth || 620));
+    let lastH = Math.max(240, Math.round(container.clientHeight || 470));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(lastW, lastH, false);
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     container.innerHTML = "";
     container.appendChild(dom);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, lastW / lastH, 0.1, 120);
-    camera.position.set(0, 0.04, targetZoomRef.current);
+    camera.position.set(0, 0.02, targetZoomRef.current);
 
     const disposables = [];
 
-    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
+    // Crisp three-point orbital daylight studio lighting for deep 3D relief
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.92);
     scene.add(ambientLight);
-    const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 0.65);
+    const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x162d4c, 0.72);
     scene.add(hemiLight);
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.35);
-    sunLight.position.set(4.5, 2.8, 7.5);
+    const sunLight = new THREE.DirectionalLight(0xfffdf5, 2.55);
+    sunLight.position.set(4.2, 2.6, 7.2);
     scene.add(sunLight);
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.8);
-    rimLight.position.set(-6.0, -1.5, -4.5);
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.95);
+    rimLight.position.set(-6.5, -1.8, -4.2);
     scene.add(rimLight);
-
-    // Subtle starfield
-    const starCount = 280;
-    const starPositions = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const u = ((i * 73.13) % 1000) / 1000;
-      const v = ((i * 197.71) % 1000) / 1000;
-      const theta = u * Math.PI * 2;
-      const phi = Math.acos(2 * v - 1);
-      const r = 20 + (i % 9);
-      starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPositions[i * 3 + 1] = r * Math.cos(phi);
-      starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
-    const starMat = new THREE.PointsMaterial({
-      color: 0xe2ecff,
-      size: 0.055,
-      transparent: true,
-      opacity: 0.34,
-      sizeAttenuation: true,
-    });
-    scene.add(new THREE.Points(starGeo, starMat));
-    disposables.push(starGeo, starMat);
 
     const loader = new THREE.TextureLoader();
     const loadTex = (path, isColor = false) => {
@@ -389,7 +635,7 @@ export default function HolographicGlobe3D({
     const nightMap = loadTex("/textures/earth_night.jpg", true);
     const topologyMap = loadTex("/textures/earth_topology.png", false);
     const waterMap = loadTex("/textures/earth_water.png", false);
-    const smoothCloudMap = createSmoothCloudTexture();
+    const smoothCloudMap = createSubtleCloudTexture();
     disposables.push(smoothCloudMap);
 
     const globeGroup = new THREE.Group();
@@ -397,34 +643,62 @@ export default function HolographicGlobe3D({
     globeGroup.rotation.x = targetRotRef.current.x;
     scene.add(globeGroup);
 
-    const R = 1.78;
+    const R = 1.85;
 
+    // 1. Photorealistic 3D Earth Sphere (NASA Blue Marble + real terrain relief + ocean specular)
     const earthGeo = new THREE.SphereGeometry(R, 128, 96);
     const earthMat = new THREE.MeshPhongMaterial({
       map: blueMarbleMap,
       bumpMap: topologyMap,
-      bumpScale: 0.055,
+      bumpScale: 0.085,
       specularMap: waterMap,
-      specular: new THREE.Color(0x5b8fd6),
-      shininess: 22,
-      emissive: new THREE.Color(0x0b1628),
-      emissiveIntensity: 0.25,
+      specular: new THREE.Color(0x6aa0e6),
+      shininess: 28,
+      emissive: new THREE.Color(0x091426),
+      emissiveIntensity: 0.22,
     });
-    globeGroup.add(new THREE.Mesh(earthGeo, earthMat));
+    const earthMesh = new THREE.Mesh(earthGeo, earthMat);
+    globeGroup.add(earthMesh);
     disposables.push(earthGeo, earthMat);
 
-    const cloudGeo = new THREE.SphereGeometry(R * 1.012, 88, 64);
+    // 2. High-Res 54-Country Africa Borders & Translucent Regional Overlay draped on 3D relief
+    const overlayCanvas = document.createElement("canvas");
+    overlayCanvas.width = 4096;
+    overlayCanvas.height = 2048;
+    const overlayTex = new THREE.CanvasTexture(overlayCanvas);
+    overlayTex.colorSpace = THREE.SRGBColorSpace;
+    overlayTex.anisotropy = 8;
+    overlayTex.minFilter = THREE.LinearMipmapLinearFilter;
+    overlayTex.magFilter = THREE.LinearFilter;
+    disposables.push(overlayTex);
+
+    const overlayGeo = new THREE.SphereGeometry(R * 1.0032, 128, 96);
+    const overlayMat = new THREE.MeshPhongMaterial({
+      map: overlayTex,
+      bumpMap: topologyMap,
+      bumpScale: 0.055,
+      transparent: true,
+      depthWrite: false,
+      shininess: 8,
+    });
+    const overlayMesh = new THREE.Mesh(overlayGeo, overlayMat);
+    globeGroup.add(overlayMesh);
+    disposables.push(overlayGeo, overlayMat);
+
+    // 3. Soft Drifting Oceanic Cloud Layer
+    const cloudGeo = new THREE.SphereGeometry(R * 1.014, 88, 64);
     const cloudMat = new THREE.MeshLambertMaterial({
       map: smoothCloudMap,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.34,
       depthWrite: false,
     });
     const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
     globeGroup.add(cloudMesh);
     disposables.push(cloudGeo, cloudMat);
 
-    const atmoGeo = new THREE.SphereGeometry(R * 1.072, 64, 64);
+    // 4. Photorealistic Rayleigh Atmospheric Limb Glow
+    const atmoGeo = new THREE.SphereGeometry(R * 1.068, 64, 64);
     const atmoMat = new THREE.ShaderMaterial({
       vertexShader: ATMO_VERTEX_SHADER,
       fragmentShader: ATMO_FRAGMENT_SHADER,
@@ -436,15 +710,15 @@ export default function HolographicGlobe3D({
     scene.add(new THREE.Mesh(atmoGeo, atmoMat));
     disposables.push(atmoGeo, atmoMat);
 
-    // Plot all 54 African countries cleanly; pulse rings ONLY on selected + active Warning/Advisory pins
+    // 5. Refined Live Country Pins for all 54 African nations
     const pulseRings = [];
     const pinMeshes = {};
-    const sharedRingGeo = new THREE.RingGeometry(0.028, 0.044, 24);
-    const sharedDotGeo = new THREE.SphereGeometry(0.022, 10, 10);
+    const sharedRingGeo = new THREE.RingGeometry(0.022, 0.036, 24);
+    const sharedDotGeo = new THREE.SphereGeometry(0.0145, 10, 10);
     disposables.push(sharedRingGeo, sharedDotGeo);
 
     INITIAL_COUNTRIES.forEach((node, idx) => {
-      const surface = latLonToVec3(node.lat, node.lng, R * 1.016);
+      const surface = latLonToVec3(node.lat, node.lng, R * 1.010);
       const color = pinHexForNode(node);
 
       const dotMat = new THREE.MeshBasicMaterial({ color });
@@ -469,7 +743,7 @@ export default function HolographicGlobe3D({
       disposables.push(ringMat);
     });
 
-    // Dynamic seismic epicenters matched to the Warning (M>=6) / Advisory (M<6) scale
+    // 6. Live Africa-Footprint Seismic Epicenter Rings
     const quakeGroup = new THREE.Group();
     globeGroup.add(quakeGroup);
     const quakeRings = [];
@@ -487,6 +761,17 @@ export default function HolographicGlobe3D({
         entry.ring.userData.isAlert = isAlertCountry(node);
       });
 
+      if (overlayDirtyRef.current && geoFeaturesRef.current) {
+        overlayDirtyRef.current = false;
+        drawAfricaOverlayCanvas(overlayCanvas, geoFeaturesRef.current, {
+          showRegions: showRegionsRef.current,
+          activeCode: activeCodeRef.current,
+          activeRegionFilter: regionFilterRef.current,
+          nightMode: lightingModeRef.current === "night",
+        });
+        overlayTex.needsUpdate = true;
+      }
+
       if (appliedLightMode !== lightingModeRef.current) {
         appliedLightMode = lightingModeRef.current;
         if (appliedLightMode === "night") {
@@ -496,15 +781,15 @@ export default function HolographicGlobe3D({
           earthMat.emissiveIntensity = 0.95;
           sunLight.intensity = 0.45;
           ambientLight.intensity = 0.55;
-          cloudMat.opacity = 0.14;
+          cloudMat.opacity = 0.12;
         } else {
           earthMat.map = blueMarbleMap;
           earthMat.emissiveMap = null;
-          earthMat.emissive.setHex(0x0b1628);
-          earthMat.emissiveIntensity = 0.25;
-          sunLight.intensity = 2.35;
-          ambientLight.intensity = 0.85;
-          cloudMat.opacity = 0.62;
+          earthMat.emissive.setHex(0x091426);
+          earthMat.emissiveIntensity = 0.22;
+          sunLight.intensity = 2.55;
+          ambientLight.intensity = 0.92;
+          cloudMat.opacity = 0.34;
         }
         earthMat.needsUpdate = true;
       }
@@ -520,10 +805,9 @@ export default function HolographicGlobe3D({
         quakeRings.length = 0;
 
         quakes.slice(0, 14).forEach((ev, idx) => {
-          const pos = latLonToVec3(ev.lat, ev.lng, R * 1.02);
-          // Match exact legend: Warning (red) ONLY for major M>=6.0, Advisory (amber) for M<6.0
+          const pos = latLonToVec3(ev.lat, ev.lng, R * 1.015);
           const qColor = ev.magnitude >= 6.0 ? 0xe11d48 : 0xf59e0b;
-          const qRingGeo = new THREE.RingGeometry(0.024, 0.04, 20);
+          const qRingGeo = new THREE.RingGeometry(0.022, 0.036, 20);
           const qRingMat = new THREE.MeshBasicMaterial({
             color: qColor,
             side: THREE.DoubleSide,
@@ -540,35 +824,67 @@ export default function HolographicGlobe3D({
       }
     }
 
+    // Interactive Drag (clamped around Africa) + Direct Click-to-Select Country Raycaster
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
     let isDragging = false;
+    let movedDist = 0;
     let prevX = 0;
     let prevY = 0;
 
     function onPointerDown(e) {
       isDragging = true;
+      movedDist = 0;
       pauseAutoSecRef.current = 60;
       dom.style.cursor = "grabbing";
       prevX = e.clientX;
       prevY = e.clientY;
     }
+
     function onPointerMove(e) {
       if (!isDragging) return;
       const dx = e.clientX - prevX;
       const dy = e.clientY - prevY;
+      movedDist += Math.abs(dx) + Math.abs(dy);
       prevX = e.clientX;
       prevY = e.clientY;
-      targetRotRef.current.y += dx * 0.0065;
+      // Keep interactive rotation focused on Africa's hemisphere
+      targetRotRef.current.y = Math.max(
+        -2.65,
+        Math.min(-1.18, targetRotRef.current.y + dx * 0.006)
+      );
       targetRotRef.current.x = Math.max(
-        -0.75,
-        Math.min(0.75, targetRotRef.current.x + dy * 0.0055)
+        -0.62,
+        Math.min(0.62, targetRotRef.current.x + dy * 0.0055)
       );
       if (reduced) renderFrame(0.016);
     }
-    function onPointerUp() {
+
+    function onPointerUp(e) {
       if (!isDragging) return;
       isDragging = false;
       dom.style.cursor = "grab";
-      pauseAutoSecRef.current = 4;
+      pauseAutoSecRef.current = 5;
+
+      // Clean click directly on any of the 54 African countries on the 3D globe
+      if (movedDist < 6) {
+        const rect = dom.getBoundingClientRect();
+        pointerNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObject(earthMesh, false);
+        if (hits.length > 0) {
+          const localPt = globeGroup.worldToLocal(hits[0].point.clone());
+          const { lat, lon } = vec3ToLatLon(localPt);
+          const matched = findCountryAtLatLon(lat, lon, geoFeaturesRef.current);
+          if (matched) {
+            const liveMatched =
+              liveDataRef.current.sectors.find((s) => s.code === matched.code) ||
+              matched;
+            focusNode(liveMatched);
+          }
+        }
+      }
     }
 
     dom.addEventListener("pointerdown", onPointerDown);
@@ -593,17 +909,22 @@ export default function HolographicGlobe3D({
       if (pauseAutoSecRef.current > 0) {
         pauseAutoSecRef.current = Math.max(0, pauseAutoSecRef.current - dt);
       }
+
+      // Gentle bounded 3D orbital sway locked on Africa (never spins away to Pacific)
+      let desiredY = targetRotRef.current.y;
+      let desiredX = targetRotRef.current.x;
       if (!reduced && !isDragging && pauseAutoSecRef.current <= 0) {
-        targetRotRef.current.y += 0.034 * dt;
+        desiredY = AFRICA_CENTER_ROT.y + Math.sin(elapsed * 0.28) * 0.14;
+        desiredX = AFRICA_CENTER_ROT.x + Math.cos(elapsed * 0.22) * 0.045;
       }
 
       const damp = 1 - Math.exp(-4.5 * dt);
-      globeGroup.rotation.y += (targetRotRef.current.y - globeGroup.rotation.y) * damp;
-      globeGroup.rotation.x += (targetRotRef.current.x - globeGroup.rotation.x) * damp;
+      globeGroup.rotation.y += (desiredY - globeGroup.rotation.y) * damp;
+      globeGroup.rotation.x += (desiredX - globeGroup.rotation.x) * damp;
       camera.position.z += (targetZoomRef.current - camera.position.z) * damp;
 
       if (!reduced) {
-        cloudMesh.rotation.y += 0.012 * dt;
+        cloudMesh.rotation.y += 0.008 * dt;
 
         pulseRings.forEach((ring) => {
           const isSelected = ring.userData.code === activeCodeRef.current;
@@ -613,14 +934,14 @@ export default function HolographicGlobe3D({
             return;
           }
           const cycle = (elapsed * (isSelected ? 1.15 : 0.8) + ring.userData.phase) % 1;
-          const s = isSelected ? 0.9 + cycle * 2.9 : 0.85 + cycle * 2.0;
+          const s = isSelected ? 0.9 + cycle * 2.7 : 0.85 + cycle * 1.9;
           ring.scale.set(s, s, 1);
           ring.material.opacity = (1 - cycle) * (isSelected ? 0.95 : 0.72);
         });
 
         quakeRings.forEach((qr) => {
           const cycle = (elapsed * 0.85 + qr.userData.phase) % 1;
-          const s = 0.8 + cycle * (1.7 + Math.max(0, qr.userData.mag - 2) * 0.4);
+          const s = 0.8 + cycle * (1.6 + Math.max(0, qr.userData.mag - 2) * 0.38);
           qr.scale.set(s, s, 1);
           qr.material.opacity = (1 - cycle) * 0.82;
         });
@@ -717,7 +1038,7 @@ export default function HolographicGlobe3D({
       renderer.dispose();
       dom.remove();
     };
-  }, [reduced]);
+  }, [reduced, focusNode]);
 
   const isLive = liveMeta.status === "live";
   const topQuake = liveMeta.quakes[0] || null;
@@ -731,14 +1052,14 @@ export default function HolographicGlobe3D({
     <div
       className={
         heroLead
-          ? "relative h-[360px] sm:h-[430px] lg:h-[470px] w-full overflow-hidden"
-          : "relative h-[330px] sm:h-[370px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#13284f_0%,#0b1831_58%,#060d1c_100%)]"
+          ? "relative h-[380px] sm:h-[450px] lg:h-[510px] w-full overflow-hidden"
+          : "relative h-[350px] sm:h-[400px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#13284f_0%,#0b1831_58%,#060d1c_100%)]"
       }
     >
       {heroLead && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_52%_50%,rgba(29,78,216,0.16)_0%,rgba(29,78,216,0.05)_44%,transparent_70%)] dark:bg-[radial-gradient(circle_at_52%_50%,rgba(59,130,246,0.24)_0%,rgba(16,37,74,0.14)_46%,transparent_72%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_52%_50%,rgba(26,70,196,0.16)_0%,rgba(26,70,196,0.05)_44%,transparent_70%)] dark:bg-[radial-gradient(circle_at_52%_50%,rgba(59,130,246,0.24)_0%,rgba(16,37,74,0.14)_46%,transparent_72%)]"
         />
       )}
       {webglFailed ? (
@@ -749,7 +1070,7 @@ export default function HolographicGlobe3D({
         <div
           ref={mountRef}
           className="relative h-full w-full overflow-hidden"
-          aria-label="Interactive 3D Earth showing live weather and seismic monitoring across all 54 African countries"
+          aria-label="Interactive photorealistic 3D Earth focused on all 54 African countries"
         />
       )}
 
@@ -757,7 +1078,7 @@ export default function HolographicGlobe3D({
       <div className="absolute right-2 sm:right-3 top-2 sm:top-3 flex items-center overflow-hidden rounded-lg border border-line bg-panel/92 backdrop-blur-md divide-x divide-line text-[13px] font-medium text-bone shadow-sm">
         <button
           type="button"
-          onClick={() => adjustZoom(-0.7)}
+          onClick={() => adjustZoom(-0.55)}
           aria-label="Zoom in"
           className="px-2.5 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
         >
@@ -765,7 +1086,7 @@ export default function HolographicGlobe3D({
         </button>
         <button
           type="button"
-          onClick={() => adjustZoom(0.7)}
+          onClick={() => adjustZoom(0.55)}
           aria-label="Zoom out"
           className="px-2.5 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
         >
@@ -773,10 +1094,17 @@ export default function HolographicGlobe3D({
         </button>
         <button
           type="button"
+          onClick={toggleRegions}
+          className="px-3 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
+        >
+          {showRegions ? "Satellite" : "Regions"}
+        </button>
+        <button
+          type="button"
           onClick={toggleLighting}
           className="px-3 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
         >
-          {lightingMode === "day" ? "Night view" : "Day view"}
+          {lightingMode === "day" ? "Night" : "Day"}
         </button>
         <button
           type="button"
@@ -790,7 +1118,7 @@ export default function HolographicGlobe3D({
       {/* Bottom-Left Live Country Readout */}
       <div className="pointer-events-none absolute left-2 sm:left-3 bottom-2 sm:bottom-3 max-w-[320px] rounded-xl border border-line bg-panel/95 backdrop-blur-md px-4 py-3 shadow-sm">
         <p className="text-[13px] text-slate tabular-nums">
-          {activeNode.coords} · {isLive ? "Live" : "Updating"}
+          {activeNode.region} · {isLive ? "Live" : "Updating"}
         </p>
         <p className="mt-0.5 text-base font-bold text-bone">
           {activeNode.name}
@@ -836,12 +1164,11 @@ export default function HolographicGlobe3D({
     <div
       className={
         heroLead
-          ? "border-t border-line/80 bg-panel/80 backdrop-blur-md"
+          ? "border-t border-line/80 bg-panel/85 backdrop-blur-md"
           : "border-t border-line bg-panel"
       }
     >
       <div className={heroLead ? "mx-auto max-w-7xl px-5 sm:px-8" : ""}>
-        {/* Status + Region Filter Bar + Instant Search */}
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-bone">
@@ -880,7 +1207,7 @@ export default function HolographicGlobe3D({
                     type="button"
                     role="tab"
                     aria-selected={on}
-                    onClick={() => setRegionFilter(f.id)}
+                    onClick={() => selectRegionFilter(f.id)}
                     className={`rounded-md px-2.5 py-1 text-[13px] font-medium transition-[background-color,color] duration-150 ease-monjed ${
                       on
                         ? f.id === "Alerts"
@@ -980,7 +1307,7 @@ export default function HolographicGlobe3D({
   if (heroLead) {
     return (
       <div className="w-full">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-20 pb-4 sm:pt-24 lg:pt-24 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-20 pb-3 sm:pt-24 lg:pt-24 lg:pb-4 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
           <div className="min-w-0 lg:col-span-5">{heroLead}</div>
           <div className="min-w-0 lg:col-span-7">{globeViewport}</div>
         </div>
