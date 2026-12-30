@@ -191,7 +191,7 @@ export default function Landing() {
         rescue.
       </p>
 
-      <div className="mt-7 flex flex-wrap items-center gap-5">
+      <div className="mt-7 flex flex-wrap items-center gap-3.5">
         <Link
           to={mapTo}
           state={mapState}
@@ -202,17 +202,17 @@ export default function Landing() {
 
         <Link
           to="/help"
-          className="inline-flex items-center gap-2.5 py-2 text-sm font-semibold text-crimson hover:underline transition-colors duration-150 ease-monjed"
+          className="inline-flex items-center gap-2.5 rounded-lg bg-red-600 hover:bg-red-700 px-5 py-3.5 text-sm font-semibold text-white shadow-md shadow-red-600/25 active:scale-[0.98] transition-[background-color,box-shadow,transform] duration-200 ease-monjed"
         >
           <span
             className="relative flex h-3 w-3 items-center justify-center"
             aria-hidden="true"
           >
-            <span className="sos-wave-outer absolute inline-flex h-full w-full rounded-full bg-crimson/55" />
-            <span className="sos-wave-inner absolute inline-flex h-full w-full rounded-full bg-crimson/70" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-crimson" />
+            <span className="sos-wave-outer absolute inline-flex h-full w-full rounded-full bg-white/80" />
+            <span className="sos-wave-inner absolute inline-flex h-full w-full rounded-full bg-white/90" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.95)]" />
           </span>
-          Request emergency help
+          Request Emergency Help
         </Link>
       </div>
     </motion.div>
