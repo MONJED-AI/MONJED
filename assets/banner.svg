@@ -1,152 +1,210 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="100%" role="img" aria-label="MONJED — Multi-Hazard Early Warning and Community Resilience Platform">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="100%" role="img" aria-label="MONJED — Continental Multi-Hazard Early Warning Platform">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#050A14"/>
-      <stop offset="50%" stop-color="#0B1528"/>
-      <stop offset="100%" stop-color="#070E1D"/>
+      <stop offset="0%" stop-color="#040914"/>
+      <stop offset="50%" stop-color="#0B1730"/>
+      <stop offset="100%" stop-color="#061022"/>
     </linearGradient>
     <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.45"/>
-      <stop offset="55%" stop-color="#1D4ED8" stop-opacity="0.14"/>
-      <stop offset="100%" stop-color="#050A14" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0.52"/>
+      <stop offset="50%" stop-color="#0D9488" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#040914" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="emeraldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="55%" stop-color="#93C5FD"/>
-      <stop offset="100%" stop-color="#2DD4BF"/>
+      <stop offset="48%" stop-color="#93C5FD"/>
+      <stop offset="100%" stop-color="#34D399"/>
     </linearGradient>
     <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.7"/>
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.72"/>
       <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="horizonSweep" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563EB" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#34D399" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="gridFade" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#3B82F6" stop-opacity="0"/>
       <stop offset="50%" stop-color="#3B82F6" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.08"/>
     </linearGradient>
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
     <clipPath id="rounded">
-      <rect width="1200" height="340" rx="20"/>
+      <rect width="1200" height="360" rx="20"/>
     </clipPath>
   </defs>
 
   <g clip-path="url(#rounded)">
-    <!-- Deep obsidian background -->
-    <rect width="1200" height="340" fill="url(#bg)"/>
+    <!-- Deep maritime obsidian canvas -->
+    <rect width="1200" height="360" fill="url(#bg)"/>
+
+    <!-- Animated top horizon telemetry sweep -->
+    <rect x="-320" y="0" width="320" height="3" fill="url(#horizonSweep)">
+      <animate attributeName="x" from="-320" to="1200" dur="4.2s" repeatCount="indefinite"/>
+    </rect>
 
     <!-- 3D Perspective Horizon Grid -->
     <g stroke="url(#gridFade)" stroke-width="1" opacity="0.65">
-      <line x1="0" y1="230" x2="1200" y2="230"/>
-      <line x1="0" y1="255" x2="1200" y2="255"/>
-      <line x1="0" y1="286" x2="1200" y2="286"/>
-      <line x1="0" y1="322" x2="1200" y2="322"/>
-      <line x1="600" y1="190" x2="50" y2="340"/>
-      <line x1="600" y1="190" x2="220" y2="340"/>
-      <line x1="600" y1="190" x2="410" y2="340"/>
-      <line x1="600" y1="190" x2="600" y2="340"/>
-      <line x1="600" y1="190" x2="790" y2="340"/>
-      <line x1="600" y1="190" x2="980" y2="340"/>
-      <line x1="600" y1="190" x2="1150" y2="340"/>
+      <line x1="0" y1="246" x2="1200" y2="246"/>
+      <line x1="0" y1="272" x2="1200" y2="272"/>
+      <line x1="0" y1="304" x2="1200" y2="304"/>
+      <line x1="0" y1="340" x2="1200" y2="340"/>
+      <line x1="600" y1="200" x2="40" y2="360"/>
+      <line x1="600" y1="200" x2="220" y2="360"/>
+      <line x1="600" y1="200" x2="410" y2="360"/>
+      <line x1="600" y1="200" x2="600" y2="360"/>
+      <line x1="600" y1="200" x2="790" y2="360"/>
+      <line x1="600" y1="200" x2="980" y2="360"/>
+      <line x1="600" y1="200" x2="1160" y2="360"/>
     </g>
 
-    <!-- Ambient Glow behind Radar -->
-    <circle cx="965" cy="170" r="190" fill="url(#radarGlow)"/>
-    <circle cx="220" cy="90" r="160" fill="url(#radarGlow)" opacity="0.45"/>
+    <!-- Ambient Glows -->
+    <circle cx="965" cy="180" r="205" fill="url(#radarGlow)"/>
+    <circle cx="210" cy="95" r="170" fill="url(#radarGlow)" opacity="0.4"/>
 
-    <!-- Animated Signal Pulse Wave -->
-    <path d="M 0 265 Q 150 245, 300 265 T 600 265 T 900 265 T 1200 265"
-          fill="none" stroke="#2DD4BF" stroke-width="1.5" stroke-opacity="0.35">
-      <animate attributeName="d" dur="6s" repeatCount="indefinite"
-        values="M 0 265 Q 150 240, 300 265 T 600 265 T 900 265 T 1200 265;
-                M 0 265 Q 150 290, 300 265 T 600 265 T 900 265 T 1200 265;
-                M 0 265 Q 150 240, 300 265 T 600 265 T 900 265 T 1200 265"/>
+    <!-- Dual Animated Telemetry Waves -->
+    <path d="M 0 282 Q 150 258, 300 282 T 600 282 T 900 282 T 1200 282"
+          fill="none" stroke="#34D399" stroke-width="1.6" stroke-opacity="0.38">
+      <animate attributeName="d" dur="5.5s" repeatCount="indefinite"
+        values="M 0 282 Q 150 254, 300 282 T 600 282 T 900 282 T 1200 282;
+                M 0 282 Q 150 310, 300 282 T 600 282 T 900 282 T 1200 282;
+                M 0 282 Q 150 254, 300 282 T 600 282 T 900 282 T 1200 282"/>
+    </path>
+    <path d="M 0 302 Q 180 326, 360 302 T 720 302 T 1080 302 T 1440 302"
+          fill="none" stroke="#60A5FA" stroke-width="1.2" stroke-opacity="0.3">
+      <animate attributeName="d" dur="7s" repeatCount="indefinite"
+        values="M 0 302 Q 180 326, 360 302 T 720 302 T 1080 302 T 1440 302;
+                M 0 302 Q 180 278, 360 302 T 720 302 T 1080 302 T 1440 302;
+                M 0 302 Q 180 326, 360 302 T 720 302 T 1080 302 T 1440 302"/>
     </path>
 
-    <!-- Animated 3D Radar Emblem (Right Side) -->
-    <g transform="translate(965, 170)">
-      <!-- Expanding pulse ring -->
-      <circle r="45" fill="none" stroke="#2DD4BF" stroke-width="1.5" opacity="0.7">
-        <animate attributeName="r" from="40" to="135" dur="3.4s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" from="0.75" to="0" dur="3.4s" repeatCount="indefinite"/>
+    <!-- Animated Continental Radar Emblem (Right Side) -->
+    <g transform="translate(965, 180)">
+      <!-- Triple Expanding Sonar Pulses -->
+      <circle r="44" fill="none" stroke="#34D399" stroke-width="1.8" opacity="0.75">
+        <animate attributeName="r" from="38" to="146" dur="3.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" from="0.8" to="0" dur="3.6s" repeatCount="indefinite"/>
       </circle>
-      <circle r="45" fill="none" stroke="#60A5FA" stroke-width="1.2" opacity="0.6">
-        <animate attributeName="r" from="40" to="135" dur="3.4s" begin="1.7s" repeatCount="indefinite"/>
-        <animate attributeName="opacity" from="0.6" to="0" dur="3.4s" begin="1.7s" repeatCount="indefinite"/>
+      <circle r="44" fill="none" stroke="#60A5FA" stroke-width="1.4" opacity="0.65">
+        <animate attributeName="r" from="38" to="146" dur="3.6s" begin="1.2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" from="0.65" to="0" dur="3.6s" begin="1.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="44" fill="none" stroke="#34D399" stroke-width="1.2" opacity="0.55">
+        <animate attributeName="r" from="38" to="146" dur="3.6s" begin="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" from="0.55" to="0" dur="3.6s" begin="2.4s" repeatCount="indefinite"/>
       </circle>
 
-      <!-- Concentric structural rings -->
-      <circle r="118" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-opacity="0.35" stroke-dasharray="8 6">
-        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="32s" repeatCount="indefinite"/>
+      <!-- Counter-Rotating Orbital Rings -->
+      <circle r="128" fill="none" stroke="#3B82F6" stroke-width="1.5" stroke-opacity="0.38" stroke-dasharray="9 6">
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="28s" repeatCount="indefinite"/>
       </circle>
-      <circle r="88" fill="none" stroke="#60A5FA" stroke-width="2" stroke-opacity="0.5"/>
-      <circle r="58" fill="#1D4ED8" fill-opacity="0.28" stroke="#60A5FA" stroke-width="1.5" stroke-opacity="0.7"/>
+      <circle r="96" fill="none" stroke="#60A5FA" stroke-width="1.8" stroke-opacity="0.48" stroke-dasharray="16 8">
+        <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="22s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="62" fill="#1D4ED8" fill-opacity="0.25" stroke="#60A5FA" stroke-width="1.5" stroke-opacity="0.72"/>
+
+      <!-- Crosshair Axes -->
+      <line x1="-132" y1="0" x2="132" y2="0" stroke="#60A5FA" stroke-opacity="0.18" stroke-width="1"/>
+      <line x1="0" y1="-132" x2="0" y2="132" stroke="#60A5FA" stroke-opacity="0.18" stroke-width="1"/>
 
       <!-- Rotating Radar Sweep Wedge -->
       <g>
-        <path d="M 0 0 L 0 -116 A 116 116 0 0 1 82 -82 Z" fill="url(#sweepGrad)"/>
-        <line x1="0" y1="0" x2="0" y2="-116" stroke="#2DD4BF" stroke-width="2" filter="url(#glow)"/>
-        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4.5s" repeatCount="indefinite"/>
+        <path d="M 0 0 L 0 -126 A 126 126 0 0 1 89 -89 Z" fill="url(#sweepGrad)"/>
+        <line x1="0" y1="0" x2="0" y2="-126" stroke="#34D399" stroke-width="2.2" filter="url(#glow)"/>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4.2s" repeatCount="indefinite"/>
       </g>
 
-      <!-- Core Node -->
-      <circle r="13" fill="#FFFFFF" filter="url(#glow)"/>
-      <circle r="6" fill="#2DD4BF"/>
+      <!-- Live Pulsing Station Pings -->
+      <g transform="translate(58, -56)">
+        <circle r="14" fill="url(#emeraldGlow)">
+          <animate attributeName="opacity" values="0.35;0.95;0.35" dur="2.1s" repeatCount="indefinite"/>
+        </circle>
+        <circle r="4.8" fill="#10B981" stroke="#FFFFFF" stroke-width="1.2"/>
+      </g>
+      <g transform="translate(-74, 46)">
+        <circle r="11" fill="none" stroke="#F59E0B" stroke-width="1.4">
+          <animate attributeName="r" from="5" to="17" dur="2s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" from="0.9" to="0" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <circle r="4.8" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.2"/>
+      </g>
+      <g transform="translate(76, 38)">
+        <circle r="11" fill="none" stroke="#EF4444" stroke-width="1.4">
+          <animate attributeName="r" from="5" to="19" dur="1.7s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" from="0.95" to="0" dur="1.7s" repeatCount="indefinite"/>
+        </circle>
+        <circle r="5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.2"/>
+      </g>
+      <g transform="translate(-44, -68)">
+        <circle r="4.2" fill="#10B981" stroke="#FFFFFF" stroke-width="1.1">
+          <animate attributeName="opacity" values="0.45;1;0.45" dur="2.6s" repeatCount="indefinite"/>
+        </circle>
+      </g>
 
-      <!-- Hazard & Detection Pings -->
-      <circle cx="56" cy="-52" r="5" fill="#2DD4BF" filter="url(#glow)">
-        <animate attributeName="opacity" values="0.3;1;0.3" dur="2.2s" repeatCount="indefinite"/>
-      </circle>
-      <circle cx="-68" cy="42" r="4.5" fill="#F59E0B" filter="url(#glow)">
-        <animate attributeName="opacity" values="0.25;1;0.25" dur="1.8s" repeatCount="indefinite"/>
-      </circle>
+      <!-- Core Beacon -->
+      <circle r="14" fill="#FFFFFF" filter="url(#glow)"/>
+      <circle r="6.5" fill="#10B981"/>
     </g>
 
-    <!-- Left Content Block -->
-    <g transform="translate(68, 62)">
-      <!-- Live Status Pill -->
-      <rect x="0" y="0" width="340" height="30" rx="15" fill="#0F1D3A" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1"/>
-      <circle cx="18" cy="15" r="4.5" fill="#2DD4BF">
-        <animate attributeName="opacity" values="0.35;1;0.35" dur="1.6s" repeatCount="indefinite"/>
+    <!-- Left Editorial Content Block -->
+    <g transform="translate(64, 52)">
+      <!-- Live Production Status Pill -->
+      <rect x="0" y="0" width="388" height="30" rx="15" fill="#0F1D3A" stroke="#34D399" stroke-opacity="0.5" stroke-width="1"/>
+      <circle cx="18" cy="15" r="7" fill="#34D399" opacity="0.25">
+        <animate attributeName="r" from="4" to="10" dur="1.8s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" from="0.65" to="0" dur="1.8s" repeatCount="indefinite"/>
       </circle>
-      <text x="32" y="19" fill="#99F6E4" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.4">
-        PRODUCTION v1.0.0 · LIVE ON VERCEL
+      <circle cx="18" cy="15" r="4.5" fill="#10B981"/>
+      <text x="34" y="19" fill="#A7F3D0" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="11.5" font-weight="700" letter-spacing="1.3">
+        LIVE CONTINENTAL WATCH · ALL 54 AFRICAN NATIONS
       </text>
 
       <!-- Main Title -->
-      <text x="0" y="106" fill="url(#titleGrad)" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="68" font-weight="900" letter-spacing="3">
+      <text x="0" y="108" fill="url(#titleGrad)" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="72" font-weight="900" letter-spacing="3.5">
         MONJED
       </text>
 
       <!-- Subtitle -->
-      <text x="2" y="142" fill="#CBD5E1" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="19" font-weight="500" letter-spacing="0.4">
-        Multi-Hazard Early Warning &amp; Community Resilience Platform
+      <text x="2" y="145" fill="#E2E8F0" font-family="'Segoe UI', Inter, system-ui, sans-serif" font-size="19" font-weight="500" letter-spacing="0.3">
+        Multi-Hazard Early Warning, Voice Alerts &amp; Local Rescue Platform
       </text>
 
-      <!-- Tagline Pill -->
-      <text x="2" y="182" fill="#F59E0B" font-family="'Consolas', 'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="1.2">
+      <!-- Core Rule -->
+      <text x="2" y="182" fill="#FBBF24" font-family="'Consolas', 'JetBrains Mono', monospace" font-size="14" font-weight="700" letter-spacing="1.3">
         THE SYSTEM DECIDES. AI COMMUNICATES.
       </text>
 
-      <!-- Mini Telemetry Bar -->
-      <g transform="translate(0, 206)">
-        <rect x="0" y="0" width="176" height="28" rx="6" fill="#0F172A" stroke="#1E3A8A" stroke-width="1"/>
-        <text x="14" y="18" fill="#60A5FA" font-family="'Consolas', monospace" font-size="11" font-weight="700">FLOOD + SEISMIC</text>
+      <!-- Live Capability Badges -->
+      <g transform="translate(0, 210)">
+        <rect x="0" y="0" width="164" height="30" rx="7" fill="#0F172A" stroke="#1D4ED8" stroke-width="1"/>
+        <circle cx="14" cy="15" r="3.5" fill="#10B981">
+          <animate attributeName="opacity" values="0.4;1;0.4" dur="1.8s" repeatCount="indefinite"/>
+        </circle>
+        <text x="26" y="19" fill="#93C5FD" font-family="'Consolas', monospace" font-size="11" font-weight="700">54 NATIONS LIVE</text>
 
-        <rect x="188" y="0" width="184" height="28" rx="6" fill="#0F172A" stroke="#115E59" stroke-width="1"/>
-        <text x="202" y="18" fill="#2DD4BF" font-family="'Consolas', monospace" font-size="11" font-weight="700">REAL-TIME DETECTION</text>
+        <rect x="176" y="0" width="194" height="30" rx="7" fill="#0F172A" stroke="#0F766E" stroke-width="1"/>
+        <text x="190" y="19" fill="#5EEAD4" font-family="'Consolas', monospace" font-size="11" font-weight="700">OPEN-METEO · USGS · NASA</text>
 
-        <rect x="384" y="0" width="174" height="28" rx="6" fill="#0F172A" stroke="#78350F" stroke-width="1"/>
-        <text x="398" y="18" fill="#FBBF24" font-family="'Consolas', monospace" font-size="11" font-weight="700">SMS · LORA · 4 LANGS</text>
+        <rect x="382" y="0" width="182" height="30" rx="7" fill="#0F172A" stroke="#92400E" stroke-width="1"/>
+        <text x="396" y="19" fill="#FDE68A" font-family="'Consolas', monospace" font-size="11" font-weight="700">EN · AR · FR · SW VOICE</text>
+
+        <rect x="576" y="0" width="166" height="30" rx="7" fill="#0F172A" stroke="#9F1239" stroke-width="1"/>
+        <text x="590" y="19" fill="#FDA4AF" font-family="'Consolas', monospace" font-size="11" font-weight="700">LORA AES-256-CTR</text>
       </g>
     </g>
 
     <!-- Outer Border -->
-    <rect x="1" y="1" width="1198" height="338" rx="19" fill="none" stroke="#1E3A8A" stroke-opacity="0.65" stroke-width="1.5"/>
+    <rect x="1" y="1" width="1198" height="358" rx="19" fill="none" stroke="#1E3A8A" stroke-opacity="0.7" stroke-width="1.5"/>
   </g>
 </svg>

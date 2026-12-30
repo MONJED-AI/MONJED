@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="100%" role="img" aria-label="MONJED 3D Layered Architecture Pipeline">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 290" width="100%" role="img" aria-label="MONJED End-to-End Deterministic Resilience Pipeline">
   <defs>
     <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#060C18"/>
+      <stop offset="0%" stop-color="#050B16"/>
       <stop offset="100%" stop-color="#0C172B"/>
     </linearGradient>
     <linearGradient id="cardBlue" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.92"/>
+      <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.94"/>
     </linearGradient>
     <linearGradient id="cardTeal" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.92"/>
+      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.58"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.94"/>
     </linearGradient>
     <linearGradient id="cardAmber" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#B45309" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.92"/>
+      <stop offset="0%" stop-color="#B45309" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.94"/>
     </linearGradient>
     <filter id="neon" x="-30%" y="-30%" width="160%" height="160%">
       <feGaussianBlur stdDeviation="3" result="blur"/>
@@ -25,7 +25,7 @@
     </filter>
   </defs>
 
-  <rect width="1200" height="280" rx="18" fill="url(#archBg)" stroke="#1E3A8A" stroke-opacity="0.55" stroke-width="1.5"/>
+  <rect width="1200" height="290" rx="18" fill="url(#archBg)" stroke="#1E3A8A" stroke-opacity="0.58" stroke-width="1.5"/>
 
   <!-- Header -->
   <text x="600" y="36" text-anchor="middle" fill="#94A3B8" font-family="'Consolas', monospace" font-size="12" font-weight="700" letter-spacing="3">
@@ -33,82 +33,88 @@
   </text>
 
   <!-- Connector Paths -->
-  <path id="flow1" d="M 218 145 L 266 145" stroke="#3B82F6" stroke-width="2.5" stroke-dasharray="6 4"/>
-  <path id="flow2" d="M 446 145 L 494 145" stroke="#60A5FA" stroke-width="2.5" stroke-dasharray="6 4"/>
-  <path id="flow3" d="M 674 145 L 722 145" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="6 4"/>
-  <path id="flow4" d="M 902 145 L 950 145" stroke="#2DD4BF" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <path d="M 218 148 L 266 148" stroke="#3B82F6" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <path d="M 446 148 L 494 148" stroke="#60A5FA" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <path d="M 674 148 L 722 148" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <path d="M 902 148 L 950 148" stroke="#10B981" stroke-width="2.5" stroke-dasharray="6 4"/>
 
-  <!-- Animated Data Packets -->
+  <!-- Dual Animated Data Packets per Link -->
   <circle r="4.5" fill="#60A5FA" filter="url(#neon)">
-    <animateMotion dur="1.8s" repeatCount="indefinite" path="M 218 145 L 266 145"/>
+    <animateMotion dur="1.7s" repeatCount="indefinite" path="M 218 148 L 266 148"/>
+  </circle>
+  <circle r="3" fill="#BFDBFE" opacity="0.8">
+    <animateMotion dur="1.7s" begin="0.85s" repeatCount="indefinite" path="M 218 148 L 266 148"/>
   </circle>
   <circle r="4.5" fill="#93C5FD" filter="url(#neon)">
-    <animateMotion dur="1.8s" begin="0.35s" repeatCount="indefinite" path="M 446 145 L 494 145"/>
+    <animateMotion dur="1.7s" begin="0.3s" repeatCount="indefinite" path="M 446 148 L 494 148"/>
   </circle>
   <circle r="4.5" fill="#FBBF24" filter="url(#neon)">
-    <animateMotion dur="1.8s" begin="0.7s" repeatCount="indefinite" path="M 674 145 L 722 145"/>
+    <animateMotion dur="1.7s" begin="0.6s" repeatCount="indefinite" path="M 674 148 L 722 148"/>
   </circle>
-  <circle r="4.5" fill="#2DD4BF" filter="url(#neon)">
-    <animateMotion dur="1.8s" begin="1.05s" repeatCount="indefinite" path="M 902 145 L 950 145"/>
+  <circle r="4.5" fill="#34D399" filter="url(#neon)">
+    <animateMotion dur="1.7s" begin="0.9s" repeatCount="indefinite" path="M 902 148 L 950 148"/>
+  </circle>
+  <circle r="3" fill="#A7F3D0" opacity="0.85">
+    <animateMotion dur="1.7s" begin="1.75s" repeatCount="indefinite" path="M 902 148 L 950 148"/>
   </circle>
 
   <!-- Node 1: Signals -->
-  <g transform="translate(38, 72)">
-    <rect x="6" y="8" width="180" height="146" rx="14" fill="#020617" opacity="0.8"/>
-    <rect width="180" height="146" rx="14" fill="url(#cardBlue)" stroke="#3B82F6" stroke-width="1.4"/>
+  <g transform="translate(38, 70)">
+    <rect x="6" y="8" width="180" height="156" rx="14" fill="#020617" opacity="0.8"/>
+    <rect width="180" height="156" rx="14" fill="url(#cardBlue)" stroke="#3B82F6" stroke-width="1.4"/>
     <text x="90" y="34" text-anchor="middle" fill="#60A5FA" font-family="'Consolas', monospace" font-size="11" font-weight="700">01 · SIGNALS</text>
     <text x="90" y="62" text-anchor="middle" fill="#F8FAFC" font-family="'Segoe UI', sans-serif" font-size="16" font-weight="800">Multi-Source</text>
-    <text x="90" y="84" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">USGS · NASA POWER</text>
-    <text x="90" y="104" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">GDACS · Community</text>
-    <text x="90" y="124" text-anchor="middle" fill="#93C5FD" font-family="'Consolas', monospace" font-size="11">ESP32 + LoRa 433MHz</text>
+    <text x="90" y="85" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Open-Meteo · USGS</text>
+    <text x="90" y="105" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">NASA · GDACS · Ground</text>
+    <text x="90" y="132" text-anchor="middle" fill="#93C5FD" font-family="'Consolas', monospace" font-size="10.5">ESP32 + LoRa AES-256</text>
   </g>
 
   <!-- Node 2: Risk Engines -->
-  <g transform="translate(266, 72)">
-    <rect x="6" y="8" width="180" height="146" rx="14" fill="#020617" opacity="0.8"/>
-    <rect width="180" height="146" rx="14" fill="url(#cardBlue)" stroke="#60A5FA" stroke-width="1.4"/>
+  <g transform="translate(266, 70)">
+    <rect x="6" y="8" width="180" height="156" rx="14" fill="#020617" opacity="0.8"/>
+    <rect width="180" height="156" rx="14" fill="url(#cardBlue)" stroke="#60A5FA" stroke-width="1.4"/>
     <text x="90" y="34" text-anchor="middle" fill="#93C5FD" font-family="'Consolas', monospace" font-size="11" font-weight="700">02 · RISK ENGINES</text>
     <text x="90" y="62" text-anchor="middle" fill="#F8FAFC" font-family="'Segoe UI', sans-serif" font-size="16" font-weight="800">Independent</text>
-    <text x="90" y="84" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Flood Risk Engine</text>
-    <text x="90" y="104" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Earthquake Engine</text>
-    <text x="90" y="124" text-anchor="middle" fill="#93C5FD" font-family="'Consolas', monospace" font-size="11">0-100 Score + Confidence</text>
+    <text x="90" y="85" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Flood Risk Engine</text>
+    <text x="90" y="105" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Earthquake Engine</text>
+    <text x="90" y="132" text-anchor="middle" fill="#93C5FD" font-family="'Consolas', monospace" font-size="10.5">0–100 Score + Reasons</text>
   </g>
 
-  <!-- Node 3: Decision Engine -->
-  <g transform="translate(494, 72)">
-    <rect x="6" y="8" width="180" height="146" rx="14" fill="#020617" opacity="0.8"/>
-    <rect width="180" height="146" rx="14" fill="url(#cardAmber)" stroke="#F59E0B" stroke-width="1.6"/>
+  <!-- Node 3: Decision Core -->
+  <g transform="translate(494, 70)">
+    <rect x="6" y="8" width="180" height="156" rx="14" fill="#020617" opacity="0.8"/>
+    <rect width="180" height="156" rx="14" fill="url(#cardAmber)" stroke="#F59E0B" stroke-width="1.6"/>
     <text x="90" y="34" text-anchor="middle" fill="#FBBF24" font-family="'Consolas', monospace" font-size="11" font-weight="700">03 · TRUTH CORE</text>
     <text x="90" y="62" text-anchor="middle" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="16" font-weight="800">Decision Engine</text>
-    <text x="90" y="84" text-anchor="middle" fill="#FDE68A" font-family="'Segoe UI', sans-serif" font-size="12">Deterministic Rules</text>
-    <text x="90" y="104" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Accessibility Context</text>
-    <text x="90" y="124" text-anchor="middle" fill="#FBBF24" font-family="'Consolas', monospace" font-size="11">Human Escalation</text>
+    <text x="90" y="85" text-anchor="middle" fill="#FDE68A" font-family="'Segoe UI', sans-serif" font-size="12">Deterministic Rules</text>
+    <text x="90" y="105" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Accessibility Context</text>
+    <text x="90" y="132" text-anchor="middle" fill="#FBBF24" font-family="'Consolas', monospace" font-size="10.5">Human Escalation</text>
   </g>
 
   <!-- Node 4: Controlled AI -->
-  <g transform="translate(722, 72)">
-    <rect x="6" y="8" width="180" height="146" rx="14" fill="#020617" opacity="0.8"/>
-    <rect width="180" height="146" rx="14" fill="url(#cardTeal)" stroke="#2DD4BF" stroke-width="1.4"/>
+  <g transform="translate(722, 70)">
+    <rect x="6" y="8" width="180" height="156" rx="14" fill="#020617" opacity="0.8"/>
+    <rect width="180" height="156" rx="14" fill="url(#cardTeal)" stroke="#2DD4BF" stroke-width="1.4"/>
     <text x="90" y="34" text-anchor="middle" fill="#5EEAD4" font-family="'Consolas', monospace" font-size="11" font-weight="700">04 · CONTROLLED AI</text>
     <text x="90" y="62" text-anchor="middle" fill="#F8FAFC" font-family="'Segoe UI', sans-serif" font-size="16" font-weight="800">AI + Validator</text>
-    <text x="90" y="84" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Strict JSON Schema</text>
-    <text x="90" y="104" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Zero Hallucination Gate</text>
-    <text x="90" y="124" text-anchor="middle" fill="#5EEAD4" font-family="'Consolas', monospace" font-size="11">EN · AR · FR · SW</text>
+    <text x="90" y="85" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Strict JSON Schema</text>
+    <text x="90" y="105" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Zero-Hallucination Gate</text>
+    <text x="90" y="132" text-anchor="middle" fill="#5EEAD4" font-family="'Consolas', monospace" font-size="10.5">EN · AR · FR · SW + Voice</text>
   </g>
 
-  <!-- Node 5: Action -->
-  <g transform="translate(950, 72)">
-    <rect x="6" y="8" width="212" height="146" rx="14" fill="#020617" opacity="0.8"/>
-    <rect width="212" height="146" rx="14" fill="url(#cardTeal)" stroke="#2DD4BF" stroke-width="1.6"/>
-    <text x="106" y="34" text-anchor="middle" fill="#2DD4BF" font-family="'Consolas', monospace" font-size="11" font-weight="700">05 · RESILIENT ACTION</text>
+  <!-- Node 5: Multi-Channel Action -->
+  <g transform="translate(950, 70)">
+    <rect x="6" y="8" width="212" height="156" rx="14" fill="#020617" opacity="0.8"/>
+    <rect width="212" height="156" rx="14" fill="url(#cardTeal)" stroke="#10B981" stroke-width="1.6"/>
+    <text x="106" y="34" text-anchor="middle" fill="#34D399" font-family="'Consolas', monospace" font-size="11" font-weight="700">05 · RESILIENT ACTION</text>
     <text x="106" y="62" text-anchor="middle" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="16" font-weight="800">Multi-Channel</text>
-    <text x="106" y="84" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Live Risk Map &amp; Web Alerts</text>
-    <text x="106" y="104" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Volunteer Auto-Dispatch</text>
-    <text x="106" y="124" text-anchor="middle" fill="#99F6E4" font-family="'Consolas', monospace" font-size="11">Africa's Talking SMS</text>
+    <text x="106" y="85" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">54-Nation Live Map &amp; RTL UI</text>
+    <text x="106" y="105" text-anchor="middle" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="12">Volunteer Auto-Dispatch</text>
+    <text x="106" y="132" text-anchor="middle" fill="#A7F3D0" font-family="'Consolas', monospace" font-size="10.5">Voice · SMS · Ops Twin</text>
   </g>
 
   <!-- Footer Caption -->
-  <text x="600" y="256" text-anchor="middle" fill="#64748B" font-family="'Consolas', monospace" font-size="11">
+  <text x="600" y="264" text-anchor="middle" fill="#64748B" font-family="'Consolas', monospace" font-size="11">
     AI NEVER CALCULATES RISK · AI NEVER OVERRIDES SAFETY ACTIONS · PERSISTED IN MONGODB
   </text>
 </svg>

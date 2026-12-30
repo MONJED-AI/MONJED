@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="100%" role="img" aria-label="MONJED Zero-Trust LoRa and Multi-Device Cyber Defense Shield">
+  <defs>
+    <linearGradient id="sBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050914"/>
+      <stop offset="100%" stop-color="#0E182E"/>
+    </linearGradient>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+    <filter id="sGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="250" rx="18" fill="url(#sBg)" stroke="#1E3A8A" stroke-opacity="0.6" stroke-width="1.5"/>
+
+  <text x="42" y="36" fill="#94A3B8" font-family="'Consolas', monospace" font-size="11.5" font-weight="700" letter-spacing="2.2">
+    ZERO-TRUST LORA CRYPTOGRAPHIC GATEWAY &amp; MULTI-DEVICE SESSION DEFENSE
+  </text>
+
+  <!-- Animated Central Shield (Left) -->
+  <g transform="translate(132, 138)">
+    <circle r="76" fill="none" stroke="#3B82F6" stroke-width="1.4" stroke-opacity="0.4" stroke-dasharray="8 6">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="20s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="58" fill="none" stroke="#10B981" stroke-width="1.2" stroke-opacity="0.55">
+      <animate attributeName="r" from="46" to="76" dur="2.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" from="0.7" to="0" dur="2.8s" repeatCount="indefinite"/>
+    </circle>
+    <path d="M0,-44 L36,-28 L36,6 C36,28 18,44 0,52 C-18,44 -36,28 -36,6 L-36,-28 Z"
+          fill="#0F2242" stroke="url(#shieldGrad)" stroke-width="2.6" filter="url(#sGlow)"/>
+    <path d="M-12,2 L-3,11 L15,-9" fill="none" stroke="#34D399" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Encrypted Packet Flow Track -->
+  <path d="M236,104 L1144,104" stroke="#1E3A8A" stroke-width="2" stroke-dasharray="5 5"/>
+  <circle r="4.5" fill="#34D399" filter="url(#sGlow)">
+    <animateMotion dur="3.6s" repeatCount="indefinite" path="M236,104 L1144,104"/>
+  </circle>
+  <circle r="3.5" fill="#60A5FA">
+    <animateMotion dur="3.6s" begin="1.8s" repeatCount="indefinite" path="M236,104 L1144,104"/>
+  </circle>
+
+  <!-- 4 Security Pillars -->
+  <g transform="translate(248, 62)">
+    <rect width="208" height="146" rx="12" fill="#0B152A" stroke="#2563EB" stroke-opacity="0.6" stroke-width="1.2"/>
+    <text x="16" y="28" fill="#60A5FA" font-family="'Consolas', monospace" font-size="10.5" font-weight="700">01 · ENCRYPT-THEN-MAC</text>
+    <text x="16" y="56" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="15.5" font-weight="800">AES-256-CTR</text>
+    <text x="16" y="78" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">+ HMAC-SHA256 verified</text>
+    <text x="16" y="96" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">in constant time before</text>
+    <text x="16" y="114" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">payload decryption.</text>
+    <text x="16" y="135" fill="#34D399" font-family="'Consolas', monospace" font-size="10">ESP32 mbedTLS ↔ FastAPI</text>
+  </g>
+
+  <g transform="translate(476, 62)">
+    <rect width="208" height="146" rx="12" fill="#0B152A" stroke="#10B981" stroke-opacity="0.6" stroke-width="1.2"/>
+    <text x="16" y="28" fill="#34D399" font-family="'Consolas', monospace" font-size="10.5" font-weight="700">02 · TRIPLE ANTI-REPLAY</text>
+    <text x="16" y="56" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="15.5" font-weight="800">Replay Proof</text>
+    <text x="16" y="78" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">UTC ±60s drift guard,</text>
+    <text x="16" y="96" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">strict monotonic sequence,</text>
+    <text x="16" y="114" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">and per-node nonce cache.</text>
+    <text x="16" y="135" fill="#34D399" font-family="'Consolas', monospace" font-size="10">AUTO-QUARANTINE ON SPOOF</text>
+  </g>
+
+  <g transform="translate(704, 62)">
+    <rect width="208" height="146" rx="12" fill="#0B152A" stroke="#F59E0B" stroke-opacity="0.65" stroke-width="1.2"/>
+    <text x="16" y="28" fill="#FBBF24" font-family="'Consolas', monospace" font-size="10.5" font-weight="700">03 · SESSION SHIELD</text>
+    <text x="16" y="56" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="15.5" font-weight="800">Multi-Device Alert</text>
+    <text x="16" y="78" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">Real-time notification on</text>
+    <text x="16" y="96" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">original device on new</text>
+    <text x="16" y="114" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">sign-in + one-click revoke.</text>
+    <text x="16" y="135" fill="#FBBF24" font-family="'Consolas', monospace" font-size="10">PBKDF2 310k + JWT + OTP</text>
+  </g>
+
+  <g transform="translate(932, 62)">
+    <rect width="224" height="146" rx="12" fill="#0B152A" stroke="#EF4444" stroke-opacity="0.6" stroke-width="1.2"/>
+    <text x="16" y="28" fill="#FDA4AF" font-family="'Consolas', monospace" font-size="10.5" font-weight="700">04 · BYZANTINE CONSENSUS</text>
+    <text x="16" y="56" fill="#FFFFFF" font-family="'Segoe UI', sans-serif" font-size="15.5" font-weight="800">Jamming Watchdog</text>
+    <text x="16" y="78" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">Cross-node anomaly check,</text>
+    <text x="16" y="96" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">1 MB DoS payload guard,</text>
+    <text x="16" y="114" fill="#CBD5E1" font-family="'Segoe UI', sans-serif" font-size="11.5">and silent-node watchdog.</text>
+    <text x="16" y="135" fill="#FDA4AF" font-family="'Consolas', monospace" font-size="10">0 NPM VULNERABILITIES</text>
+  </g>
+</svg>
