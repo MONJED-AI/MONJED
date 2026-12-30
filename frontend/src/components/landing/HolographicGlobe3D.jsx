@@ -28,27 +28,64 @@ const REGION_FILTERS = [
   { id: "Southern Africa", label: "Southern" },
 ];
 
-// Iconic translucent regional palette draped over photorealistic 3D satellite relief
-const REGION_STYLES = {
-  "North Africa": { fill: "rgba(232, 182, 42, 0.50)", stroke: "rgba(255, 244, 204, 0.65)" },
-  "West Africa": { fill: "rgba(52, 174, 88, 0.48)", stroke: "rgba(218, 255, 228, 0.65)" },
-  "Central Africa": { fill: "rgba(148, 72, 214, 0.50)", stroke: "rgba(238, 220, 255, 0.65)" },
-  "East Africa": { fill: "rgba(64, 140, 204, 0.48)", stroke: "rgba(214, 238, 255, 0.65)" },
-  "Southern Africa": { fill: "rgba(202, 74, 38, 0.50)", stroke: "rgba(255, 224, 212, 0.65)" },
+// Priority order for collision-free cartographic labeling at overview zoom (selected & alert nations always win)
+const SHORT_COUNTRY_LABELS = {
+  CD: "DR Congo",
+  CF: "CAR",
+  GQ: "Eq. Guinea",
+  ST: "São Tomé",
+  ZA: "South Africa",
+  SS: "S. Sudan",
+  CI: "Côte d'Ivoire",
+  GW: "Guinea-Bissau",
+  BF: "Burkina Faso",
+  SL: "Sierra Leone",
+  CV: "Cabo Verde",
 };
 
-const REGION_LABELS = [
-  { text: "NORTH AFRICA", lat: 24.5, lon: 14.0 },
-  { text: "WEST AFRICA", lat: 11.2, lon: -5.5 },
-  { text: "CENTRAL AFRICA", lat: -0.5, lon: 18.8 },
-  { text: "EAST AFRICA", lat: 2.2, lon: 38.0 },
-  { text: "SOUTHERN AFRICA", lat: -23.0, lon: 23.5 },
-];
+const LABEL_PRIORITY = new Set([
+  "EG", "DZ", "LY", "MA", "MR", "ML", "NE", "TD", "SD", "ET", "SO", "KE",
+  "TZ", "CD", "AO", "NA", "BW", "ZA", "MZ", "ZM", "ZW", "MG", "NG", "CM",
+  "CF", "SS", "GH", "SN", "GN", "CI", "UG", "GA", "CG", "TN",
+]);
 
-// Centered squarely on Africa (lat ~ 0.5°N, lon ~ 19°E) with full unclipped 3D planetary halo
+function computeFeatureCenter(geom) {
+  const polys =
+    geom?.type === "Polygon"
+      ? [geom.coordinates]
+      : geom?.type === "MultiPolygon"
+        ? geom.coordinates
+        : [];
+  let bestRing = null;
+  let bestSpan = -1;
+  for (const poly of polys) {
+    const ring = poly?.[0];
+    if (!ring || ring.length < 3) continue;
+    let minLon = 180, maxLon = -180, minLat = 90, maxLat = -90;
+    for (const [lon, lat] of ring) {
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+    }
+    const span = (maxLon - minLon) * (maxLat - minLat);
+    if (span > bestSpan) {
+      bestSpan = span;
+      bestRing = { minLon, maxLon, minLat, maxLat, span };
+    }
+  }
+  if (!bestRing) return null;
+  return {
+    lon: (bestRing.minLon + bestRing.maxLon) / 2,
+    lat: (bestRing.minLat + bestRing.maxLat) / 2,
+    span: bestRing.span,
+  };
+}
+
+// Centered squarely on Africa with full unclipped 3D planetary halo
 const AFRICA_CENTER_ROT = { y: -1.90, x: 0.01 };
-const HERO_ZOOM = 6.55;
-const CARD_ZOOM = 6.65;
+const HERO_ZOOM = 6.85;
+const CARD_ZOOM = 6.95;
 const AUTO_REFRESH_MS = 90_000;
 
 function severityLevel(node) {
@@ -170,10 +207,11 @@ function tracePolygonRings(ctx, geom, W, H) {
 }
 
 function drawAfricaOverlayCanvas(canvas, features, {
-  showRegions = true,
+  showLabels = true,
   activeCode = "EG",
   activeRegionFilter = "All",
   nightMode = false,
+  sectors = INITIAL_COUNTRIES,
 } = {}) {
   const W = canvas.width;
   const H = canvas.height;
@@ -183,9 +221,9 @@ function drawAfricaOverlayCanvas(canvas, features, {
   // Subtle nautical latitude/longitude graticule (Equator + Prime Meridian + 20° grid)
   ctx.save();
   ctx.strokeStyle = nightMode
-    ? "rgba(148, 197, 255, 0.16)"
-    : "rgba(215, 236, 255, 0.16)";
-  ctx.lineWidth = 1.25;
+    ? "rgba(148, 197, 255, 0.14)"
+    : "rgba(220, 238, 255, 0.14)";
+  ctx.lineWidth = 1.1;
   for (let lat = -40; lat <= 40; lat += 20) {
     const y = ((90 - lat) / 180) * H;
     ctx.beginPath();
@@ -204,77 +242,158 @@ function drawAfricaOverlayCanvas(canvas, features, {
 
   if (!Array.isArray(features) || features.length === 0) return;
 
-  // 1. Translucent regional color washes draped over the real 3D satellite relief
+  const liveByCode = new Map(sectors.map((s) => [s.code, s]));
+
+  // 1. Crisp individual country borders over pure photorealistic 3D satellite Earth (no regional splits)
   for (const feat of features) {
     const code = feat?.properties?.code;
-    const country = COUNTRY_BY_CODE.get(code);
+    const country = liveByCode.get(code) || COUNTRY_BY_CODE.get(code);
     if (!country || !feat.geometry) continue;
 
-    const style = REGION_STYLES[country.region] || REGION_STYLES["East Africa"];
-    const regionHighlighted =
+    const lvl = severityLevel(country);
+    const inFilter =
       activeRegionFilter === "All" ||
-      activeRegionFilter === "Alerts" ||
-      activeRegionFilter === country.region;
+      (activeRegionFilter === "Alerts"
+        ? lvl !== "low"
+        : country.region === activeRegionFilter);
 
     ctx.save();
     ctx.beginPath();
     tracePolygonRings(ctx, feat.geometry, W, H);
 
-    if (showRegions && !nightMode) {
-      ctx.fillStyle = style.fill;
-      ctx.globalAlpha = regionHighlighted ? 1 : 0.28;
+    // Subtle live hazard highlight ONLY on countries with an active Warning / Advisory
+    if (lvl === "high") {
+      ctx.fillStyle = "rgba(225, 29, 72, 0.34)";
       ctx.fill("evenodd");
-    } else if (nightMode && showRegions) {
-      ctx.fillStyle = style.fill;
-      ctx.globalAlpha = regionHighlighted ? 0.34 : 0.12;
+    } else if (lvl === "medium" || lvl === "watch") {
+      ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
       ctx.fill("evenodd");
     }
 
-    // Crisp country borders for all 54 African nations
-    ctx.globalAlpha = regionHighlighted ? 0.85 : 0.32;
-    ctx.strokeStyle = showRegions
-      ? style.stroke
-      : "rgba(226, 240, 255, 0.58)";
-    ctx.lineWidth = 1.65;
+    // Dark subtle contrast halo behind border so borders stay legible on bright Sahara sand
+    ctx.strokeStyle = "rgba(8, 18, 36, 0.55)";
+    ctx.lineWidth = inFilter ? 3.0 : 1.5;
     ctx.lineJoin = "round";
+    ctx.stroke();
+
+    // Crisp luminous white international border for each of the 54 African nations
+    ctx.strokeStyle = inFilter
+      ? nightMode
+        ? "rgba(186, 224, 255, 0.78)"
+        : "rgba(255, 255, 255, 0.78)"
+      : "rgba(226, 238, 255, 0.25)";
+    ctx.lineWidth = inFilter ? 1.5 : 0.9;
     ctx.stroke();
     ctx.restore();
   }
 
-  // 2. Luminous crisp highlight on the currently selected country's exact borders
+  // 2. Highlight the currently selected African country with a luminous cobalt-white outline
   for (const feat of features) {
     if (feat?.properties?.code !== activeCode || !feat.geometry) continue;
     ctx.save();
     ctx.beginPath();
     tracePolygonRings(ctx, feat.geometry, W, H);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.fillStyle = "rgba(59, 130, 246, 0.26)";
     ctx.fill("evenodd");
-    ctx.shadowColor = "rgba(255, 255, 255, 0.9)";
-    ctx.shadowBlur = 10;
+    ctx.shadowColor = "rgba(255, 255, 255, 0.95)";
+    ctx.shadowBlur = 12;
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 3.4;
+    ctx.lineWidth = 3.2;
     ctx.lineJoin = "round";
     ctx.stroke();
     ctx.restore();
   }
 
-  // 3. Clean region titles matching the continental reference look
-  if (showRegions) {
+  // 3. Collision-free cartographic labels positioned at each country's true polygon center
+  if (showLabels) {
+    const centerByCode = new Map();
+    for (const feat of features) {
+      const code = feat?.properties?.code;
+      if (!code || !feat.geometry) continue;
+      const c = computeFeatureCenter(feat.geometry);
+      if (!c) continue;
+      const prev = centerByCode.get(code);
+      if (!prev || c.span > prev.span) {
+        centerByCode.set(code, c);
+      }
+    }
+
+    const ordered = [...sectors].sort((a, b) => {
+      if (a.code === activeCode) return -1;
+      if (b.code === activeCode) return 1;
+      const aAlert = isAlertCountry(a) ? 1 : 0;
+      const bAlert = isAlertCountry(b) ? 1 : 0;
+      if (aAlert !== bAlert) return bAlert - aAlert;
+      const aPrio = LABEL_PRIORITY.has(a.code) ? 1 : 0;
+      const bPrio = LABEL_PRIORITY.has(b.code) ? 1 : 0;
+      if (aPrio !== bPrio) return bPrio - aPrio;
+      const aSpan = centerByCode.get(a.code)?.span ?? 0;
+      const bSpan = centerByCode.get(b.code)?.span ?? 0;
+      return bSpan - aSpan;
+    });
+
+    const placed = [];
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = '700 28px "Space Grotesk", "IBM Plex Sans", sans-serif';
-    for (const lbl of REGION_LABELS) {
-      const x = ((lbl.lon + 180) / 360) * W;
-      const y = ((90 - lbl.lat) / 180) * H;
-      ctx.shadowColor = "rgba(6, 14, 28, 0.95)";
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 2;
-      ctx.lineWidth = 4.5;
-      ctx.strokeStyle = "rgba(8, 18, 36, 0.82)";
-      ctx.strokeText(lbl.text, x, y);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(lbl.text, x, y);
+
+    for (const node of ordered) {
+      const isSelected = node.code === activeCode;
+      const lvl = severityLevel(node);
+      const inFilter =
+        activeRegionFilter === "All" ||
+        (activeRegionFilter === "Alerts"
+          ? lvl !== "low"
+          : node.region === activeRegionFilter);
+
+      if (!inFilter && !isSelected) continue;
+
+      const center = centerByCode.get(node.code);
+      const lon = center ? center.lon : node.lng;
+      const lat = center ? center.lat : node.lat;
+      const span = center?.span ?? 4;
+
+      const labelText = SHORT_COUNTRY_LABELS[node.code] || node.name;
+      const baseSize = span >= 80 ? 18 : span >= 28 ? 15 : span >= 8 ? 13 : 11;
+      const fontSize = isSelected ? Math.max(baseSize + 3, 18) : baseSize;
+
+      ctx.font = `${isSelected ? 700 : 600} ${fontSize}px "IBM Plex Sans", sans-serif`;
+      const tw = ctx.measureText(labelText).width;
+      const th = fontSize * 1.15;
+      const x = ((lon + 180) / 360) * W;
+      const y = ((90 - lat) / 180) * H;
+      const box = {
+        x1: x - tw / 2 - 4,
+        x2: x + tw / 2 + 4,
+        y1: y - th / 2 - 2,
+        y2: y + th / 2 + 2,
+      };
+
+      // Prevent overlapping labels while ALWAYS displaying selected & active-region filtered countries
+      const collides =
+        !isSelected &&
+        placed.some(
+          (p) =>
+            box.x1 < p.x2 &&
+            box.x2 > p.x1 &&
+            box.y1 < p.y2 &&
+            box.y2 > p.y1
+        );
+      if (collides) continue;
+      placed.push(box);
+
+      ctx.lineWidth = isSelected ? 4.4 : 3.4;
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "rgba(6, 15, 30, 0.90)";
+      ctx.strokeText(labelText, x, y);
+      ctx.fillStyle = isSelected
+        ? "#ffffff"
+        : lvl === "high"
+          ? "#fda4af"
+          : lvl === "medium" || lvl === "watch"
+            ? "#fde68a"
+            : "rgba(244, 249, 255, 0.95)";
+      ctx.fillText(labelText, x, y);
     }
     ctx.restore();
   }
@@ -468,6 +587,7 @@ export default function HolographicGlobe3D({
         ? data.recent_earthquakes
         : [];
       liveDataRef.current = { sectors: merged, quakes };
+      overlayDirtyRef.current = true;
       setSectors(merged);
       setLiveMeta({
         status:
@@ -764,10 +884,11 @@ export default function HolographicGlobe3D({
       if (overlayDirtyRef.current && geoFeaturesRef.current) {
         overlayDirtyRef.current = false;
         drawAfricaOverlayCanvas(overlayCanvas, geoFeaturesRef.current, {
-          showRegions: showRegionsRef.current,
+          showLabels: showRegionsRef.current,
           activeCode: activeCodeRef.current,
           activeRegionFilter: regionFilterRef.current,
           nightMode: lightingModeRef.current === "night",
+          sectors: liveDataRef.current.sectors,
         });
         overlayTex.needsUpdate = true;
       }
@@ -1097,7 +1218,7 @@ export default function HolographicGlobe3D({
           onClick={toggleRegions}
           className="px-3 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
         >
-          {showRegions ? "Satellite" : "Regions"}
+          {showRegions ? "Hide names" : "Show names"}
         </button>
         <button
           type="button"
