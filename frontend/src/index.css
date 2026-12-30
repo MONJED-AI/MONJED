@@ -150,76 +150,11 @@ body {
   animation: sos-wave 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) 0.6s infinite;
 }
 
-@keyframes monjed-beacon-wave {
-  0% {
-    transform: scale(1);
-    opacity: 0.82;
-  }
-  55% {
-    opacity: 0.32;
-  }
-  100% {
-    transform: scale(3.4);
-    opacity: 0;
-  }
-}
-
-@keyframes monjed-beacon-wave-alert {
-  0% {
-    transform: scale(1);
-    opacity: 0.92;
-  }
-  55% {
-    opacity: 0.42;
-  }
-  100% {
-    transform: scale(3.9);
-    opacity: 0;
-  }
-}
-
-@keyframes monjed-beacon-glow {
-  0%,
-  100% {
-    opacity: 0.52;
-  }
-  50% {
-    opacity: 0.94;
-  }
-}
-
-@keyframes monjed-quake-wave {
-  0% {
-    transform: scale(0.75);
-    opacity: 0.88;
-  }
-  100% {
-    transform: scale(2.15);
-    opacity: 0;
-  }
-}
-
-.monjed-beacon-wave {
-  transform-origin: 0 0;
-  animation: monjed-beacon-wave 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.monjed-beacon-wave-alert {
-  transform-origin: 0 0;
-  animation: monjed-beacon-wave-alert 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.monjed-beacon-glow {
-  animation: monjed-beacon-glow 3.4s ease-in-out infinite;
-}
-
-.monjed-quake-wave {
-  transform-origin: 0 0;
-  animation: monjed-quake-wave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-/* Smooth lightweight scrollbar for 54-country dock */
+/* Smooth GPU-composited scrollbar for 54-country dock */
 .monjed-scroll {
+  scroll-behavior: auto;
+  will-change: scroll-position;
+  transform: translateZ(0);
   scrollbar-width: thin;
   scrollbar-color: var(--color-line) transparent;
   -webkit-overflow-scrolling: touch;
@@ -265,11 +200,7 @@ body {
   .animate-ping,
   .animate-pulse,
   .sos-wave-outer,
-  .sos-wave-inner,
-  .monjed-beacon-wave,
-  .monjed-beacon-wave-alert,
-  .monjed-beacon-glow,
-  .monjed-quake-wave {
+  .sos-wave-inner {
     animation: none !important;
   }
 }

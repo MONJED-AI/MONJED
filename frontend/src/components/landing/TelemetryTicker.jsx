@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchLiveFeeds, subscribeLiveFeeds } from "../../lib/liveFeeds.js";
 import { ZONES } from "../../data/zones";
 
@@ -27,6 +27,19 @@ export default function TelemetryTicker() {
   const [quakes7d, setQuakes7d] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [inView, setInView] = useState(true);
+  const wrapRef = useRef(null);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(
+      (entries) => setInView(entries[0]?.isIntersecting ?? true),
+      { threshold: 0.05 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -74,7 +87,7 @@ export default function TelemetryTicker() {
     };
   }, []);
 
-  const paused = userPaused || hovered;
+  const paused = userPaused || hovered || !inView;
   const items = [...zones, ...zones];
   const statusLabel =
     feedState === "connected"
@@ -85,7 +98,8 @@ export default function TelemetryTicker() {
 
   return (
     <div
-      className="ticker-wrap flex h-12 min-w-0 items-center overflow-hidden border-y border-line bg-panel text-[13px] text-bone"
+      ref={wrapRef}
+      className="ticker-wrap flex h-12 min-w-0 items-center overflow-hidden border-y border-line bg-panel text-[13px] text-bone [contain:layout_paint]"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
@@ -106,7 +120,7 @@ export default function TelemetryTicker() {
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
-          className={`flex w-max items-center animate-ticker ${paused ? "ticker-paused" : ""}`}
+          className={`flex w-max items-center animate-ticker will-change-transform ${paused ? "ticker-paused" : ""}`}
           style={{ animationDuration: `${Math.max(120, zones.length * 5)}s` }}
         >
           {items.map((zone, index) => (

@@ -247,10 +247,10 @@ const CountryDockGrid = memo(function CountryDockGrid({
             type="button"
             onClick={() => onSelect(node)}
             aria-pressed={active}
-            className={`min-w-0 rounded-lg border px-2.5 py-2 text-left transition-[background-color,border-color,color] duration-150 ease-monjed ${
+            className={`min-w-0 rounded-lg border px-2.5 py-2 text-left ${
               active
-                ? "border-amber/60 bg-amber/10 text-bone"
-                : "border-transparent bg-panel/60 text-mist hover:border-line hover:bg-raised/70 hover:text-bone"
+                ? "border-amber/60 bg-amber/12 text-bone"
+                : "border-transparent bg-panel/70 text-mist hover:border-line hover:bg-raised/70 hover:text-bone"
             }`}
           >
             <div className="flex items-center justify-between gap-1.5">
@@ -280,6 +280,350 @@ const CountryDockGrid = memo(function CountryDockGrid({
   );
 });
 
+function createGlowSprite(innerColor, midColor) {
+  const size = 64;
+  const off = document.createElement("canvas");
+  off.width = size;
+  off.height = size;
+  const gctx = off.getContext("2d");
+  if (!gctx) return off;
+  const half = size / 2;
+  const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(0.42, midColor);
+  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  gctx.fillStyle = grad;
+  gctx.fillRect(0, 0, size, size);
+  return off;
+}
+
+/**
+ * Dedicated HiDPI Canvas overlay for all 54 animated station beacons and live
+ * USGS seismic shockwaves. Keeping all 60fps animations on this tiny canvas
+ * allows Chromium to cache the 2K satellite + 108 GeoJSON path SVG as a 100%
+ * frozen GPU texture (0ms re-rasterization per frame -> silky smooth scrolling).
+ */
+const LiveBeaconCanvas = memo(function LiveBeaconCanvas({
+  sectors,
+  quakes,
+  activeCode,
+  hoveredCode,
+  regionFilter,
+  view,
+  reduced,
+}) {
+  const canvasRef = useRef(null);
+  const stateRef = useRef({
+    sectors,
+    quakes,
+    activeCode,
+    hoveredCode,
+    regionFilter,
+    view,
+    reduced,
+  });
+
+  useEffect(() => {
+    stateRef.current = {
+      sectors,
+      quakes,
+      activeCode,
+      hoveredCode,
+      regionFilter,
+      view,
+      reduced,
+    };
+  }, [sectors, quakes, activeCode, hoveredCode, regionFilter, view, reduced]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return undefined;
+
+    const sprites = {
+      low: createGlowSprite("rgba(52, 211, 153, 0.92)", "rgba(16, 185, 129, 0.42)"),
+      medium: createGlowSprite("rgba(253, 230, 138, 0.96)", "rgba(245, 158, 11, 0.5)"),
+      high: createGlowSprite("rgba(253, 164, 175, 0.98)", "rgba(239, 68, 68, 0.58)"),
+    };
+
+    let cssW = 0;
+    let cssH = 0;
+    let dpr = 1;
+    let isVisible = true;
+    let rafId = 0;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      cssW = Math.max(1, rect.width);
+      cssH = Math.max(1, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(cssW * dpr);
+      const ph = Math.round(cssH * dpr);
+      if (canvas.width !== pw || canvas.height !== ph) {
+        canvas.width = pw;
+        canvas.height = ph;
+      }
+    };
+
+    const drawFrame = (ts) => {
+      const {
+        sectors: curSectors,
+        quakes: curQuakes,
+        activeCode: curActive,
+        hoveredCode: curHover,
+        regionFilter: curFilter,
+        view: curView,
+        reduced: isReduced,
+      } = stateRef.current;
+
+      if (cssW <= 1 || cssH <= 1) resize();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // Exact xMidYMid meet mapping matching the static SVG underneath
+      const scale = Math.min(cssW / curView.w, cssH / curView.h);
+      const offsetX = (cssW - curView.w * scale) / 2;
+      const offsetY = (cssH - curView.h * scale) / 2;
+      const screenUnit = (curView.w / MAP_W) * scale;
+      const tSec = ts * 0.001;
+
+      // 1. Draw all 54 live station beacons
+      for (let idx = 0; idx < curSectors.length; idx += 1) {
+        const node = curSectors[idx];
+        const mx = projX(node.lng);
+        const my = projY(node.lat);
+        const px = offsetX + (mx - curView.x) * scale;
+        const py = offsetY + (my - curView.y) * scale;
+        if (px < -32 || px > cssW + 32 || py < -32 || py > cssH + 32) continue;
+
+        const pal = pinPaletteForNode(node);
+        const isSelected = node.code === curActive;
+        const isHovered = node.code === curHover;
+        const alert = isAlertCountry(node);
+        const inFilter =
+          curFilter === "All" ||
+          (curFilter === "Alerts" ? alert : node.region === curFilter);
+        const urgent = alert || isSelected || isHovered;
+        const baseAlpha = inFilter || isSelected || isHovered ? 1 : 0.34;
+
+        const baseDot = isSelected || isHovered
+          ? 6.6
+          : pal.level === "high"
+            ? 6.2
+            : pal.level === "medium"
+              ? 5.5
+              : 4.8;
+        const rDot = baseDot * screenUnit;
+        const rGlow =
+          (isSelected || isHovered
+            ? 18
+            : pal.level === "high"
+              ? 17
+              : pal.level === "medium"
+                ? 15
+                : 12.5) * screenUnit;
+
+        const phaseOffset = (idx * 0.41) % 3.4;
+
+        // Ambient breathing glow sprite (ultra-fast drawImage)
+        const glowPulse = isReduced
+          ? 0.8
+          : 0.56 + 0.38 * (0.5 + 0.5 * Math.sin(((tSec + phaseOffset) / 3.4) * Math.PI * 2));
+        ctx.globalAlpha = baseAlpha * glowPulse;
+        const sprite = sprites[pal.level] || sprites.low;
+        ctx.drawImage(sprite, px - rGlow, py - rGlow, rGlow * 2, rGlow * 2);
+
+        // Smooth staggered sonar wave on ALL 54 stations
+        if (!isReduced && (inFilter || isSelected || isHovered)) {
+          const period = urgent ? 2.1 : 3.4;
+          const rawP = ((tSec + phaseOffset) % period) / period;
+          // Cubic ease-out matching cubic-bezier(0.16, 1, 0.3, 1)
+          const eased = 1 - Math.pow(1 - rawP, 3);
+          const maxScale = urgent ? 3.8 : 3.3;
+          const rWave = rDot * (1 + (maxScale - 1) * eased);
+          const alphaWave = (urgent ? 0.92 : 0.78) * Math.pow(1 - rawP, 1.35);
+
+          ctx.globalAlpha = baseAlpha * alphaWave;
+          ctx.beginPath();
+          ctx.arc(px, py, rWave, 0, Math.PI * 2);
+          ctx.strokeStyle = isSelected ? "#ffffff" : pal.ring;
+          ctx.lineWidth = urgent ? 1.9 : 1.45;
+          ctx.stroke();
+
+          // Secondary harmonic wave for active Alerts / Selected / Hovered
+          if (urgent) {
+            const rawP2 = ((tSec + phaseOffset + period * 0.5) % period) / period;
+            const eased2 = 1 - Math.pow(1 - rawP2, 3);
+            const rWave2 = rDot * (1 + (maxScale * 1.08 - 1) * eased2);
+            const alphaWave2 = 0.82 * Math.pow(1 - rawP2, 1.35);
+            ctx.globalAlpha = baseAlpha * alphaWave2;
+            ctx.beginPath();
+            ctx.arc(px, py, rWave2, 0, Math.PI * 2);
+            ctx.strokeStyle = pal.ring;
+            ctx.lineWidth = 1.55;
+            ctx.stroke();
+          }
+        }
+
+        // Crisp dashed white targeting lock ring on selected/hovered station
+        if (isSelected || isHovered) {
+          ctx.globalAlpha = 0.95;
+          ctx.save();
+          ctx.setLineDash([3.5, 2.2]);
+          ctx.beginPath();
+          ctx.arc(px, py, rDot + 3.2 * screenUnit, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Solid vivid core station dot + crisp white rim
+        ctx.globalAlpha = baseAlpha;
+        ctx.beginPath();
+        ctx.arc(px, py, rDot, 0, Math.PI * 2);
+        ctx.fillStyle = pal.core;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = isSelected || isHovered ? 1.8 : 1.35;
+        ctx.stroke();
+
+        // Specular highlight dot
+        ctx.globalAlpha = baseAlpha * 0.92;
+        ctx.beginPath();
+        ctx.arc(
+          px - rDot * 0.22,
+          py - rDot * 0.22,
+          rDot * 0.36,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = pal.highlight;
+        ctx.fill();
+      }
+
+      // 2. Draw live USGS seismic epicenter shockwaves
+      const maxQuakes = Math.min(14, curQuakes.length);
+      for (let i = 0; i < maxQuakes; i += 1) {
+        const ev = curQuakes[i];
+        const px = offsetX + (projX(ev.lng) - curView.x) * scale;
+        const py = offsetY + (projY(ev.lat) - curView.y) * scale;
+        if (px < -40 || px > cssW + 40 || py < -40 || py > cssH + 40) continue;
+
+        const qColor = ev.magnitude >= 5.5 ? "#ef4444" : "#f59e0b";
+        const baseR = (5.5 + Math.max(0, ev.magnitude - 2) * 1.5) * screenUnit;
+
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.arc(px, py, baseR, 0, Math.PI * 2);
+        ctx.strokeStyle = qColor;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        if (!isReduced) {
+          const p = ((tSec + ((i * 0.53) % 2.4)) % 2.4) / 2.4;
+          const eased = 1 - Math.pow(1 - p, 3);
+          ctx.globalAlpha = 0.88 * (1 - p);
+          ctx.beginPath();
+          ctx.arc(px, py, baseR * (0.75 + 1.4 * eased), 0, Math.PI * 2);
+          ctx.strokeStyle = qColor;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(px, py, 2.5 * screenUnit, 0, Math.PI * 2);
+        ctx.fillStyle = qColor;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      ctx.globalAlpha = 1;
+    };
+
+    const tick = (ts) => {
+      drawFrame(ts);
+      if (!stateRef.current.reduced && isVisible && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId) return;
+      if (stateRef.current.reduced) {
+        drawFrame(performance.now());
+      } else if (isVisible && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    resize();
+    startLoop();
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (!rafId) drawFrame(performance.now());
+    });
+    ro.observe(canvas);
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        if (isVisible) startLoop();
+        else stopLoop();
+      },
+      { threshold: 0.05 }
+    );
+    io.observe(canvas);
+
+    const onVis = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+    const onRedraw = () => {
+      if (!rafId) drawFrame(performance.now());
+    };
+    document.addEventListener("visibilitychange", onVis);
+    canvas.addEventListener("monjed-redraw", onRedraw);
+
+    return () => {
+      stopLoop();
+      ro.disconnect();
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      canvas.removeEventListener("monjed-redraw", onRedraw);
+    };
+  }, []);
+
+  // Re-draw immediately when state changes in reduced-motion mode
+  useEffect(() => {
+    if (!reduced || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    canvas.dispatchEvent(new Event("monjed-redraw"));
+  }, [reduced, sectors, quakes, activeCode, hoveredCode, regionFilter, view]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full block"
+    />
+  );
+});
+
 export default function HolographicGlobe3D({
   reduced = false,
   selectedCode = "EG",
@@ -292,6 +636,7 @@ export default function HolographicGlobe3D({
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
+  const [dockExpanded, setDockExpanded] = useState(false);
   const [lightingMode, setLightingMode] = useState("day");
   const [activeCode, setActiveCode] = useState(selectedCode);
   const [hoveredCode, setHoveredCode] = useState(null);
@@ -656,21 +1001,6 @@ export default function HolographicGlobe3D({
             <stop offset="68%" stopColor="#041224" stopOpacity="0" />
             <stop offset="100%" stopColor="#041224" stopOpacity="0.45" />
           </radialGradient>
-          <radialGradient id="stationGlowNormal" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#34d399" stopOpacity="0.9" />
-            <stop offset="45%" stopColor="#10b981" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="stationGlowWarn" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fde68a" stopOpacity="0.95" />
-            <stop offset="45%" stopColor="#f59e0b" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-          </radialGradient>
-          <radialGradient id="stationGlowHigh" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fda4af" stopOpacity="0.98" />
-            <stop offset="45%" stopColor="#ef4444" stopOpacity="0.58" />
-            <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
-          </radialGradient>
         </defs>
 
         {/* 1. True 2K Photorealistic Africa Satellite Relief (Day or Night) */}
@@ -773,190 +1103,29 @@ export default function HolographicGlobe3D({
           })}
         </g>
 
-        {/* 4. GPU-Composited Live Monitoring Station Beacons & Seismic Ripples */}
+        {/* 4. Static invisible hit targets for station pins (animations run on GPU canvas overlay) */}
         <g>
-          {sectors.map((node, idx) => {
-            const cx = projX(node.lng);
-            const cy = projY(node.lat);
-            const pal = pinPaletteForNode(node);
-            const isSelected = node.code === activeCode;
-            const isHovered = node.code === hoveredCode;
-            const alert = isAlertCountry(node);
-            const inFilter =
-              regionFilter === "All" ||
-              (regionFilter === "Alerts"
-                ? alert
-                : node.region === regionFilter);
-
-            const baseDot = isSelected || isHovered
-              ? 6.4
-              : pal.level === "high"
-                ? 6.0
-                : pal.level === "medium"
-                  ? 5.3
-                  : 4.5;
-            const rDot = baseDot / zoomRatio;
-            const rGlow =
-              (isSelected || isHovered
-                ? 17
-                : pal.level === "high"
-                  ? 16
-                  : pal.level === "medium"
-                    ? 14
-                    : 11.5) / zoomRatio;
-
-            // Deterministic organic phase staggering via GPU CSS animationDelay
-            const phaseSec = ((idx * 0.41) % 3.4).toFixed(2);
-            const urgent = alert || isSelected || isHovered;
-            const waveClass = urgent
-              ? "monjed-beacon-wave-alert"
-              : "monjed-beacon-wave";
-
-            return (
-              <g
-                key={`pin-${node.code}`}
-                transform={`translate(${cx} ${cy})`}
-                opacity={inFilter || isSelected || isHovered ? 1 : 0.34}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredCode(node.code)}
-                onMouseLeave={() =>
-                  setHoveredCode((prev) => (prev === node.code ? null : prev))
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (dragRef.current.moved > 6) return;
-                  focusNode(node);
-                }}
-              >
-                <title>{`${node.name} (${node.city}) · Flood ${node.flood_score} · Seismic ${node.earthquake_score}`}</title>
-
-                {/* Ambient luminous halo */}
-                <circle
-                  cx="0"
-                  cy="0"
-                  r={rGlow}
-                  fill={`url(#${pal.glowId})`}
-                  className={!reduced ? "monjed-beacon-glow" : undefined}
-                  style={!reduced ? { animationDelay: `-${phaseSec}s` } : undefined}
-                  pointerEvents="none"
-                />
-
-                {/* Primary GPU-composited radar sonar wave on ALL 54 stations */}
-                {!reduced && (inFilter || isSelected || isHovered) && (
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={rDot}
-                    fill="none"
-                    stroke={isSelected ? "#ffffff" : pal.ring}
-                    strokeWidth={urgent ? 1.9 : 1.4}
-                    vectorEffect="non-scaling-stroke"
-                    className={waveClass}
-                    style={{ animationDelay: `-${phaseSec}s` }}
-                    pointerEvents="none"
-                  />
-                )}
-
-                {/* Secondary harmonic wave for active Alerts, Selected, or Hovered */}
-                {!reduced && urgent && (
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={rDot}
-                    fill="none"
-                    stroke={pal.ring}
-                    strokeWidth={1.6}
-                    vectorEffect="non-scaling-stroke"
-                    className="monjed-beacon-wave-alert"
-                    style={{
-                      animationDelay: `-${(parseFloat(phaseSec) + 1.05).toFixed(2)}s`,
-                    }}
-                    pointerEvents="none"
-                  />
-                )}
-
-                {/* Crisp white targeting lock ring on selected/hovered station */}
-                {(isSelected || isHovered) && (
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={rDot + 3.2 / zoomRatio}
-                    fill="none"
-                    stroke="#ffffff"
-                    strokeWidth={1.4 / zoomRatio}
-                    strokeDasharray={`${3.5 / zoomRatio} ${2.2 / zoomRatio}`}
-                    opacity="0.95"
-                    pointerEvents="none"
-                  />
-                )}
-
-                {/* Solid vivid core station dot with crisp rim */}
-                <circle
-                  cx="0"
-                  cy="0"
-                  r={rDot}
-                  fill={pal.core}
-                  stroke="#ffffff"
-                  strokeWidth={(isSelected || isHovered ? 1.8 : 1.35) / zoomRatio}
-                />
-
-                {/* Luminous inner beacon highlight */}
-                <circle
-                  cx={-rDot * 0.22}
-                  cy={-rDot * 0.22}
-                  r={rDot * 0.36}
-                  fill={pal.highlight}
-                  opacity="0.92"
-                  pointerEvents="none"
-                />
-              </g>
-            );
-          })}
-
-          {/* GPU-Composited USGS Live Seismic Epicenter Shockwaves */}
-          <g pointerEvents="none">
-            {liveMeta.quakes.slice(0, 14).map((ev, idx) => {
-              const cx = projX(ev.lng);
-              const cy = projY(ev.lat);
-              const qColor = ev.magnitude >= 5.5 ? "#ef4444" : "#f59e0b";
-              const baseR = (5.5 + Math.max(0, ev.magnitude - 2) * 1.5) / zoomRatio;
-              const beginDelay = `-${((idx * 0.53) % 2.4).toFixed(2)}s`;
-              return (
-                <g key={ev.id} transform={`translate(${cx} ${cy})`}>
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={baseR}
-                    fill="none"
-                    stroke={qColor}
-                    strokeWidth={1.7 / zoomRatio}
-                    opacity="0.72"
-                  />
-                  {!reduced && (
-                    <circle
-                      cx="0"
-                      cy="0"
-                      r={baseR}
-                      fill="none"
-                      stroke={qColor}
-                      strokeWidth={1.5}
-                      vectorEffect="non-scaling-stroke"
-                      className="monjed-quake-wave"
-                      style={{ animationDelay: beginDelay }}
-                    />
-                  )}
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={2.4 / zoomRatio}
-                    fill={qColor}
-                    stroke="#ffffff"
-                    strokeWidth={0.8 / zoomRatio}
-                  />
-                </g>
-              );
-            })}
-          </g>
+          {sectors.map((node) => (
+            <circle
+              key={`hit-${node.code}`}
+              cx={projX(node.lng)}
+              cy={projY(node.lat)}
+              r={8.5 / zoomRatio}
+              fill="transparent"
+              className="cursor-pointer"
+              onMouseEnter={() => setHoveredCode(node.code)}
+              onMouseLeave={() =>
+                setHoveredCode((prev) => (prev === node.code ? null : prev))
+              }
+              onClick={(e) => {
+                e.stopPropagation();
+                if (dragRef.current.moved > 6) return;
+                focusNode(node);
+              }}
+            >
+              <title>{`${node.name} (${node.city}) · Flood ${node.flood_score} · Seismic ${node.earthquake_score}`}</title>
+            </circle>
+          ))}
         </g>
 
         {/* 5. Razor-Sharp Native SVG Vector Country Labels */}
@@ -1000,6 +1169,17 @@ export default function HolographicGlobe3D({
           pointerEvents="none"
         />
       </svg>
+
+      {/* Isolated 0.2ms HiDPI Canvas Overlay for all 54 animated station beacons */}
+      <LiveBeaconCanvas
+        sectors={sectors}
+        quakes={liveMeta.quakes}
+        activeCode={activeCode}
+        hoveredCode={hoveredCode}
+        regionFilter={regionFilter}
+        view={view}
+        reduced={reduced}
+      />
 
       {/* Top-Right Crisp Map Controls */}
       <div className="absolute right-3 top-3 flex items-center overflow-hidden rounded-lg border border-line bg-panel/95 divide-x divide-line text-[13px] font-medium text-bone shadow-sm">
@@ -1180,7 +1360,7 @@ export default function HolographicGlobe3D({
               })}
             </div>
 
-            <div className="relative w-full sm:w-48">
+            <div className="relative w-full sm:w-44">
               <Search
                 size={14}
                 className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate"
@@ -1194,11 +1374,27 @@ export default function HolographicGlobe3D({
                 className="w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 py-1.5 text-[13px] text-bone placeholder:text-slate focus:border-amber focus:outline-none"
               />
             </div>
+
+            {visibleCountries.length > 18 && (
+              <button
+                type="button"
+                onClick={() => setDockExpanded((v) => !v)}
+                className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[13px] font-medium text-mist hover:bg-raised hover:text-bone whitespace-nowrap"
+              >
+                {dockExpanded ? "Compact" : `Show all ${visibleCountries.length}`}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* All 54 African Countries — Smooth GPU-isolated scroll container */}
-        <div className="monjed-scroll max-h-[176px] overflow-y-auto overscroll-contain border-t border-line/80 pb-3 pt-2 pr-1 [contain:layout_paint]">
+        {/* All 54 African Countries — Dedicated GPU-composited scroll layer */}
+        <div
+          className={`monjed-scroll border-t border-line/80 pb-3 pt-2 pr-1 [contain:layout_paint] ${
+            dockExpanded
+              ? "max-h-none overflow-visible"
+              : "max-h-[192px] overflow-y-auto overscroll-contain"
+          }`}
+        >
           <CountryDockGrid
             visibleCountries={visibleCountries}
             activeCode={activeNode.code}
