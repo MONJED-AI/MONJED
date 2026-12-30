@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Volume2, Square, Copy, Check, Bell, Smartphone, Globe2, Radio } from "lucide-react";
 
 const HAZARDS = [
@@ -11,7 +11,7 @@ const HAZARDS = [
 
 const LANGUAGES = [
   { id: "EN", label: "English", speech: "en-US", dir: "ltr", lang: "en" },
-  { id: "AR", label: "العربية", speech: "ar", dir: "rtl", lang: "ar" },
+  { id: "AR", label: "العربية", speech: "ar-EG", dir: "rtl", lang: "ar" },
   { id: "FR", label: "Français", speech: "fr-FR", dir: "ltr", lang: "fr" },
   { id: "SW", label: "Kiswahili", speech: "sw-KE", dir: "ltr", lang: "sw" },
 ];
@@ -144,37 +144,114 @@ export default function AlertSimulator() {
   const [language, setLanguage] = useState("EN");
   const [profile, setProfile] = useState("standard");
   const [speaking, setSpeaking] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState(false);
+  const audioRef = useRef(null);
 
   const selectedHazard = HAZARDS.find((h) => h.id === hazard) || HAZARDS[0];
   const selectedLanguage =
     LANGUAGES.find((item) => item.id === language) || LANGUAGES[0];
   const message = MESSAGES[hazard][language];
 
-  useEffect(
-    () => () => {
+  const stopPlayback = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeaking(false);
+    setProgress(0);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
       if (typeof window !== "undefined" && window.speechSynthesis) {
         window.speechSynthesis.cancel();
       }
-    },
-    [hazard, language, profile]
-  );
+    };
+  }, []);
 
-  const readAlert = () => {
-    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window))
-      return;
-    if (speaking) {
-      window.speechSynthesis.cancel();
+  const handleHazardChange = (next) => {
+    stopPlayback();
+    setHazard(next);
+  };
+
+  const handleLanguageChange = (next) => {
+    stopPlayback();
+    setLanguage(next);
+  };
+
+  const handleProfileChange = (next) => {
+    stopPlayback();
+    setProfile(next);
+  };
+
+  const fallbackSpeech = () => {
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
       setSpeaking(false);
       return;
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(message);
     utterance.lang = selectedLanguage.speech;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    utterance.onend = () => {
+      setSpeaking(false);
+      setProgress(0);
+    };
+    utterance.onerror = () => {
+      setSpeaking(false);
+      setProgress(0);
+    };
     setSpeaking(true);
     window.speechSynthesis.speak(utterance);
+  };
+
+  const readAlert = () => {
+    if (speaking) {
+      stopPlayback();
+      return;
+    }
+    stopPlayback();
+
+    const src = `/audio/alerts/${hazard}_${language.toLowerCase()}.mp3`;
+    const audio = new Audio(src);
+    audio.preload = "auto";
+    audioRef.current = audio;
+
+    audio.ontimeupdate = () => {
+      if (audio.duration && Number.isFinite(audio.duration)) {
+        setProgress(Math.min(100, (audio.currentTime / audio.duration) * 100));
+      }
+    };
+    audio.onended = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+      setSpeaking(false);
+      setProgress(0);
+    };
+    audio.onerror = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+      fallbackSpeech();
+    };
+
+    setSpeaking(true);
+    setProgress(0);
+    audio.play().catch(() => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+      }
+      fallbackSpeech();
+    });
   };
 
   const preview =
@@ -228,21 +305,21 @@ export default function AlertSimulator() {
             title="Hazard type"
             items={HAZARDS}
             active={hazard}
-            onChange={setHazard}
+            onChange={handleHazardChange}
           />
           <SegmentedControl
             idPrefix="alert-lang"
             title="Language"
             items={LANGUAGES}
             active={language}
-            onChange={setLanguage}
+            onChange={handleLanguageChange}
           />
           <SegmentedControl
             idPrefix="alert-profile"
             title="Accessibility format"
             items={PROFILES}
             active={profile}
-            onChange={setProfile}
+            onChange={handleProfileChange}
           />
 
           <div className="border-t border-line pt-5 space-y-2.5">
@@ -308,23 +385,51 @@ export default function AlertSimulator() {
               </ul>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={readAlert}
-                className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-[13px] font-semibold text-white hover:bg-amber-bright transition-colors duration-150 ease-monjed"
-              >
-                {speaking ? <Square size={13} /> : <Volume2 size={14} />}
-                {speaking ? "Stop audio" : "Listen to alert"}
-              </button>
-              <button
-                type="button"
-                onClick={copyBulletin}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-[13px] font-medium text-mist hover:border-amber hover:text-bone transition-colors duration-150 ease-monjed"
-              >
-                {copied ? <Check size={14} /> : <Copy size={14} />}
-                {copied ? "Copied" : "Copy bulletin"}
-              </button>
+            <div className="space-y-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={readAlert}
+                  className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-[13px] font-semibold text-white hover:bg-amber-bright transition-colors duration-150 ease-monjed"
+                >
+                  {speaking ? <Square size={13} /> : <Volume2 size={14} />}
+                  {speaking ? "Stop broadcast" : "Listen to alert"}
+                </button>
+                <button
+                  type="button"
+                  onClick={copyBulletin}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-[13px] font-medium text-mist hover:border-amber hover:text-bone transition-colors duration-150 ease-monjed"
+                >
+                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? "Copied" : "Copy bulletin"}
+                </button>
+                {speaking && (
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-amber">
+                    <span className="inline-flex items-end gap-0.5 h-3.5" aria-hidden="true">
+                      <span className="w-0.5 h-2 rounded-full bg-amber animate-pulse" />
+                      <span className="w-0.5 h-3.5 rounded-full bg-amber animate-pulse [animation-delay:150ms]" />
+                      <span className="w-0.5 h-2.5 rounded-full bg-amber animate-pulse [animation-delay:300ms]" />
+                    </span>
+                    Voice broadcast ({selectedLanguage.label})
+                  </span>
+                )}
+              </div>
+
+              {speaking && (
+                <div
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-raised"
+                  role="progressbar"
+                  aria-valuenow={Math.round(progress)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Broadcast audio playback progress"
+                >
+                  <div
+                    className="h-full rounded-full bg-amber transition-[width] duration-150 ease-linear"
+                    style={{ width: `${Math.max(4, progress)}%` }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
