@@ -101,6 +101,7 @@ export default function TelemetryTicker() {
       <div className="min-w-0 flex-1 overflow-hidden">
         <div
           className={`flex w-max items-center animate-ticker ${paused ? "ticker-paused" : ""}`}
+          style={{ animationDuration: `${Math.max(120, zones.length * 5)}s` }}
         >
           {items.map((zone, index) => (
             <div

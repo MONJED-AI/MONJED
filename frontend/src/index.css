@@ -75,7 +75,7 @@ body {
 }
 
 .animate-ticker {
-  animation: ticker 38s linear infinite;
+  animation: ticker 270s linear infinite;
 }
 
 .ticker-wrap:hover .animate-ticker,
