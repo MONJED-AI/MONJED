@@ -13,6 +13,9 @@ import {
   ThermometerSun,
   Mountain,
   Anchor,
+  Sun,
+  Radio,
+  ShieldCheck,
 } from "lucide-react";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguageSwitcher from "../components/LanguageSwitcher.jsx";
@@ -379,10 +382,25 @@ export default function Landing() {
       {/* ALWAYS-ON REGIONAL COVERAGE: HIGH-CONTRAST MARITIME SPREAD */}
       <section
         id="coverage"
-        className="border-b border-[#1c2b46] bg-[#0b1528] text-[#eef3fb] scroll-mt-20"
+        className="relative overflow-hidden border-b border-[#1c2b46] bg-[#0b1528] text-[#eef3fb] scroll-mt-20"
       >
+        {/* Subtle ambient top signal glow */}
+        {!reduced && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] overflow-hidden"
+          >
+            <div className="footer-horizon-sweep h-full w-1/3 bg-gradient-to-r from-transparent via-sky-400/80 to-transparent" />
+          </div>
+        )}
+
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24 grid lg:grid-cols-[0.95fr_1.05fr] gap-10 lg:gap-14 items-center">
-          <div>
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          >
             <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-bold tracking-tight leading-[1.15] text-white">
               {t.coverage.heading}
             </h2>
@@ -390,42 +408,106 @@ export default function Landing() {
               {t.coverage.body}
             </p>
             <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-              <div>
-                <dt className="text-[13px] text-[#9eb0c7]">{t.coverage.stat1Label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-white">
-                  {t.coverage.stat1Value}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[13px] text-[#9eb0c7]">{t.coverage.stat2Label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-white">
-                  {t.coverage.stat2Value}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[13px] text-[#9eb0c7]">{t.coverage.stat3Label}</dt>
-                <dd className="mt-1 text-sm font-semibold text-white">
-                  {t.coverage.stat3Value}
-                </dd>
-              </div>
+              {[
+                {
+                  label: t.coverage.stat1Label,
+                  value: t.coverage.stat1Value,
+                  icon: Sun,
+                  accent: "text-amber-300",
+                  dot: "bg-amber-400",
+                },
+                {
+                  label: t.coverage.stat2Label,
+                  value: t.coverage.stat2Value,
+                  icon: Radio,
+                  accent: "text-sky-300",
+                  dot: "bg-sky-400",
+                },
+                {
+                  label: t.coverage.stat3Label,
+                  value: t.coverage.stat3Value,
+                  icon: ShieldCheck,
+                  accent: "text-emerald-300",
+                  dot: "bg-emerald-400",
+                },
+              ].map((stat, idx) => (
+                <motion.div
+                  key={stat.label}
+                  initial={reduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: reduced ? 0 : 0.1 + idx * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="group rounded-lg p-2 -m-2 hover:bg-white/[0.04] transition-colors duration-200 ease-monjed"
+                >
+                  <dt className="flex items-center gap-1.5 text-[13px] text-[#9eb0c7]">
+                    <stat.icon
+                      size={14}
+                      className={`${stat.accent} transition-transform duration-200 ease-monjed group-hover:scale-110`}
+                    />
+                    <span>{stat.label}</span>
+                  </dt>
+                  <dd className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-white">
+                    <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                      {!reduced && (
+                        <span
+                          className={`absolute inline-flex h-full w-full rounded-full ${stat.dot} animate-ping opacity-70`}
+                          style={{ animationDelay: `${idx * 450}ms` }}
+                        />
+                      )}
+                      <span
+                        className={`relative inline-flex h-2 w-2 rounded-full ${stat.dot}`}
+                      />
+                    </span>
+                    <span>{stat.value}</span>
+                  </dd>
+                </motion.div>
+              ))}
             </dl>
-          </div>
+          </motion.div>
 
-          <figure className="overflow-hidden rounded-xl border border-white/15 bg-[#101c33]">
-            <img
-              src="/media/monjed-orbital-earth.jpg"
-              alt="Regional view across the Nile Valley, Red Sea, and East African highlands"
-              width={1600}
-              height={900}
-              loading="lazy"
-              decoding="async"
-              className="w-full aspect-[16/10] object-cover block"
-            />
+          <motion.figure
+            initial={reduced ? false : { opacity: 0, scale: 0.96, y: 20 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.55, delay: reduced ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden rounded-xl border border-white/15 bg-[#101c33] shadow-xl shadow-black/25"
+          >
+            <div className="relative overflow-hidden">
+              <img
+                src="/media/monjed-orbital-earth.jpg"
+                alt="Regional view across the Nile Valley, Red Sea, and East African highlands"
+                width={1600}
+                height={900}
+                loading="lazy"
+                decoding="async"
+                className={`w-full aspect-[16/10] object-cover block ${
+                  reduced ? "" : "orbital-pan"
+                }`}
+              />
+              {!reduced && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-transparent via-sky-400/20 to-transparent orbital-scan"
+                />
+              )}
+            </div>
             <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-white/12 px-4 py-3 text-[13px] text-[#cbd5e1]">
               <span>{t.coverage.captionLeft}</span>
-              <span className="font-medium text-white">{t.coverage.captionRight}</span>
+              <span className="inline-flex items-center gap-2 font-medium text-white">
+                <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                  {!reduced && (
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 animate-ping opacity-75" />
+                  )}
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                {t.coverage.captionRight}
+              </span>
             </figcaption>
-          </figure>
+          </motion.figure>
         </div>
       </section>
 
@@ -433,8 +515,28 @@ export default function Landing() {
       <section className="bg-night">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24 space-y-20">
           <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x rtl:md:divide-x-reverse divide-line border-y border-line">
-            <div className="py-8 md:py-10 md:pe-12">
-              <div className="h-1 w-10 rounded-full bg-crimson" aria-hidden="true" />
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="group py-8 md:py-10 md:pe-12 transition-colors duration-200 ease-monjed hover:bg-crimson/[0.035] rounded-lg px-2 -mx-2 md:mx-0 md:px-4"
+            >
+              <div className="flex items-center gap-2.5" aria-hidden="true">
+                <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                  {!reduced && (
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-crimson animate-ping opacity-70" />
+                  )}
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-crimson" />
+                </span>
+                <motion.div
+                  initial={reduced ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-1 w-10 group-hover:w-16 origin-start rounded-full bg-crimson transition-[width] duration-200 ease-monjed"
+                />
+              </div>
               <h2 className="mt-5 font-display text-2xl sm:text-[1.75rem] font-bold text-bone">
                 {t.assist.helpHeading}
               </h2>
@@ -445,12 +547,36 @@ export default function Landing() {
                 to="/help"
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-crimson hover:underline"
               >
-                {t.assist.helpCta} <ArrowRight size={15} className="rtl:rotate-180" />
+                <span>{t.assist.helpCta}</span>
+                <ArrowRight
+                  size={15}
+                  className="rtl:rotate-180 transition-transform duration-200 ease-monjed group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                />
               </Link>
-            </div>
+            </motion.div>
 
-            <div className="py-8 md:py-10 md:ps-12">
-              <div className="h-1 w-10 rounded-full bg-teal" aria-hidden="true" />
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: reduced ? 0 : 0.1, ease: [0.22, 1, 0.36, 1] }}
+              className="group py-8 md:py-10 md:ps-12 transition-colors duration-200 ease-monjed hover:bg-teal/[0.035] rounded-lg px-2 -mx-2 md:mx-0 md:px-4"
+            >
+              <div className="flex items-center gap-2.5" aria-hidden="true">
+                <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                  {!reduced && (
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-teal animate-ping opacity-70" />
+                  )}
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-teal" />
+                </span>
+                <motion.div
+                  initial={reduced ? false : { scaleX: 0 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="h-1 w-10 group-hover:w-16 origin-start rounded-full bg-teal transition-[width] duration-200 ease-monjed"
+                />
+              </div>
               <h2 className="mt-5 font-display text-2xl sm:text-[1.75rem] font-bold text-bone">
                 {t.assist.volHeading}
               </h2>
@@ -461,9 +587,13 @@ export default function Landing() {
                 to="/volunteer"
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline"
               >
-                {t.assist.volCta} <ArrowRight size={15} className="rtl:rotate-180" />
+                <span>{t.assist.volCta}</span>
+                <ArrowRight
+                  size={15}
+                  className="rtl:rotate-180 transition-transform duration-200 ease-monjed group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                />
               </Link>
-            </div>
+            </motion.div>
           </div>
 
           {/* Practical FAQ with smooth Framer Motion accordion & scroll reveal */}

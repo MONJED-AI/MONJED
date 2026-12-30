@@ -186,6 +186,43 @@ body {
   will-change: transform;
 }
 
+@keyframes orbital-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(650%);
+    opacity: 0;
+  }
+}
+
+@keyframes orbital-pan {
+  0%,
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.075) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+.orbital-scan {
+  animation: orbital-scan 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.orbital-pan {
+  animation: orbital-pan 18s ease-in-out infinite;
+  will-change: transform;
+}
+
 /* Smooth GPU-composited scrollbar for 54-country dock */
 .monjed-scroll {
   scroll-behavior: auto;
@@ -238,7 +275,9 @@ body {
   .sos-wave-outer,
   .sos-wave-inner,
   .footer-horizon-sweep,
-  .footer-wave-drift {
+  .footer-wave-drift,
+  .orbital-scan,
+  .orbital-pan {
     animation: none !important;
   }
 }
