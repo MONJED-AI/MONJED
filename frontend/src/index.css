@@ -7,21 +7,21 @@
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* MONJED Brand Palette: Calm Slate-Mist Daylight & Cobalt Blue (WCAG AA >= 4.5:1) */
-  --color-night: #e9eff6;
-  --color-panel: #f4f7fb;
-  --color-raised: #dce5f1;
-  --color-line: #c2cfe0;
-  --color-bone: #0d1829;
-  --color-mist: #24344c;
-  --color-slate: #3d4f68;
-  --color-muted: #4b5e78;
-  --color-amber: #1d4ed8;
-  --color-amber-bright: #1e40af;
-  --color-ink: #f8fafc;
-  --color-crimson: #b91c3c;
-  --color-teal: #0f766e;
-  --color-warn: #a14908;
+  /* MONJED Brand Palette: Rich Nordic Mist-Slate Daylight & Deep Cobalt (WCAG AA >= 4.5:1) */
+  --color-night: #d5e0ec;
+  --color-panel: #e3ebf4;
+  --color-raised: #c4d3e4;
+  --color-line: #a7bcd3;
+  --color-bone: #091526;
+  --color-mist: #1d3048;
+  --color-slate: #314661;
+  --color-muted: #3e5470;
+  --color-amber: #1a46c4;
+  --color-amber-bright: #1639a3;
+  --color-ink: #f0f5fb;
+  --color-crimson: #b01637;
+  --color-teal: #0b6b63;
+  --color-warn: #944106;
 }
 
 /* Dark mode: MONJED Deep Maritime Navy (WCAG AA >= 4.5:1) */
@@ -198,7 +198,7 @@ body {
 
 /* Leaflet: keep map chrome clean inside MONJED panels */
 .monjed-risk-map .leaflet-container {
-  background: #f1f5f9;
+  background: #d5e0ec;
   font-family: var(--font-sans);
 }
 
@@ -208,8 +208,8 @@ body {
 
 .monjed-risk-map .leaflet-control-attribution {
   font-size: 11px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #3d4d63;
+  background: rgba(227, 235, 244, 0.92);
+  color: #314661;
   max-width: 72%;
 }
 

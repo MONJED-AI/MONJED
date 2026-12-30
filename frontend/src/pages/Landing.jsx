@@ -328,7 +328,7 @@ export default function Landing() {
       </header>
 
       {/* HERO: FULL-BLEED CONTINENTAL STAGE EXTENDING TO Y=0 */}
-      <section className="relative bg-[radial-gradient(ellipse_80%_72%_at_72%_40%,#cedff4_0%,#dfe9f5_48%,#e9eff6_100%)] dark:bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#13284f_0%,#0b1730_52%,#09101d_100%)]">
+      <section className="relative bg-[radial-gradient(ellipse_82%_74%_at_72%_38%,#b6cde8_0%,#c9daee_46%,#d5e0ec_100%)] dark:bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#13284f_0%,#0b1730_52%,#09101d_100%)]">
         <Suspense fallback={<HeroFallback heroLead={heroLead} />}>
           <HolographicGlobe3D reduced={reduced} heroLead={heroLead} />
         </Suspense>
