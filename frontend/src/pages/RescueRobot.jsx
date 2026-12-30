@@ -106,8 +106,8 @@ export default function RescueRobotPage() {
             </Link>
             <MonjedLogo size="sm" />
             <div>
-              <p className="font-mono text-[10px] tracking-[0.18em] text-amber uppercase">
-                AI rescue robot
+              <p className="text-xs font-semibold text-amber">
+                Rescue robot simulation
               </p>
               <h1 className="font-display text-lg font-bold leading-tight">
                 Digital twin command center
@@ -115,10 +115,10 @@ export default function RescueRobotPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-teal/30 px-2.5 py-1 font-mono text-[10px] text-teal">
-              <Radio size={11} />
-              {snapshot?.online ? "ROBOT ONLINE" : "OFFLINE"} ·{" "}
-              {snapshot?.status || "…"}
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-teal/30 px-3 py-1 text-xs font-medium text-teal">
+              <Radio size={12} />
+              {snapshot?.online ? "Robot online" : "Offline"} ·{" "}
+              {snapshot?.status || "Standby"}
             </span>
             <ThemeToggle />
           </div>

@@ -116,25 +116,25 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
     <div className="rounded-2xl border border-amber/30 bg-gradient-to-br from-panel via-panel to-raised/60 p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.18em] text-amber uppercase">
-            Live Cyberattack Defense Lab · Real Verifier Engine
+          <p className="text-[13px] font-semibold text-amber">
+            Live cyberattack defense lab · Real verifier engine
           </p>
           <h3 className="mt-1 font-display text-lg font-bold">
-            Test MONJED’s LoRa Cryptographic Firewall in Real Time
+            Test MONJED’s LoRa cryptographic firewall in real time
           </h3>
-          <p className="mt-1 text-xs text-slate max-w-2xl">
+          <p className="mt-1 text-[13px] text-slate max-w-2xl">
             Every drill hits the live backend HMAC-SHA256, AES-256-CTR Encrypt-then-MAC,
             monotonic anti-replay, and sliding-window anti-DoS layers on a real registered node.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-[11px] font-mono text-slate uppercase">
-            Target Node
+          <label className="text-xs font-medium text-mist">
+            Target node
             <select
               value={activeDeviceId}
               onChange={(e) => setSelectedDevice(e.target.value)}
-              className="ml-2 rounded-lg border border-line bg-night/80 px-2.5 py-1.5 text-xs font-mono text-bone"
+              className="ml-2 rounded-lg border border-line bg-night/80 px-2.5 py-1.5 text-xs text-bone"
             >
               {devices.length === 0 ? (
                 <option value="">No nodes</option>
@@ -155,10 +155,10 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center text-center relative z-10">
           <div className="rounded-lg border border-line bg-panel/70 p-3">
             <Radio size={18} className="mx-auto text-amber" />
-            <p className="mt-1.5 font-mono text-[10px] uppercase text-slate">
-              Field RF Transmitter
+            <p className="mt-1.5 text-xs text-slate">
+              Field RF transmitter
             </p>
-            <p className="font-mono text-xs font-semibold text-bone truncate">
+            <p className="text-xs font-semibold text-bone truncate">
               {activeDeviceId || "MONJED-NODE"}
             </p>
           </div>
@@ -168,9 +168,9 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
               key={packetPulse?.id || "idle"}
               animate={
                 packetPulse?.phase === "blocked"
-                  ? { scale: [1, 1.14, 1], borderColor: "#e11d48" }
+                  ? { scale: [1, 1.14, 1], borderColor: "#b91c3c" }
                   : packetPulse?.phase === "accepted"
-                    ? { scale: [1, 1.1, 1], borderColor: "#0d9488" }
+                    ? { scale: [1, 1.1, 1], borderColor: "#0f766e" }
                     : { scale: 1 }
               }
               transition={SPRING_SNAPPY}
@@ -189,14 +189,14 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
               ) : (
                 <ShieldCheck size={22} className="mx-auto" />
               )}
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider font-semibold">
+              <p className="mt-1 text-xs font-semibold">
                 {busyScenario
-                  ? "VERIFYING…"
+                  ? "Verifying…"
                   : packetPulse?.phase === "blocked"
-                    ? "THREAT BLOCKED"
+                    ? "Threat blocked"
                     : packetPulse?.phase === "accepted"
-                      ? "FRAME VERIFIED"
-                      : "CRYPTO FIREWALL"}
+                      ? "Frame verified"
+                      : "Crypto firewall"}
               </p>
             </motion.div>
 
@@ -214,7 +214,7 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
                   }
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.75, ease: EASE_COMMAND }}
-                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 rounded-full px-2 py-0.5 text-xs font-bold ${
                     packetPulse.phase === "accepted"
                       ? "bg-teal text-night"
                       : "bg-crimson text-white"
@@ -228,13 +228,13 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
 
           <div className="rounded-lg border border-line bg-panel/70 p-3">
             <Cpu size={18} className="mx-auto text-teal" />
-            <p className="mt-1.5 font-mono text-[10px] uppercase text-slate">
-              MONJED Risk Engine
+            <p className="mt-1.5 text-xs text-slate">
+              MONJED risk engine
             </p>
-            <p className="font-mono text-xs font-semibold text-bone">
+            <p className="text-xs font-semibold text-bone">
               {result && !result.attack_blocked
-                ? "Telemetry Ingested"
-                : "Protected Core"}
+                ? "Telemetry ingested"
+                : "Protected core"}
             </p>
           </div>
         </div>
@@ -252,7 +252,7 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
               whileTap={{ scale: 0.97 }}
               disabled={!!busyScenario || !activeDeviceId}
               onClick={() => void runScenario(sc.id)}
-              className={`rounded-xl border px-3 py-3 text-left transition-all disabled:opacity-50 ${BUTTON_TONE[sc.tone]}`}
+              className={`rounded-xl border px-3 py-3 text-left transition-[background-color,border-color,color,opacity] duration-150 ease-monjed disabled:opacity-50 ${BUTTON_TONE[sc.tone]}`}
             >
               <div className="flex items-center justify-between gap-2">
                 <Icon size={15} />
@@ -293,15 +293,15 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
                 ) : (
                   <CheckCircle2 size={16} className="text-teal shrink-0" />
                 )}
-                <span className="font-mono text-xs font-bold uppercase tracking-wider">
+                <span className="text-xs font-bold">
                   {result.verdict}
                 </span>
-                <span className="rounded bg-night/70 border border-line px-2 py-0.5 font-mono text-[10px] text-mist">
+                <span className="rounded bg-night/70 border border-line px-2 py-0.5 text-xs font-medium tabular-nums text-mist">
                   HTTP {result.http_status}
                 </span>
               </div>
-              <span className="inline-flex items-center gap-1 font-mono text-[10px] text-slate">
-                <Activity size={11} />
+              <span className="inline-flex items-center gap-1 text-xs text-slate tabular-nums">
+                <Activity size={12} />
                 Sent: {result.packets_sent} · Accepted: {result.packets_accepted} · Blocked:{" "}
                 {result.packets_blocked}
               </span>
@@ -311,9 +311,9 @@ export default function CyberDefenseLab({ devices = [], onSimulationComplete }) 
               <strong className="text-bone">{result.defense_layer}:</strong> {result.detail}
             </p>
 
-            <div className="rounded-lg border border-line bg-night/80 p-3 font-mono text-[11px] text-mist overflow-x-auto">
-              <p className="text-[10px] text-amber uppercase mb-1">
-                Wire Packet Forensics (Secrets Redacted)
+            <div className="rounded-lg border border-line bg-night/80 p-3 font-mono text-xs text-mist overflow-x-auto">
+              <p className="font-sans text-xs font-medium text-amber mb-1.5">
+                Wire packet forensics (secrets redacted)
               </p>
               <pre className="whitespace-pre-wrap break-all">
                 {JSON.stringify(result.packet_preview, null, 2)}

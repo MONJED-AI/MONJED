@@ -28,7 +28,7 @@ const MEMBER_ROLES = ["user", "citizen", "volunteer", "admin"];
 
 function RouteFallback() {
   return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-sm font-mono text-slate">
+    <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-sm text-slate">
       <div className="h-8 w-8 rounded-full border-2 border-amber/30 border-t-amber animate-spin" />
       <span>Loading MONJED module…</span>
     </div>

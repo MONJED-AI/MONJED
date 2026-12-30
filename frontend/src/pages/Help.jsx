@@ -232,10 +232,10 @@ export default function HelpPage() {
             <ClipboardCheck size={18} />
           </div>
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-amber uppercase">
-              Preparedness &amp; Evacuation Checklist · {prepProgress.ready}/{prepProgress.total} Ready
+            <p className="text-[13px] font-semibold text-amber tabular-nums">
+              Preparedness &amp; evacuation checklist · {prepProgress.ready}/{prepProgress.total} ready
             </p>
-            <p className="text-xs text-mist">
+            <p className="text-[13px] text-mist">
               Keep your go-bag, routes, and accessibility kit ready for{" "}
               <strong className="text-bone capitalize">{prepHazard}</strong>.
             </p>
@@ -272,24 +272,24 @@ export default function HelpPage() {
         <div className="mt-8 rounded-xl border border-teal/30 bg-teal/10 p-6 sm:p-8">
           <div className="flex items-center gap-2 text-teal">
             <CheckCircle2 size={20} />
-            <p className="font-mono text-[10px] tracking-widest">
-              REQUEST RECEIVED · {saved.request_id} · {saved.status}
+            <p className="text-[13px] font-semibold tabular-nums">
+              Request received · {saved.request_id} · {saved.status}
             </p>
           </div>
           <p className="mt-4 text-sm text-mist">{saved.description}</p>
-          <p className="mt-2 text-xs text-slate">{saved.location} · zone {saved.zone_id}</p>
+          <p className="mt-2 text-[13px] text-slate">{saved.location} · zone {saved.zone_id}</p>
           {saved.latitude != null && saved.longitude != null && (
-            <p className="mt-1 font-mono text-[10px] text-slate">
+            <p className="mt-1 text-xs text-slate tabular-nums">
               GPS {saved.latitude}, {saved.longitude}
             </p>
           )}
           {Array.isArray(saved.accessibility_needs) && saved.accessibility_needs.length > 0 && (
-            <p className="mt-2 text-xs text-slate font-mono">
+            <p className="mt-2 text-[13px] text-slate">
               Accessibility: {saved.accessibility_needs.join(", ")}
             </p>
           )}
           {Array.isArray(saved.support_needs) && saved.support_needs.length > 0 && (
-            <p className="mt-2 text-xs text-slate font-mono">
+            <p className="mt-2 text-[13px] text-slate">
               Additional support: {saved.support_needs.map((id) => SUPPORT_OPTIONS.find((item) => item.id === id)?.label || id).join(", ")}
             </p>
           )}
@@ -302,8 +302,8 @@ export default function HelpPage() {
       ) : (
         <form onSubmit={onSubmit} className="mt-8 space-y-5">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-slate mb-3">
-              WHAT DO YOU NEED? · pick one or more
+            <p className="text-[13px] font-semibold text-mist mb-3">
+              What do you need? (Pick one or more)
             </p>
             <div className="flex flex-wrap gap-2">
               {NEEDS.map((n) => {
@@ -313,7 +313,7 @@ export default function HelpPage() {
                     key={n.id}
                     type="button"
                     onClick={() => setNeeds((prev) => toggleItem(prev, n.id))}
-                    className={`rounded-md border px-3 py-2 text-sm transition-colors ${
+                    className={`rounded-md border px-3 py-2 text-sm transition-colors duration-150 ease-monjed ${
                       on ? "border-amber/50 bg-amber/10" : "border-line hover:border-mist/30"
                     }`}
                   >
@@ -325,10 +325,10 @@ export default function HelpPage() {
           </div>
 
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-slate mb-1">
-              DISABILITIES / ACCESSIBILITY · optional, pick any that apply
+            <p className="text-[13px] font-semibold text-mist mb-1">
+              Disabilities or accessibility (optional)
             </p>
-            <p className="text-xs text-muted mb-3">
+            <p className="text-[13px] text-slate mb-3">
               Helps responders prepare the right support. Saved with your request for admin and volunteers.
             </p>
             <div className="grid sm:grid-cols-2 gap-2">
@@ -344,14 +344,14 @@ export default function HelpPage() {
                         toggleItem(prev, opt.id, { allowEmpty: true })
                       )
                     }
-                    className={`rounded-lg border px-3.5 py-3 text-left transition-colors ${
+                    className={`rounded-lg border px-3.5 py-3 text-left transition-colors duration-150 ease-monjed ${
                       on
                         ? "border-teal/50 bg-teal/10"
                         : "border-line bg-panel/40 hover:border-mist/30"
                     }`}
                   >
-                    <span className="font-mono text-[11px] tracking-wide">{opt.label}</span>
-                    <span className="block text-[11px] text-slate mt-1 leading-snug">
+                    <span className="text-sm font-semibold text-bone">{opt.label}</span>
+                    <span className="block text-[13px] text-slate mt-1 leading-snug">
                       {opt.hint}
                     </span>
                   </button>
@@ -362,14 +362,14 @@ export default function HelpPage() {
 
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <p className="font-mono text-[11px] tracking-[0.12em] text-bone">
-                ANY EXTRA SUPPORT?
+              <p className="text-[13px] font-semibold text-bone">
+                Any extra support?
               </p>
-              <span className="rounded-full border border-line px-2 py-0.5 text-[10px] text-slate">
+              <span className="rounded-full border border-line px-2 py-0.5 text-xs text-slate">
                 Optional
               </span>
             </div>
-            <p className="text-xs text-slate mb-3">
+            <p className="text-[13px] text-slate mb-3">
               Select what applies so responders come prepared.
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -414,8 +414,8 @@ export default function HelpPage() {
 
           <div className="grid sm:grid-cols-2 gap-3">
             <label className="block">
-              <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
-                Country / zone
+              <span className="block text-[13px] font-medium text-mist mb-1.5">
+                Country or zone
               </span>
               <select
                 value={guestZoneId}
@@ -430,7 +430,7 @@ export default function HelpPage() {
               </select>
             </label>
             <label className="block">
-              <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
+              <span className="block text-[13px] font-medium text-mist mb-1.5">
                 Hazard type
               </span>
               <select
@@ -452,16 +452,16 @@ export default function HelpPage() {
             required
             minLength={2}
           />
-          <div className="rounded-lg border border-line bg-panel/40 p-3 space-y-2">
+          <div className="rounded-lg border border-line bg-panel/40 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-slate">
-                GPS FOR ROBOT DISPATCH
+              <p className="text-[13px] font-semibold text-mist">
+                GPS coordinates for dispatch
               </p>
               <button
                 type="button"
                 onClick={captureGps}
                 disabled={geoBusy}
-                className="rounded-md border border-line px-2.5 py-1 text-[11px] text-mist hover:text-bone disabled:opacity-50"
+                className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-mist hover:text-bone disabled:opacity-50 transition-colors duration-150 ease-monjed"
               >
                 {geoBusy ? "Reading…" : "Use my location"}
               </button>
@@ -472,7 +472,7 @@ export default function HelpPage() {
                 <input
                   type="number"
                   step="any"
-                  className="mt-1 w-full rounded-md border border-line bg-night px-2 py-1.5 text-sm text-bone"
+                  className="mt-1 w-full rounded-md border border-line bg-night px-2 py-1.5 text-sm text-bone tabular-nums"
                   value={latitude ?? ""}
                   onChange={(e) =>
                     setLatitude(
@@ -487,7 +487,7 @@ export default function HelpPage() {
                 <input
                   type="number"
                   step="any"
-                  className="mt-1 w-full rounded-md border border-line bg-night px-2 py-1.5 text-sm text-bone"
+                  className="mt-1 w-full rounded-md border border-line bg-night px-2 py-1.5 text-sm text-bone tabular-nums"
                   value={longitude ?? ""}
                   onChange={(e) =>
                     setLongitude(
@@ -498,8 +498,8 @@ export default function HelpPage() {
                 />
               </label>
             </div>
-            <p className="text-[11px] text-slate">
-              Optional but recommended — helps ops dispatch response units to your exact location.
+            <p className="text-xs text-slate">
+              Optional but recommended. Helps operations dispatch response units to your exact location.
             </p>
           </div>
           <TextField
@@ -522,7 +522,7 @@ export default function HelpPage() {
             placeholder="+201012345678"
           />
           <label className="block">
-            <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">Details</span>
+            <span className="block text-[13px] font-medium text-mist mb-1.5">Details</span>
             <textarea
               value={details}
               onChange={(e) => setDetails(e.target.value)}

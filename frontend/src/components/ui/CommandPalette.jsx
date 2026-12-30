@@ -168,9 +168,9 @@ export default function CommandPalette() {
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-line bg-night/40 px-4 py-2 font-mono text-[10px] text-muted">
-              <span>MONJED QUICK COMMAND</span>
-              <span>ESC TO CLOSE</span>
+            <div className="flex items-center justify-between border-t border-line bg-night/40 px-4 py-2 text-xs text-slate">
+              <span>MONJED quick command</span>
+              <span>Esc to close</span>
             </div>
           </motion.div>
         </motion.div>

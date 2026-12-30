@@ -206,8 +206,8 @@ export default function LoginPage() {
             transition={{ duration: 0.24, ease: EASE_COMMAND }}
             className="rounded-2xl border border-line bg-panel/75 backdrop-blur-sm p-6 sm:p-8 shadow-xl shadow-black/10"
           >
-            <p className="font-mono text-[11px] tracking-[0.18em] text-amber inline-flex items-center gap-1.5">
-              <ShieldCheck size={13} /> SIGN IN · EMAIL OTP PROTECTED
+            <p className="text-[13px] font-medium text-amber inline-flex items-center gap-1.5">
+              <ShieldCheck size={14} /> Sign in · Email OTP protected
             </p>
             <h1 className="mt-3 font-display text-3xl font-bold">
               {mode === "login" ? "Log in" : "Create your account"}
@@ -284,7 +284,7 @@ export default function LoginPage() {
                     placeholder="+254712345678"
                   />
                   <label className="block">
-                    <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
+                    <span className="block text-[13px] font-medium text-mist mb-1.5">
                       Country (your home area)
                     </span>
                     <select

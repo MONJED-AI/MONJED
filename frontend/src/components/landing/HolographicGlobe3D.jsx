@@ -141,6 +141,7 @@ export default function HolographicGlobe3D({
   reduced = false,
   selectedCode = "EG",
   onSelectNode,
+  heroLead = null,
 }) {
   const mountRef = useRef(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -162,7 +163,7 @@ export default function HolographicGlobe3D({
 
   // Full unclipped Earth centered squarely on Africa
   const targetRotRef = useRef({ y: -1.98, x: 0.08 });
-  const targetZoomRef = useRef(6.55);
+  const targetZoomRef = useRef(heroLead ? 6.6 : 6.55);
   const pauseAutoSecRef = useRef(0);
   const activeCodeRef = useRef(selectedCode);
   const lightingModeRef = useRef("day");
@@ -283,7 +284,7 @@ export default function HolographicGlobe3D({
 
   function resetView() {
     targetRotRef.current = { y: -1.98, x: 0.08 };
-    targetZoomRef.current = 6.55;
+    targetZoomRef.current = heroLead ? 6.6 : 6.55;
     pauseAutoSecRef.current = 4;
   }
 
@@ -468,7 +469,7 @@ export default function HolographicGlobe3D({
       disposables.push(ringMat);
     });
 
-    // Dynamic seismic epicenters — strictly matched to the same Warning (M>=6) / Advisory (M>=4) color scale
+    // Dynamic seismic epicenters matched to the Warning (M>=6) / Advisory (M<6) scale
     const quakeGroup = new THREE.Group();
     globeGroup.add(quakeGroup);
     const quakeRings = [];
@@ -720,232 +721,278 @@ export default function HolographicGlobe3D({
 
   const isLive = liveMeta.status === "live";
   const topQuake = liveMeta.quakes[0] || null;
+  const statusHeadline = isLive
+    ? "Africa live monitor · 54 countries"
+    : liveMeta.status === "syncing"
+      ? "Syncing 54 countries"
+      : "Regional monitor · Recent snapshot";
+
+  const globeViewport = (
+    <div
+      className={
+        heroLead
+          ? "relative h-[360px] sm:h-[430px] lg:h-[470px] w-full overflow-hidden"
+          : "relative h-[330px] sm:h-[370px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#13284f_0%,#0b1831_58%,#060d1c_100%)]"
+      }
+    >
+      {heroLead && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_52%_50%,rgba(29,78,216,0.16)_0%,rgba(29,78,216,0.05)_44%,transparent_70%)] dark:bg-[radial-gradient(circle_at_52%_50%,rgba(59,130,246,0.24)_0%,rgba(16,37,74,0.14)_46%,transparent_72%)]"
+        />
+      )}
+      {webglFailed ? (
+        <div className="flex h-full items-center justify-center p-6 text-sm text-slate">
+          Regional monitoring active
+        </div>
+      ) : (
+        <div
+          ref={mountRef}
+          className="relative h-full w-full overflow-hidden"
+          aria-label="Interactive 3D Earth showing live weather and seismic monitoring across all 54 African countries"
+        />
+      )}
+
+      {/* Top-Right Compact Controls */}
+      <div className="absolute right-2 sm:right-3 top-2 sm:top-3 flex items-center overflow-hidden rounded-lg border border-line bg-panel/92 backdrop-blur-md divide-x divide-line text-[13px] font-medium text-bone shadow-sm">
+        <button
+          type="button"
+          onClick={() => adjustZoom(-0.7)}
+          aria-label="Zoom in"
+          className="px-2.5 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          onClick={() => adjustZoom(0.7)}
+          aria-label="Zoom out"
+          className="px-2.5 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          onClick={toggleLighting}
+          className="px-3 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
+        >
+          {lightingMode === "day" ? "Night view" : "Day view"}
+        </button>
+        <button
+          type="button"
+          onClick={resetView}
+          className="px-3 py-1.5 text-slate hover:bg-raised hover:text-bone transition-colors duration-150 ease-monjed"
+        >
+          Reset
+        </button>
+      </div>
+
+      {/* Bottom-Left Live Country Readout */}
+      <div className="pointer-events-none absolute left-2 sm:left-3 bottom-2 sm:bottom-3 max-w-[320px] rounded-xl border border-line bg-panel/95 backdrop-blur-md px-4 py-3 shadow-sm">
+        <p className="text-[13px] text-slate tabular-nums">
+          {activeNode.coords} · {isLive ? "Live" : "Updating"}
+        </p>
+        <p className="mt-0.5 text-base font-bold text-bone">
+          {activeNode.name}
+          <span className="font-normal text-mist"> · {activeNode.city}</span>
+        </p>
+        <p className="mt-1 text-[13px] font-semibold text-amber tabular-nums">
+          Flood {activeNode.flood_score} ({String(activeNode.flood_level).toLowerCase()}) · Seismic {activeNode.earthquake_score} ({String(activeNode.earthquake_level).toLowerCase()})
+        </p>
+        {activeNode.rainfall_24h_mm !== null && (
+          <p className="mt-0.5 text-[13px] text-mist tabular-nums">
+            24h rain {activeNode.rainfall_24h_mm} mm
+            {activeNode.temperature_c !== null ? ` · ${activeNode.temperature_c}°C` : ""}
+            {activeNode.wind_kmh !== null ? ` · ${activeNode.wind_kmh} km/h` : ""}
+          </p>
+        )}
+        {activeNode.nearest_quake ? (
+          <p className="mt-1 text-[13px] font-medium text-warn truncate tabular-nums">
+            Nearby tremor: M{activeNode.nearest_quake.magnitude} · {activeNode.nearest_quake.distance_km} km away
+          </p>
+        ) : topQuake ? (
+          <p className="mt-1 text-[13px] text-slate truncate tabular-nums">
+            Recent tremor: M{topQuake.magnitude} · {topQuake.place}
+          </p>
+        ) : null}
+      </div>
+
+      {/* Bottom-Right Legend */}
+      <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3.5 rounded-lg border border-line bg-panel/92 backdrop-blur-md px-3.5 py-2 text-[13px] font-medium text-mist">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#e11d48]" /> Warning
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#d97706]" /> Advisory
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#0d9488]" /> Normal
+        </span>
+      </div>
+    </div>
+  );
+
+  const countryDock = (
+    <div
+      className={
+        heroLead
+          ? "border-t border-line/80 bg-panel/80 backdrop-blur-md"
+          : "border-t border-line bg-panel"
+      }
+    >
+      <div className={heroLead ? "mx-auto max-w-7xl px-5 sm:px-8" : ""}>
+        {/* Status + Region Filter Bar + Instant Search */}
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-bone">
+              <span
+                className={`h-2 w-2 rounded-full ${isLive ? "bg-teal" : "bg-warn"}`}
+              />
+              {statusHeadline}
+            </span>
+            <span className="text-[13px] text-slate tabular-nums">
+              {utcClock} UTC · {alertCount} active
+            </span>
+            <button
+              type="button"
+              onClick={() => void syncLiveFeeds(true)}
+              disabled={refreshing}
+              aria-label="Refresh live data"
+              className="rounded-md p-1.5 text-slate hover:bg-raised hover:text-bone disabled:opacity-50 transition-colors duration-150 ease-monjed"
+            >
+              <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="tablist"
+              aria-label="African region filters"
+              className="inline-flex flex-wrap items-center rounded-lg border border-line bg-raised/70 p-0.5 gap-0.5"
+            >
+              {REGION_FILTERS.map((f) => {
+                const on = regionFilter === f.id;
+                const label =
+                  f.id === "Alerts" ? `Alerts (${alertCount})` : f.label;
+                return (
+                  <button
+                    key={f.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    onClick={() => setRegionFilter(f.id)}
+                    className={`rounded-md px-2.5 py-1 text-[13px] font-medium transition-[background-color,color] duration-150 ease-monjed ${
+                      on
+                        ? f.id === "Alerts"
+                          ? "bg-warn text-white font-semibold"
+                          : "bg-panel text-bone font-semibold shadow-xs"
+                        : "text-slate hover:text-bone"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full sm:w-48">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Find country…"
+                aria-label="Search African countries"
+                className="w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 py-1.5 text-[13px] text-bone placeholder:text-slate focus:border-amber focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* All 54 African Countries — Full Names */}
+        <div className="max-h-[144px] overflow-y-auto border-t border-line/80 pb-3 pt-2">
+          {visibleCountries.length === 0 ? (
+            <div className="py-4 text-center text-sm text-slate">
+              {regionFilter === "Alerts"
+                ? "All 54 African countries are currently at normal conditions."
+                : "No matching country found."}
+            </div>
+          ) : (
+            <div
+              className={
+                heroLead
+                  ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5"
+                  : "grid grid-cols-2 sm:grid-cols-3 gap-1.5"
+              }
+            >
+              {visibleCountries.map((node) => {
+                const active = node.code === activeNode.code;
+                const badgeText = node.nearest_quake
+                  ? `M${node.nearest_quake.magnitude}`
+                  : node.temperature_c !== null
+                    ? `${Math.round(node.temperature_c)}°C`
+                    : "";
+                return (
+                  <button
+                    key={node.code}
+                    type="button"
+                    onClick={() => focusNode(node)}
+                    aria-pressed={active}
+                    className={`min-w-0 rounded-lg border px-2.5 py-2 text-left transition-[background-color,border-color,color] duration-150 ease-monjed ${
+                      active
+                        ? "border-amber/60 bg-amber/10 text-bone"
+                        : "border-transparent bg-panel/60 text-mist hover:border-line hover:bg-raised/70 hover:text-bone"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: pinCssForNode(node) }}
+                        />
+                        <span className="text-[13px] font-semibold text-bone truncate">
+                          {node.name}
+                        </span>
+                      </span>
+                      {badgeText && (
+                        <span
+                          className={`shrink-0 text-[13px] tabular-nums ${
+                            node.nearest_quake ? "text-warn font-semibold" : "text-slate"
+                          }`}
+                        >
+                          {badgeText}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (heroLead) {
+    return (
+      <div className="w-full">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-20 pb-4 sm:pt-24 lg:pt-24 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div className="min-w-0 lg:col-span-5">{heroLead}</div>
+          <div className="min-w-0 lg:col-span-7">{globeViewport}</div>
+        </div>
+        {countryDock}
+      </div>
+    );
+  }
 
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      {/* Live Monitor Header with Manual Refresh */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-3.5 py-2 text-xs">
-        <span className="inline-flex items-center gap-2 font-medium text-bone">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isLive ? "bg-teal animate-pulse" : "bg-warn"
-            }`}
-          />
-          {isLive
-            ? "Live Africa Monitor · 54 Countries"
-            : liveMeta.status === "syncing"
-              ? "Syncing all 54 countries…"
-              : "Regional Monitor · Recent Snapshot"}
-        </span>
-        <div className="inline-flex items-center gap-2.5">
-          <span className="font-mono text-[11px] text-slate tabular-nums">
-            {utcClock} UTC · {alertCount} active
-          </span>
-          <button
-            type="button"
-            onClick={() => void syncLiveFeeds(true)}
-            disabled={refreshing}
-            aria-label="Refresh live data"
-            className="rounded p-1 text-slate hover:bg-raised hover:text-bone disabled:opacity-50 transition-colors"
-          >
-            <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
-          </button>
-        </div>
-      </div>
-
-      {/* Smooth Photorealistic Full-Sphere 3D Earth */}
-      <div className="relative h-[330px] sm:h-[370px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#13284f_0%,#0b1831_58%,#060d1c_100%)]">
-        {webglFailed ? (
-          <div className="flex h-full items-center justify-center p-6 text-xs text-slate-300">
-            Regional monitoring active
-          </div>
-        ) : (
-          <div
-            ref={mountRef}
-            className="relative h-full w-full overflow-hidden"
-            aria-label="Interactive 3D Earth showing live weather and seismic monitoring across all 54 African countries"
-          />
-        )}
-
-        {/* Top-Right Compact Controls */}
-        <div className="absolute right-3 top-3 flex items-center overflow-hidden rounded-lg border border-white/20 bg-slate-950/75 backdrop-blur-sm divide-x divide-white/15 text-[11px] font-medium text-white">
-          <button
-            type="button"
-            onClick={() => adjustZoom(-0.7)}
-            aria-label="Zoom in"
-            className="px-2.5 py-1.5 hover:bg-white/15 transition-colors"
-          >
-            +
-          </button>
-          <button
-            type="button"
-            onClick={() => adjustZoom(0.7)}
-            aria-label="Zoom out"
-            className="px-2.5 py-1.5 hover:bg-white/15 transition-colors"
-          >
-            −
-          </button>
-          <button
-            type="button"
-            onClick={toggleLighting}
-            className="px-2.5 py-1.5 hover:bg-white/15 transition-colors"
-          >
-            {lightingMode === "day" ? "Night View" : "Day View"}
-          </button>
-          <button
-            type="button"
-            onClick={resetView}
-            className="px-2.5 py-1.5 text-slate-200 hover:bg-white/15 hover:text-white transition-colors"
-          >
-            Reset
-          </button>
-        </div>
-
-        {/* Bottom-Left Live Country Readout */}
-        <div className="pointer-events-none absolute left-3 bottom-3 max-w-[285px] rounded-lg border border-line bg-panel/95 backdrop-blur-sm px-3.5 py-2 shadow-sm">
-          <p className="font-mono text-[10px] text-slate tabular-nums">
-            {activeNode.coords} · {isLive ? "Live" : "Updating"}
-          </p>
-          <p className="mt-0.5 text-sm font-bold text-bone">
-            {activeNode.name}
-            <span className="font-normal text-mist"> · {activeNode.city}</span>
-          </p>
-          <p className="mt-0.5 font-mono text-[11px] font-medium text-amber tabular-nums">
-            Flood {activeNode.flood_score} ({String(activeNode.flood_level).toLowerCase()}) · Seismic {activeNode.earthquake_score} ({String(activeNode.earthquake_level).toLowerCase()})
-          </p>
-          {activeNode.rainfall_24h_mm !== null && (
-            <p className="mt-0.5 font-mono text-[11px] text-mist tabular-nums">
-              24h rain: {activeNode.rainfall_24h_mm} mm
-              {activeNode.temperature_c !== null ? ` · ${activeNode.temperature_c}°C` : ""}
-              {activeNode.wind_kmh !== null ? ` · ${activeNode.wind_kmh} km/h` : ""}
-            </p>
-          )}
-          {activeNode.nearest_quake ? (
-            <p className="mt-0.5 text-[11px] font-medium text-warn truncate">
-              Nearby tremor: M{activeNode.nearest_quake.magnitude} · {activeNode.nearest_quake.distance_km} km away
-            </p>
-          ) : topQuake ? (
-            <p className="mt-0.5 text-[11px] text-slate truncate">
-              Recent tremor: M{topQuake.magnitude} · {topQuake.place}
-            </p>
-          ) : null}
-        </div>
-
-        {/* Bottom-Right Legend */}
-        <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3 rounded-lg border border-line bg-panel/95 backdrop-blur-sm px-3 py-1.5 text-[10px] font-medium text-mist">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#e11d48]" /> Warning
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#d97706]" /> Advisory
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#0d9488]" /> Normal
-          </span>
-        </div>
-      </div>
-
-      {/* Region Filters + Instant Search Across All 54 Countries */}
-      <div className="border-t border-line bg-night/60 px-3 py-2 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1">
-            {REGION_FILTERS.map((f) => {
-              const on = regionFilter === f.id;
-              const label =
-                f.id === "Alerts" ? `Alerts (${alertCount})` : f.label;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setRegionFilter(f.id)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-                    on
-                      ? f.id === "Alerts"
-                        ? "bg-warn text-white"
-                        : "bg-amber text-white"
-                      : "text-slate hover:bg-raised hover:text-bone"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="relative w-full sm:w-44">
-            <Search
-              size={12}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Find country…"
-              aria-label="Search African countries"
-              className="w-full rounded-md border border-line bg-panel pl-7 pr-2 py-1 text-[11px] text-bone placeholder:text-slate focus:border-amber focus:outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* All 54 African Countries — Full Names Only */}
-      <div className="max-h-[168px] overflow-y-auto border-t border-line bg-line">
-        {visibleCountries.length === 0 ? (
-          <div className="bg-panel p-4 text-center text-xs text-slate">
-            {regionFilter === "Alerts"
-              ? "All 54 African countries are currently at normal conditions."
-              : "No matching country found."}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-px">
-            {visibleCountries.map((node) => {
-              const active = node.code === activeNode.code;
-              const badgeText = node.nearest_quake
-                ? `M${node.nearest_quake.magnitude}`
-                : node.temperature_c !== null
-                  ? `${Math.round(node.temperature_c)}°C`
-                  : "";
-              return (
-                <button
-                  key={node.code}
-                  type="button"
-                  onClick={() => focusNode(node)}
-                  aria-pressed={active}
-                  className={`min-w-0 px-2.5 py-2 text-left transition-colors ${
-                    active
-                      ? "bg-raised text-bone"
-                      : "bg-panel text-mist hover:bg-raised/60 hover:text-bone"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 min-w-0">
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: pinCssForNode(node) }}
-                      />
-                      <span className="text-xs font-semibold text-bone truncate">
-                        {node.name}
-                      </span>
-                    </span>
-                    {badgeText && (
-                      <span
-                        className={`shrink-0 font-mono text-[10px] tabular-nums ${
-                          node.nearest_quake ? "text-warn font-semibold" : "text-slate"
-                        }`}
-                      >
-                        {badgeText}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-0.5 pl-3.5 text-[11px] text-slate truncate">
-                    {node.city}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
+      {globeViewport}
+      {countryDock}
     </div>
   );
 }

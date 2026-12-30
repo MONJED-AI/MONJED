@@ -83,8 +83,8 @@ export default function MonjedBot({ className = "", reduced = false }) {
         </div>
       </div>
 
-      <p className="mt-4 text-center font-mono text-[10px] tracking-[0.16em] text-slate">
-        MONJED · ACTION LAYER
+      <p className="mt-4 text-center text-xs font-medium text-slate">
+        MONJED · Action layer
       </p>
     </div>
   );

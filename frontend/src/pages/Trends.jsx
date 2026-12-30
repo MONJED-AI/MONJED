@@ -26,9 +26,9 @@ function levelFromScore(score) {
   return "low";
 }
 
-const HOVER_COLOR = "#22c55e";
+const HOVER_COLOR = "#0f766e";
 const SAMPLE_BANNER =
-  "Showing sample trends — connect Mongo / run pipeline for live /dashboard/risks";
+  "Showing sample trends. Connect the database or run the pipeline for live /dashboard/risks snapshots.";
 
 function buildTrendsFromSnapshots(snapshots) {
   if (!Array.isArray(snapshots) || snapshots.length === 0) return [];
@@ -85,7 +85,6 @@ function buildTrendsFromSnapshots(snapshots) {
     })
     .sort((a, b) => String(a.day).localeCompare(String(b.day)));
 
-  // Fallback: chronological last-N flood vs quake if date grouping is sparse
   if (series.length < 2) {
     const floods = snapshots
       .filter((s) => String(s.hazard || "").toLowerCase().includes("flood"))
@@ -122,47 +121,45 @@ function buildTrendsFromSnapshots(snapshots) {
   return series;
 }
 
-function ScoreRing({ score, label, color, Icon }) {
-  const r = 38;
+function ScoreSummary({ score, label, color, Icon }) {
+  const r = 34;
   const c = 2 * Math.PI * r;
   const offset = c - (Math.min(100, score) / 100) * c;
   return (
     <div className="flex items-center gap-4">
-      <div className="relative h-24 w-24 shrink-0">
-        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+      <div className="relative h-20 w-20 shrink-0">
+        <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
           <circle
-            cx="50"
-            cy="50"
+            cx="44"
+            cy="44"
             r={r}
             fill="none"
             stroke="currentColor"
-            strokeWidth="7"
+            strokeWidth="6"
             className="text-line"
           />
           <circle
-            cx="50"
-            cy="50"
+            cx="44"
+            cy="44"
             r={r}
             fill="none"
             stroke={color}
-            strokeWidth="7"
+            strokeWidth="6"
             strokeLinecap="round"
             strokeDasharray={c}
             strokeDashoffset={offset}
-            className="transition-[stroke-dashoffset] duration-700 ease-out"
+            className="transition-[stroke-dashoffset] duration-300 ease-monjed"
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <Icon size={14} style={{ color }} strokeWidth={1.75} />
-          <span className="mt-0.5 font-display text-xl font-bold tabular-nums">
+          <Icon size={13} style={{ color }} strokeWidth={1.9} />
+          <span className="mt-0.5 font-display text-lg font-bold tabular-nums text-bone">
             {Math.round(score)}
           </span>
         </div>
       </div>
       <div>
-        <p className="font-mono text-[10px] tracking-[0.14em] text-slate">
-          {label}
-        </p>
+        <p className="text-[13px] font-medium text-slate">{label}</p>
         <div className="mt-1.5">
           <RiskBadge level={levelFromScore(score)} />
         </div>
@@ -171,21 +168,26 @@ function ScoreRing({ score, label, color, Icon }) {
   );
 }
 
-function ChartFrame({
+/**
+ * Subtractive SVG chart: no enclosing card, direct end-of-line labels,
+ * hairline reference grid, and IBM Plex Sans tabular numerals.
+ */
+function SubtractiveChart({
   series,
   lines,
   yMax,
   yTicks,
   selectedDay,
   onSelect,
-  height = 220,
+  height = 248,
   showThresholds = false,
+  unit = "",
 }) {
   const uid = useId().replace(/:/g, "");
   const [hoverIdx, setHoverIdx] = useState(null);
-  const W = 640;
+  const W = 720;
   const H = height;
-  const pad = { t: 12, r: 14, b: 28, l: 36 };
+  const pad = { t: 18, r: 96, b: 32, l: 38 };
   const innerW = W - pad.l - pad.r;
   const innerH = H - pad.t - pad.b;
   const n = series.length;
@@ -205,10 +207,34 @@ function ChartFrame({
     return `${line} L ${xAt(n - 1)} ${yAt(0)} L ${xAt(0)} ${yAt(0)} Z`;
   }
 
-  const labelIdx = [0, Math.floor((n - 1) / 3), Math.floor(((n - 1) * 2) / 3), n - 1].filter(
-    (i, idx, arr) => i >= 0 && i < n && arr.indexOf(i) === idx
-  );
-  const hoverData = hoverIdx != null ? series[hoverIdx] : null;
+  const labelIdx = [
+    0,
+    Math.floor((n - 1) / 3),
+    Math.floor(((n - 1) * 2) / 3),
+    n - 1,
+  ].filter((i, idx, arr) => i >= 0 && i < n && arr.indexOf(i) === idx);
+
+  const activeIdx = hoverIdx != null ? hoverIdx : selectedIdx >= 0 ? selectedIdx : n - 1;
+  const activePoint = series[activeIdx];
+  const lastPoint = series[n - 1];
+
+  // Prevent overlapping direct labels on the right edge
+  const endLabels = lines
+    .map((line) => {
+      const val = Number(lastPoint?.[line.key] ?? 0);
+      return {
+        ...line,
+        val,
+        rawY: yAt(val),
+      };
+    })
+    .sort((a, b) => a.rawY - b.rawY);
+
+  for (let i = 1; i < endLabels.length; i++) {
+    if (endLabels[i].rawY - endLabels[i - 1].rawY < 18) {
+      endLabels[i].rawY = endLabels[i - 1].rawY + 18;
+    }
+  }
 
   return (
     <div className="w-full">
@@ -223,7 +249,7 @@ function ChartFrame({
               x2="0"
               y2="1"
             >
-              <stop offset="0%" stopColor={line.color} stopOpacity="0.24" />
+              <stop offset="0%" stopColor={line.color} stopOpacity="0.16" />
               <stop offset="100%" stopColor={line.color} stopOpacity="0" />
             </linearGradient>
           ))}
@@ -238,14 +264,19 @@ function ChartFrame({
               y2={yAt(tick)}
               stroke="currentColor"
               className="text-line"
+              strokeOpacity="0.6"
               strokeWidth="1"
             />
             <text
-              x={pad.l - 6}
-              y={yAt(tick) + 3}
+              x={pad.l - 8}
+              y={yAt(tick) + 4}
               textAnchor="end"
               className="fill-slate"
-              style={{ fontSize: 9, fontFamily: "IBM Plex Mono, monospace" }}
+              style={{
+                fontSize: 12,
+                fontFamily: "var(--font-sans)",
+                fontVariantNumeric: "tabular-nums",
+              }}
             >
               {tick}
             </text>
@@ -254,8 +285,8 @@ function ChartFrame({
 
         {showThresholds &&
           [
-            { v: 40, label: "MED" },
-            { v: 70, label: "HIGH" },
+            { v: 40, label: "Medium" },
+            { v: 70, label: "High" },
           ].map((t) => (
             <g key={t.v}>
               <line
@@ -265,29 +296,31 @@ function ChartFrame({
                 y2={yAt(t.v)}
                 stroke="currentColor"
                 className="text-muted"
+                strokeOpacity="0.65"
                 strokeWidth="1"
-                strokeDasharray="4 5"
+                strokeDasharray="3 5"
               />
               <text
-                x={W - pad.r}
-                y={yAt(t.v) - 3}
-                textAnchor="end"
+                x={pad.l + 4}
+                y={yAt(t.v) - 4}
+                textAnchor="start"
                 className="fill-muted"
-                style={{ fontSize: 8, fontFamily: "IBM Plex Mono, monospace" }}
+                style={{ fontSize: 11, fontFamily: "var(--font-sans)" }}
               >
                 {t.label}
               </text>
             </g>
           ))}
 
-        {hoverIdx != null && (
+        {activeIdx >= 0 && (
           <line
-            x1={xAt(hoverIdx)}
-            x2={xAt(hoverIdx)}
+            x1={xAt(activeIdx)}
+            x2={xAt(activeIdx)}
             y1={pad.t}
             y2={pad.t + innerH}
-            stroke={HOVER_COLOR}
-            strokeOpacity="0.55"
+            stroke={hoverIdx != null ? HOVER_COLOR : "currentColor"}
+            className={hoverIdx != null ? "" : "text-line"}
+            strokeOpacity="0.7"
             strokeWidth="1.25"
             strokeDasharray="2 3"
           />
@@ -300,11 +333,31 @@ function ChartFrame({
               d={pathFor(line.key)}
               fill="none"
               stroke={line.color}
-              strokeWidth="2.1"
+              strokeWidth="2.4"
               strokeLinejoin="round"
               strokeLinecap="round"
             />
           </g>
+        ))}
+
+        {/* Direct end-of-line value labels */}
+        {endLabels.map((lbl) => (
+          <text
+            key={`lbl-${lbl.key}`}
+            x={W - pad.r + 10}
+            y={lbl.rawY + 4}
+            textAnchor="start"
+            fill={lbl.color}
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              fontFamily: "var(--font-sans)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {lbl.name} {Math.round(lbl.val)}
+            {unit}
+          </text>
         ))}
 
         {labelIdx.map((i) => (
@@ -314,7 +367,11 @@ function ChartFrame({
             y={H - 8}
             textAnchor="middle"
             className="fill-slate"
-            style={{ fontSize: 9, fontFamily: "IBM Plex Mono, monospace" }}
+            style={{
+              fontSize: 12,
+              fontFamily: "var(--font-sans)",
+              fontVariantNumeric: "tabular-nums",
+            }}
           >
             {series[i].label}
           </text>
@@ -336,36 +393,22 @@ function ChartFrame({
             <title>
               {d.label}
               {lines
-                .map((l) => ` · ${l.name} ${Number(d[l.key]).toFixed(1)}`)
+                .map((l) => ` · ${l.name} ${Number(d[l.key]).toFixed(1)}${unit}`)
                 .join("")}
             </title>
           </rect>
         ))}
 
-        {hoverIdx != null &&
-          hoverData &&
+        {activeIdx >= 0 &&
+          activePoint &&
           lines.map((line) => (
             <circle
-              key={`h-${line.key}`}
-              cx={xAt(hoverIdx)}
-              cy={yAt(hoverData[line.key])}
-              r="4"
+              key={`pt-${line.key}`}
+              cx={xAt(activeIdx)}
+              cy={yAt(activePoint[line.key])}
+              r="4.5"
               fill={line.color}
-              stroke={HOVER_COLOR}
-              strokeWidth="1.5"
-            />
-          ))}
-
-        {selectedIdx >= 0 &&
-          lines.map((line) => (
-            <circle
-              key={`s-${line.key}`}
-              cx={xAt(selectedIdx)}
-              cy={yAt(series[selectedIdx][line.key])}
-              r="4"
-              fill={line.color}
-              stroke="currentColor"
-              className="text-panel"
+              stroke="var(--color-night)"
               strokeWidth="2"
             />
           ))}
@@ -429,50 +472,49 @@ export default function TrendsPage() {
     series.reduce((s, d) => s + d.floodScore, 0) / Math.max(1, series.length);
   const daysHigh = series.filter((d) => d.floodScore >= 70).length;
   const windowLabel = usingSample
-    ? "30 DAYS"
-    : `${series.length} SNAPSHOT${series.length === 1 ? "" : "S"}`;
+    ? "30-day window"
+    : `${series.length} live snapshot${series.length === 1 ? "" : "s"}`;
 
   const moments = [
     crossedMedium && {
       day: crossedMedium.label,
-      t: "Flood crossed MEDIUM",
+      t: "Flood crossed medium",
       d: `Score ${Math.round(crossedMedium.floodScore)} with rainfall at ${crossedMedium.rainfall} mm.`,
     },
     crossedHigh && {
       day: crossedHigh.label,
-      t: "Flood crossed HIGH",
-      d: `Engine at ${Math.round(crossedHigh.floodScore)}. Quake stayed on its own axis.`,
+      t: "Flood crossed high",
+      d: `Engine reached ${Math.round(crossedHigh.floodScore)}. Earthquake stayed on its own axis.`,
     },
     last && {
       day: last.label,
-      t: usingSample ? "Today — still two axes" : "Latest snapshot",
-      d: `Flood ${Math.round(last.floodScore)} · Quake ${Math.round(last.quakeScore)}. Never blended.`,
+      t: usingSample ? "Today: still two separate axes" : "Latest snapshot",
+      d: `Flood ${Math.round(last.floodScore)} · Earthquake ${Math.round(last.quakeScore)}. Never blended.`,
     },
   ].filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-6xl px-5 sm:px-8 py-10 pb-16">
+    <div className="mx-auto max-w-6xl px-5 sm:px-8 py-8 pb-16">
       {usingSample && (
-        <p className="mb-5 rounded-md border border-amber/40 bg-amber/10 px-3 py-2 text-sm text-amber">
+        <p className="mb-6 border-l-2 border-amber pl-3.5 py-1 text-sm text-mist">
           {SAMPLE_BANNER}
         </p>
       )}
 
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-8 border-b border-line">
         <div className="max-w-2xl">
-          <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-            PUBLIC · TRENDS · KENYA · {windowLabel}
+          <p className="text-[13px] font-medium text-amber">
+            Kenya · {windowLabel}
           </p>
-          <h1 className="mt-3 font-display text-3xl sm:text-4xl font-bold leading-tight">
-            Two hazards. Two timelines. Never one blended line.
+          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold leading-tight text-bone">
+            Hazard trends on separate axes
           </h1>
-          <p className="mt-3 text-base text-slate leading-relaxed">
-            Flood climbs with rainfall over the window. Earthquake stays on its
-            own axis. Click any day on either chart to inspect it — scores are
-            never averaged.
+          <p className="mt-2.5 text-base text-slate leading-relaxed">
+            Flood climbs with rainfall across the window while earthquake stays
+            independent. Click any point on either chart to inspect that day.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <ExportReportMenu
             label="Export trends"
             onExportCSV={() => {
@@ -499,203 +541,199 @@ export default function TrendsPage() {
           />
           <Link
             to="/map"
-            className="inline-flex items-center gap-1.5 rounded-md border border-line px-4 py-2 text-sm font-semibold hover:border-amber/40 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-4 py-2 text-sm font-semibold text-bone hover:border-amber transition-colors duration-150 ease-monjed"
           >
             Open risk map <ArrowRight size={14} />
           </Link>
         </div>
       </div>
 
-      <section className="mt-8 rounded-xl border border-line bg-panel/50 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      {/* Selected Day Readout: Subtractive Open Layout */}
+      <section className="py-8 border-b border-line">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-              SELECTED DAY
-            </p>
-            <h2 className="mt-0.5 font-display text-xl font-bold">
+            <p className="text-[13px] font-medium text-slate">Selected day</p>
+            <h2 className="mt-0.5 font-display text-2xl font-bold text-bone">
               {selected?.label}
             </h2>
           </div>
-          <p className="inline-flex items-center gap-1.5 text-xs text-slate">
-            <Split size={13} className="text-amber" />
+          <p className="inline-flex items-center gap-1.5 text-[13px] text-slate">
+            <Split size={14} className="text-amber" />
             Scores never averaged
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6 lg:gap-10">
-          <ScoreRing
-            score={selected?.floodScore || 0}
-            label="FLOOD SCORE"
-            color="#1d4ed8"
-            Icon={Waves}
-          />
-          <ScoreRing
-            score={selected?.quakeScore || 0}
-            label="EARTHQUAKE SCORE"
-            color="#e11d48"
-            Icon={Mountain}
-          />
-        </div>
+        <div className="grid md:grid-cols-2 gap-8 items-center">
+          <div className="grid sm:grid-cols-2 gap-6">
+            <ScoreSummary
+              score={selected?.floodScore || 0}
+              label="Flood score"
+              color="#1d4ed8"
+              Icon={Waves}
+            />
+            <ScoreSummary
+              score={selected?.quakeScore || 0}
+              label="Earthquake score"
+              color="#b91c3c"
+              Icon={Mountain}
+            />
+          </div>
 
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-4 border-t border-line pt-5">
-          <div>
-            <p className="font-mono text-[10px] text-slate">RAINFALL</p>
-            <p className="mt-1 font-display text-lg font-bold tabular-nums">
-              {selected?.rainfall ?? 0}
-              <span className="text-sm text-slate font-sans ml-1">mm</span>
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] text-slate">FLOOD Δ</p>
-            <p className="mt-1 font-display text-lg font-bold tabular-nums text-amber inline-flex items-center gap-1">
-              <TrendingUp size={14} /> {floodDelta >= 0 ? "+" : ""}
-              {floodDelta.toFixed(0)}
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] text-slate">RAIN Δ</p>
-            <p className="mt-1 font-display text-lg font-bold tabular-nums text-teal">
-              {rainDelta >= 0 ? "+" : ""}
-              {rainDelta.toFixed(1)} mm
-            </p>
-          </div>
-          <div>
-            <p className="font-mono text-[10px] text-slate">QUAKE Δ</p>
-            <p className="mt-1 font-display text-lg font-bold tabular-nums text-crimson">
-              {quakeDelta >= 0 ? "+" : ""}
-              {quakeDelta.toFixed(1)}
-            </p>
-          </div>
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-5 border-t md:border-t-0 md:border-l border-line pt-5 md:pt-0 md:pl-8">
+            <div>
+              <dt className="text-[13px] text-slate">Rainfall</dt>
+              <dd className="mt-1 font-display text-xl font-bold tabular-nums text-bone">
+                {selected?.rainfall ?? 0}
+                <span className="text-sm font-normal text-slate ml-1">mm</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-slate">Flood change</dt>
+              <dd className="mt-1 font-display text-xl font-bold tabular-nums text-amber inline-flex items-center gap-1">
+                <TrendingUp size={15} /> {floodDelta >= 0 ? "+" : ""}
+                {floodDelta.toFixed(0)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-slate">Rain change</dt>
+              <dd className="mt-1 font-display text-xl font-bold tabular-nums text-teal">
+                {rainDelta >= 0 ? "+" : ""}
+                {rainDelta.toFixed(1)} mm
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-slate">Quake change</dt>
+              <dd className="mt-1 font-display text-xl font-bold tabular-nums text-crimson">
+                {quakeDelta >= 0 ? "+" : ""}
+                {quakeDelta.toFixed(1)}
+              </dd>
+            </div>
+          </dl>
         </div>
       </section>
 
-      <section className="mt-5 grid lg:grid-cols-2 gap-5">
-        <div className="rounded-xl border border-line bg-panel/50 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-mist">
-              HAZARD SCORES · 0–100
-            </p>
-            <div className="flex gap-3 font-mono text-[9px] text-slate">
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-0.5 w-3 rounded-full"
-                  style={{ background: "#1d4ed8" }}
-                />
-                FLOOD
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span
-                  className="h-0.5 w-3 rounded-full"
-                  style={{ background: "#e11d48" }}
-                />
-                QUAKE
-              </span>
-            </div>
+      {/* Primary Charts: Full-Breath Subtractive Visuals (No Enclosing Boxes) */}
+      <section className="py-10 grid lg:grid-cols-2 gap-10 lg:gap-12 border-b border-line">
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+            <h2 className="font-display text-lg font-bold text-bone">
+              Hazard risk scores (0 to 100)
+            </h2>
+            <span className="text-[13px] text-slate">
+              Direct end labels · Click day to inspect
+            </span>
           </div>
-          <ChartFrame
+          <SubtractiveChart
             series={series}
             yMax={100}
             yTicks={[0, 50, 100]}
             selectedDay={selectedDay}
             onSelect={setSelectedDay}
             showThresholds
-            height={210}
+            height={244}
             lines={[
               { key: "floodScore", name: "Flood", color: "#1d4ed8" },
-              { key: "quakeScore", name: "Quake", color: "#e11d48" },
+              { key: "quakeScore", name: "Quake", color: "#b91c3c" },
             ]}
           />
         </div>
 
-        <div className="rounded-xl border border-line bg-panel/50 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-mist inline-flex items-center gap-1.5">
-              <Droplets size={12} className="text-teal" />
-              RAINFALL · MM
-            </p>
-            <span className="font-mono text-[9px] text-slate">
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+            <h2 className="font-display text-lg font-bold text-bone inline-flex items-center gap-2">
+              <Droplets size={16} className="text-teal" />
+              Daily rainfall (mm)
+            </h2>
+            <span className="text-[13px] text-slate tabular-nums">
               Peak {Math.max(...rainValues).toFixed(1)} mm
             </span>
           </div>
-          <ChartFrame
+          <SubtractiveChart
             series={series}
             yMax={maxRain}
             yTicks={[0, maxRain / 2, maxRain].map((v) => Number(v.toFixed(0)))}
             selectedDay={selectedDay}
             onSelect={setSelectedDay}
-            height={210}
-            lines={[{ key: "rainfall", name: "Rain", color: "#0d9488" }]}
+            height={244}
+            unit=" mm"
+            lines={[{ key: "rainfall", name: "Rain", color: "#0f766e" }]}
           />
         </div>
       </section>
 
-      <section className="mt-8">
+      {/* Subtractive Zone Comparison */}
+      <section className="py-10 border-b border-line">
         <ZoneComparisonPanel />
       </section>
 
-      <section className="mt-8 grid lg:grid-cols-[1fr_1.1fr] gap-5">
-        <div className="rounded-xl border border-line bg-panel/40 p-5 sm:p-6">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-amber inline-flex items-center gap-1.5">
-            <Activity size={12} />
-            WINDOW READOUT
-          </p>
-          <h2 className="mt-2 font-display text-xl font-bold">
+      {/* Analytical Readout & Milestones */}
+      <section className="pt-10 grid lg:grid-cols-2 gap-10 lg:gap-12">
+        <div>
+          <h2 className="font-display text-xl font-bold text-bone inline-flex items-center gap-2">
+            <Activity size={17} className="text-amber" />
             What the window shows
           </h2>
-          <ul className="mt-4 space-y-3 text-sm text-slate leading-relaxed">
-            <li>
-              — Average flood score across the window:{" "}
-              <span className="text-bone font-medium">
-                {avgFlood.toFixed(0)}
+          <ul className="mt-4 space-y-3 text-sm text-mist leading-relaxed">
+            <li className="flex gap-2.5">
+              <span className="text-amber font-bold" aria-hidden="true">•</span>
+              <span>
+                Average flood score across the window:{" "}
+                <strong className="text-bone tabular-nums">
+                  {avgFlood.toFixed(0)}
+                </strong>
               </span>
             </li>
-            <li>
-              — Days at HIGH flood (≥70):{" "}
-              <span className="text-bone font-medium">{daysHigh}</span> of{" "}
-              {series.length}
+            <li className="flex gap-2.5">
+              <span className="text-amber font-bold" aria-hidden="true">•</span>
+              <span>
+                Days at high flood risk (70 or above):{" "}
+                <strong className="text-bone tabular-nums">{daysHigh}</strong> of{" "}
+                <span className="tabular-nums">{series.length}</span>
+              </span>
             </li>
-            <li>
-              — Earthquake stays on its own axis — proof the engines do not
-              dilute each other.
+            <li className="flex gap-2.5">
+              <span className="text-amber font-bold" aria-hidden="true">•</span>
+              <span>
+                Earthquake stays on its own axis, confirming the engines never
+                dilute each other.
+              </span>
             </li>
-            <li>
-              — Rainfall change of{" "}
-              <span className="text-bone font-medium">
-                {rainDelta >= 0 ? "+" : ""}
-                {rainDelta.toFixed(1)} mm
-              </span>{" "}
-              tracks the flood climb, not the quake line.
+            <li className="flex gap-2.5">
+              <span className="text-amber font-bold" aria-hidden="true">•</span>
+              <span>
+                Rainfall change of{" "}
+                <strong className="text-bone tabular-nums">
+                  {rainDelta >= 0 ? "+" : ""}
+                  {rainDelta.toFixed(1)} mm
+                </strong>{" "}
+                tracks the flood climb independently from seismic activity.
+              </span>
             </li>
           </ul>
-          <p className="mt-5 text-xs text-muted leading-relaxed">
+          <p className="mt-5 text-[13px] text-slate leading-relaxed">
             {usingSample
-              ? "Series is a Kenya sample for the MVP demo. Live flood scoring for today's inputs is on the risk map panel."
-              : "Series built from Mongo risk_snapshots via GET /dashboard/risks."}
+              ? "Sample 30-day Kenya series shown until database snapshots are recorded. Live flood scoring is available on the risk map."
+              : "Series built directly from risk snapshots via GET /dashboard/risks."}
           </p>
         </div>
 
-        <div className="rounded-xl border border-line bg-panel/40 p-5 sm:p-6">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-            WHAT CHANGED
-          </p>
-          <h2 className="mt-2 font-display text-xl font-bold">
-            Threshold moments
+        <div>
+          <h2 className="font-display text-xl font-bold text-bone">
+            Threshold milestones
           </h2>
-          <div className="mt-5 space-y-4">
+          <div className="mt-5 space-y-5">
             {moments.map((m, i) => (
               <div
                 key={m.t}
-                className="flex gap-4 border-l-2 border-line pl-4 hover:border-amber/50 transition-colors"
+                className="border-l-2 border-line pl-4 hover:border-amber transition-colors duration-150 ease-monjed"
               >
-                <div>
-                  <p className="font-mono text-[10px] text-slate">
-                    {String(i + 1).padStart(2, "0")} · {m.day}
-                  </p>
-                  <h3 className="mt-1 font-display text-base font-bold">
-                    {m.t}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate leading-relaxed">{m.d}</p>
-                </div>
+                <p className="text-[13px] font-medium text-slate tabular-nums">
+                  {String(i + 1).padStart(2, "0")} · {m.day}
+                </p>
+                <h3 className="mt-0.5 font-display text-base font-bold text-bone">
+                  {m.t}
+                </h3>
+                <p className="mt-1 text-sm text-mist leading-relaxed">{m.d}</p>
               </div>
             ))}
           </div>

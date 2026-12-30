@@ -58,11 +58,11 @@ function StatusPill({ status }) {
   };
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase ${
+      className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${
         styles[status] || "border-line text-slate"
       }`}
     >
-      {status}
+      {String(status || "").replace(/_/g, " ")}
     </span>
   );
 }
@@ -480,7 +480,7 @@ export default function AdminPage() {
         onPrint={() => printOperationsReport("Operations")}
       />
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wide ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
           apiStatus === "ok"
             ? "border-teal/40 text-teal"
             : apiStatus === "down"
@@ -488,20 +488,20 @@ export default function AdminPage() {
               : "border-line text-slate"
         }`}
       >
-        <Activity size={11} />
+        <Activity size={12} />
         API{" "}
         {apiStatus === "ok"
-          ? "LIVE"
+          ? "live"
           : apiStatus === "down"
-            ? "OFFLINE"
-            : "…"}
+            ? "offline"
+            : "checking"}
       </span>
       <button
         type="button"
         onClick={() => {
           loadLive();
         }}
-        className="hidden sm:inline-flex rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-slate hover:text-bone no-print"
+        className="hidden sm:inline-flex rounded-full border border-line px-3 py-1 text-xs font-medium text-slate hover:text-bone no-print transition-colors duration-150 ease-monjed"
       >
         Refresh
       </button>
@@ -536,8 +536,8 @@ export default function AdminPage() {
           <div className="rounded-2xl border border-line bg-gradient-to-br from-panel via-panel to-raised/40 p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-mono text-[10px] tracking-[0.18em] text-amber">
-                  OPERATIONS BRIEFING
+                <p className="text-[13px] font-medium text-amber">
+                  Operations briefing
                 </p>
                 <h2 className="mt-1 font-display text-xl sm:text-2xl font-bold tracking-tight">
                   {helpQueued + pending > 0
@@ -548,7 +548,7 @@ export default function AdminPage() {
                 </h2>
                 <p className="mt-2 text-sm text-slate max-w-xl leading-relaxed">
                   Help requests, volunteers, and ground reports load from the
-                  live API — verify and resolve write back to community storage.
+                  live API. Verify and resolve write back to community storage.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -580,28 +580,28 @@ export default function AdminPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
               {
-                label: "HELP PENDING",
+                label: "Help pending",
                 value: helpQueued,
                 hint: "Awaiting match",
                 tone: "text-amber",
                 icon: Radio,
               },
               {
-                label: "SIGNED-UP USERS",
+                label: "Signed-up users",
                 value: users.length,
                 hint: `${smsEligibleUsers} SMS-eligible · ${citizenUsers} citizens`,
                 tone: "text-bone",
                 icon: Users,
               },
               {
-                label: "VOLUNTEERS UP",
+                label: "Volunteers available",
                 value: `${availableVols}/${volunteers.length || 0}`,
                 hint: "Available now",
                 tone: "text-mist",
                 icon: Shield,
               },
               {
-                label: "NEW REPORTS",
+                label: "New reports",
                 value: pending,
                 hint: "API triage inbox",
                 tone: "text-mist",
@@ -617,8 +617,8 @@ export default function AdminPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-mono text-[10px] text-slate tracking-wide inline-flex items-center gap-1.5">
-                        <Icon size={11} className="text-amber" />
+                      <p className="text-xs font-medium text-slate inline-flex items-center gap-1.5">
+                        <Icon size={13} className="text-amber" />
                         {s.label}
                       </p>
                       <p
@@ -626,7 +626,7 @@ export default function AdminPage() {
                       >
                         {s.value}
                       </p>
-                      <p className="mt-1 text-[11px] text-muted">{s.hint}</p>
+                      <p className="mt-1 text-xs text-slate">{s.hint}</p>
                     </div>
                     {s.spark && (
                       <SparkBars values={s.spark} color="var(--color-amber)" />
@@ -641,8 +641,8 @@ export default function AdminPage() {
             <div className="rounded-xl border border-crimson/40 bg-crimson/10 px-4 py-3 text-sm flex items-start gap-2">
               <Siren size={16} className="text-crimson mt-0.5 shrink-0" />
               <p>
-                Feasibility flag: multiple <strong>ROAD BLOCKED</strong> reports
-                in the queue. Annotate the flood alert — verify route before
+                Feasibility flag: multiple <strong>Road blocked</strong> reports
+                in the queue. Annotate the flood alert and verify route before
                 travel. Help active: {helpAssigned}.
               </p>
             </div>
@@ -652,8 +652,8 @@ export default function AdminPage() {
             <div className="rounded-xl border border-line bg-panel/50 p-5">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-                    NEEDS ATTENTION
+                  <p className="text-[13px] font-semibold text-amber">
+                    Needs attention
                   </p>
                   <p className="mt-1 text-sm text-slate">
                     Newest pending help and unverified ground reports.
@@ -662,7 +662,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setSection("inbox")}
-                  className="text-xs text-amber hover:underline"
+                  className="text-xs font-medium text-amber hover:underline"
                 >
                   View all
                 </button>
@@ -670,7 +670,7 @@ export default function AdminPage() {
               <ul className="mt-4 divide-y divide-line">
                 {attention.length === 0 && (
                   <li className="py-8 text-center text-sm text-slate border border-dashed border-line rounded-lg">
-                    Nothing waiting — keep the flood engine warm.
+                    Nothing waiting. Keep the flood engine warm.
                   </li>
                 )}
                 {attention.map((item) => (
@@ -680,18 +680,18 @@ export default function AdminPage() {
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-medium truncate">
-                        <span className="font-mono text-[10px] text-amber mr-2 uppercase">
+                        <span className="text-xs font-semibold text-amber mr-2 capitalize">
                           {item.kind}
                         </span>
                         {item.title}
                       </p>
                       <p className="text-xs text-slate truncate flex items-center gap-1 mt-0.5">
-                        <MapPin size={11} /> {item.meta || "—"}
+                        <MapPin size={11} /> {item.meta || "Not specified"}
                       </p>
                     </div>
-                    <p className="font-mono text-[10px] text-muted inline-flex items-center gap-1">
-                      <Clock size={10} />
-                      {item.when ? new Date(item.when).toLocaleString() : "—"}
+                    <p className="text-xs text-slate tabular-nums inline-flex items-center gap-1">
+                      <Clock size={11} />
+                      {item.when ? new Date(item.when).toLocaleString() : "N/A"}
                     </p>
                   </li>
                 ))}
@@ -706,11 +706,11 @@ export default function AdminPage() {
                     : [{ label: "Empty", value: 1, color: "#cfd8e6" }]
                 }
                 centerValue={help.length}
-                centerLabel="help"
+                centerLabel="Help"
               />
               <div className="flex-1 min-w-0">
-                <p className="font-mono text-[10px] tracking-[0.14em] text-slate mb-3">
-                  HELP PIPELINE · API
+                <p className="text-[13px] font-semibold text-mist mb-3">
+                  Help pipeline
                 </p>
                 <Legend
                   items={
@@ -728,7 +728,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setSection("help")}
-                  className="mt-5 inline-flex items-center gap-1.5 text-sm text-amber hover:underline"
+                  className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-amber hover:underline"
                 >
                   Open help queue <ArrowRight size={14} />
                 </button>
@@ -738,11 +738,11 @@ export default function AdminPage() {
 
           <div className="grid lg:grid-cols-2 gap-5">
             <div className="rounded-xl border border-line bg-panel/50 p-5">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-                7-DAY INTAKE
+              <p className="text-[13px] font-semibold text-amber">
+                7-day intake
               </p>
               <p className="mt-1 text-sm text-slate">
-                Combined ground reports + API help requests per day.
+                Combined ground reports and API help requests per day.
               </p>
               <div className="mt-4">
                 <BarChart rows={weekBars} height={150} />
@@ -757,11 +757,11 @@ export default function AdminPage() {
                     : [{ label: "Empty", value: 1, color: "#cfd8e6" }]
                 }
                 centerValue={reports.length}
-                centerLabel="reports"
+                centerLabel="Reports"
               />
               <div className="flex-1 min-w-0">
-                <p className="font-mono text-[10px] tracking-[0.14em] text-slate mb-3">
-                  REPORT PIPELINE · API
+                <p className="text-[13px] font-semibold text-mist mb-3">
+                  Report pipeline
                 </p>
                 <Legend
                   items={
@@ -784,13 +784,13 @@ export default function AdminPage() {
       {section === "inbox" && (
         <div className="space-y-6">
           <p className="text-sm text-slate max-w-2xl">
-            Unified attention list — new ground reports and unassigned help.
-            Open dedicated queues for full triage and assign.
+            Unified attention list for new ground reports and unassigned help.
+            Open dedicated queues for full triage and assignment.
           </p>
           <div className="grid lg:grid-cols-2 gap-5">
             <div className="space-y-3">
-              <h2 className="font-mono text-xs tracking-widest text-slate">
-                NEW REPORTS · {pending}
+              <h2 className="text-[13px] font-semibold text-mist tabular-nums">
+                New reports · {pending}
               </h2>
               {reports.filter((r) => r.status === "new").length === 0 && (
                 <p className="text-sm text-slate border border-dashed border-line rounded-xl p-6 text-center">
@@ -805,7 +805,7 @@ export default function AdminPage() {
                     key={report.id}
                     type="button"
                     onClick={() => setSection("reports")}
-                    className="w-full text-left rounded-xl border border-amber/40 bg-panel/50 p-4 hover:border-amber transition-colors"
+                    className="w-full text-left rounded-xl border border-amber/40 bg-panel/50 p-4 hover:border-amber transition-colors duration-150 ease-monjed"
                   >
                     <p className="font-display font-bold">{report.category}</p>
                     <p className="text-xs text-slate mt-1 flex items-center gap-1">
@@ -815,8 +815,8 @@ export default function AdminPage() {
                 ))}
             </div>
             <div className="space-y-3">
-              <h2 className="font-mono text-xs tracking-widest text-slate">
-                HELP NEEDING ASSIGN · {helpQueued}
+              <h2 className="text-[13px] font-semibold text-mist tabular-nums">
+                Help needing assignment · {helpQueued}
               </h2>
               {help.filter((h) => h.status === "pending").length === 0 && (
                 <p className="text-sm text-slate border border-dashed border-line rounded-xl p-6 text-center">
@@ -831,9 +831,9 @@ export default function AdminPage() {
                     key={h.request_id}
                     type="button"
                     onClick={() => setSection("help")}
-                    className="w-full text-left rounded-xl border border-line bg-panel/50 p-4 hover:border-amber/40 transition-colors"
+                    className="w-full text-left rounded-xl border border-line bg-panel/50 p-4 hover:border-amber/40 transition-colors duration-150 ease-monjed"
                   >
-                    <p className="font-mono text-[10px] text-amber">
+                    <p className="text-xs font-medium text-amber">
                       {h.request_type}
                     </p>
                     <p className="font-display font-bold mt-1">{h.location}</p>
@@ -847,9 +847,8 @@ export default function AdminPage() {
 
       {section === "reports" && (
         <div className="space-y-3">
-          <h2 className="font-mono text-xs tracking-widest text-slate flex items-center gap-2">
-            <Radio size={14} className="text-amber" /> TRIAGE · NEW → VERIFIED
-            → RESOLVED
+          <h2 className="text-[13px] font-semibold text-mist flex items-center gap-2">
+            <Radio size={14} className="text-amber" /> Triage workflow: New → Verified → Resolved
           </h2>
           {reports.length === 0 && (
             <p className="text-sm text-slate border border-dashed border-line rounded-xl p-8 text-center">
@@ -879,11 +878,11 @@ export default function AdminPage() {
                     <MapPin size={12} /> {report.location}
                   </p>
                 </div>
-                <span className="font-mono text-[10px] text-slate flex items-center gap-1">
-                  <Clock size={10} />
+                <span className="text-xs text-slate tabular-nums flex items-center gap-1">
+                  <Clock size={11} />
                   {report.createdAt
                     ? new Date(report.createdAt).toLocaleString()
-                    : "—"}
+                    : "N/A"}
                 </span>
               </div>
 
@@ -896,19 +895,19 @@ export default function AdminPage() {
               {report.analysis && (
                 <div className="mt-3 flex flex-wrap gap-2 items-center text-xs">
                   <RiskBadge level={report.analysis.severity} />
-                  <span className="font-mono text-slate">
+                  <span className="text-slate tabular-nums">
                     {report.analysis.hazard_type} ·{" "}
                     {(
                       Number(report.analysis.analysis_confidence || 0) * 100
                     ).toFixed(0)}
-                    % conf
+                    % confidence
                   </span>
                   {(report.analysis.extracted_evidence || [])
                     .slice(0, 2)
                     .map((e) => (
                       <span
                         key={e}
-                        className="rounded border border-line px-1.5 py-0.5 text-muted"
+                        className="rounded border border-line px-1.5 py-0.5 text-slate"
                       >
                         {e}
                       </span>
@@ -923,7 +922,7 @@ export default function AdminPage() {
                     report.status !== "new" || actionBusyId === report.id
                   }
                   onClick={() => onVerify(report)}
-                  className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-teal/30 text-teal disabled:opacity-40 hover:bg-teal/10"
+                  className="px-3 py-2 text-xs font-semibold rounded-md border border-teal/30 text-teal disabled:opacity-40 hover:bg-teal/10 transition-colors duration-150 ease-monjed"
                 >
                   <span className="inline-flex items-center gap-1">
                     {actionBusyId === report.id ? (
@@ -941,7 +940,7 @@ export default function AdminPage() {
                     actionBusyId === report.id
                   }
                   onClick={() => onResolve(report)}
-                  className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-line text-mist disabled:opacity-40"
+                  className="px-3 py-2 text-xs font-semibold rounded-md border border-line text-mist disabled:opacity-40 transition-colors duration-150 ease-monjed"
                 >
                   Resolve
                 </button>
@@ -949,7 +948,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={analyzingId === report.id}
                   onClick={() => reanalyze(report)}
-                  className="px-3 py-2 text-xs font-mono uppercase rounded-md border border-amber/30 text-amber disabled:opacity-40 inline-flex items-center gap-1.5"
+                  className="px-3 py-2 text-xs font-semibold rounded-md border border-amber/30 text-amber disabled:opacity-40 inline-flex items-center gap-1.5 transition-colors duration-150 ease-monjed"
                 >
                   {analyzingId === report.id && (
                     <Loader2 size={12} className="animate-spin" />
@@ -972,7 +971,7 @@ export default function AdminPage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {help.length === 0 && (
               <p className="sm:col-span-2 lg:col-span-3 text-sm text-slate border border-dashed border-line rounded-xl p-8 text-center">
-                Empty. Public /help submissions appear here after create + auto-dispatch.
+                Empty. Public /help submissions appear here after create and auto-dispatch.
               </p>
             )}
             {help.map((h) => {
@@ -985,7 +984,7 @@ export default function AdminPage() {
                   className="rounded-xl border border-line bg-panel/50 p-5 flex flex-col"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-[10px] text-amber">
+                    <p className="text-xs font-semibold text-amber">
                       {h.request_type}
                     </p>
                     <StatusPill status={h.status} />
@@ -996,24 +995,24 @@ export default function AdminPage() {
                   <p className="text-slate text-sm mt-2 leading-relaxed flex-1">
                     {h.description}
                   </p>
-                  <div className="mt-3 space-y-1 text-xs text-muted">
-                    <p className="font-mono">Zone · {h.zone_id}</p>
-                    <p className="font-mono uppercase">
+                  <div className="mt-3 space-y-1 text-xs text-slate">
+                    <p>Zone · {h.zone_id}</p>
+                    <p className="capitalize">
                       {h.priority} · {h.hazard}
                     </p>
                     {Array.isArray(h.accessibility_needs) &&
                       h.accessibility_needs.length > 0 && (
-                        <p className="font-mono text-teal">
+                        <p className="text-teal">
                           Accessibility · {h.accessibility_needs.join(", ")}
                         </p>
                       )}
                     {assignee && (
-                      <p className="font-mono text-teal">
+                      <p className="text-teal font-medium">
                         Assigned · {assignee.name}
                       </p>
                     )}
                     {h.status === "pending" && (
-                      <p className="text-[11px] text-amber mt-2">
+                      <p className="text-xs text-amber mt-2">
                         Waiting for an available volunteer in this zone.
                       </p>
                     )}
@@ -1032,7 +1031,7 @@ export default function AdminPage() {
             to users marked SMS-eligible in the same zone as the run (phone +
             notification consent + zone_id).
           </p>
-          <div className="flex flex-wrap gap-3 text-xs font-mono text-slate">
+          <div className="flex flex-wrap gap-3 text-xs font-medium text-slate tabular-nums">
             <span className="rounded-md border border-line px-2.5 py-1">
               Total {users.length}
             </span>
@@ -1045,11 +1044,11 @@ export default function AdminPage() {
           </div>
           <div className="rounded-xl border border-line overflow-x-auto">
             <div className="min-w-[600px]">
-            <div className="grid grid-cols-[1.2fr_1fr_0.6fr_0.5fr_0.7fr] gap-2 px-4 py-2.5 bg-raised/40 font-mono text-[10px] tracking-wide text-slate border-b border-line">
-              <span>NAME</span>
-              <span>CONTACT</span>
-              <span>ZONE</span>
-              <span>ROLE</span>
+            <div className="grid grid-cols-[1.2fr_1fr_0.6fr_0.5fr_0.7fr] gap-2 px-4 py-2.5 bg-raised/40 text-xs font-semibold text-mist border-b border-line">
+              <span>Name</span>
+              <span>Contact</span>
+              <span>Zone</span>
+              <span>Role</span>
               <span>SMS</span>
             </div>
             {users.length === 0 && (
@@ -1065,28 +1064,28 @@ export default function AdminPage() {
               >
                 <div className="min-w-0">
                   <p className="font-medium truncate">
-                    {u.display_name || "—"}
+                    {u.display_name || "Unnamed"}
                   </p>
-                  <p className="text-[11px] text-muted font-mono truncate">
+                  <p className="text-xs text-slate tabular-nums truncate">
                     {u.user_id}
                   </p>
                 </div>
                 <div className="min-w-0 text-xs text-slate">
-                  <p className="truncate">{u.email || "—"}</p>
-                  <p className="font-mono truncate">{u.phone || "no phone"}</p>
+                  <p className="truncate">{u.email || "No email"}</p>
+                  <p className="tabular-nums truncate">{u.phone || "No phone"}</p>
                 </div>
-                <span className="font-mono text-xs">
-                  {u.zone_id || "—"}
+                <span className="text-xs font-medium">
+                  {u.zone_id || "N/A"}
                 </span>
-                <span className="font-mono text-[10px] uppercase text-slate">
-                  {u.role || "—"}
+                <span className="text-xs capitalize text-slate">
+                  {u.role || "N/A"}
                 </span>
                 <span
-                  className={`font-mono text-[10px] ${
-                    u.sms_eligible ? "text-teal" : "text-muted"
+                  className={`text-xs font-medium ${
+                    u.sms_eligible ? "text-teal" : "text-slate"
                   }`}
                 >
-                  {u.sms_eligible ? "ELIGIBLE" : "NO"}
+                  {u.sms_eligible ? "Eligible" : "No"}
                 </span>
               </div>
             ))}
@@ -1120,26 +1119,26 @@ export default function AdminPage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <p className="font-display font-bold truncate">{v.name}</p>
-                      <p className="text-xs text-slate mt-0.5">
+                      <p className="text-xs text-slate mt-0.5 tabular-nums">
                         Zone {v.zone_id}
                         {v.phone ? ` · ${v.phone}` : ""}
                       </p>
                     </div>
                     <span
-                      className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase shrink-0 ${
+                      className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium shrink-0 ${
                         v.available
                           ? "border-teal/40 text-teal bg-teal/10"
                           : "border-line text-slate bg-raised/40"
                       }`}
                     >
-                      {v.available ? "available" : "offline"}
+                      {v.available ? "Available" : "Offline"}
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-mist truncate">
                     {(v.skills || []).join(" · ") || "No skills listed"}
                   </p>
-                  <p className="mt-1 font-mono text-[10px] text-muted">
-                    {v.vehicle_type || "none"} · cap {v.capacity || 0}
+                  <p className="mt-1 text-xs text-slate tabular-nums">
+                    {v.vehicle_type || "No vehicle"} · capacity {v.capacity || 0}
                   </p>
                 </div>
               </div>

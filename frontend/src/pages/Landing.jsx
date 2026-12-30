@@ -39,16 +39,13 @@ function useReducedMotion() {
   return reduced;
 }
 
-function GlobeFallback() {
+function HeroFallback({ heroLead }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      <div className="border-b border-line px-4 py-2.5 text-xs font-medium text-slate">
-        Regional Monitoring · Live Globe
+    <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-20 pb-8 sm:pt-24 lg:pt-24 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div className="lg:col-span-5">{heroLead}</div>
+      <div className="lg:col-span-7 flex h-[360px] sm:h-[440px] items-center justify-center rounded-2xl bg-raised/50 text-sm font-medium text-slate">
+        Loading live continental view…
       </div>
-      <div className="flex h-[370px] sm:h-[430px] items-center justify-center bg-[#112347] text-xs font-medium text-slate-200">
-        Loading regional view…
-      </div>
-      <div className="h-[58px] border-t border-line bg-panel" />
     </div>
   );
 }
@@ -56,39 +53,39 @@ function GlobeFallback() {
 const HAZARDS_TRACKED = [
   {
     icon: Waves,
-    tone: "bg-amber",
-    name: "River & Flash Floods",
-    scope: "Tracks heavy rainfall accumulation, rising waterways, and flooded road corridors on an independent risk scale.",
+    name: "River and flash floods",
+    scope:
+      "Tracks heavy rainfall accumulation, rising waterways, and flooded road corridors on an independent risk scale.",
   },
   {
     icon: Activity,
-    tone: "bg-crimson",
-    name: "Earthquakes & Tremors",
-    scope: "Monitors regional ground motion and nearby seismic activity separately from weather so instructions stay clear.",
+    name: "Earthquakes and tremors",
+    scope:
+      "Monitors regional ground motion and nearby seismic activity separately from weather so instructions stay clear.",
   },
   {
     icon: CloudLightning,
-    tone: "bg-warn",
-    name: "Severe Storms & High Winds",
-    scope: "Watches sudden squalls, heavy wind gusts, and storm bands moving across inland valleys and coastal cities.",
+    name: "Severe storms and high winds",
+    scope:
+      "Watches sudden squalls, heavy wind gusts, and storm bands moving across inland valleys and coastal cities.",
   },
   {
     icon: ThermometerSun,
-    tone: "bg-warn",
-    name: "Extreme Heat Advisories",
-    scope: "Highlights dangerous midday temperatures with practical hydration and cooling guidance for vulnerable residents.",
+    name: "Extreme heat advisories",
+    scope:
+      "Highlights dangerous midday temperatures with practical hydration and cooling guidance for vulnerable residents.",
   },
   {
     icon: Mountain,
-    tone: "bg-teal",
-    name: "Landslides & Slope Instability",
-    scope: "Flags prolonged rainfall saturation over steep hillsides and mountain transport routes.",
+    name: "Landslides and slope instability",
+    scope:
+      "Flags prolonged rainfall saturation over steep hillsides and mountain transport routes.",
   },
   {
     icon: Anchor,
-    tone: "bg-amber",
-    name: "Coastal Risks & Storm Surge",
-    scope: "Provides early advisories for low-lying ports, shorelines, and coastal neighborhoods facing severe weather.",
+    name: "Coastal risks and storm surge",
+    scope:
+      "Provides early advisories for low-lying ports, shorelines, and coastal neighborhoods facing severe weather.",
   },
 ];
 
@@ -113,7 +110,7 @@ const FAQ = [
 
 const NAV = [
   { to: "#hazards", label: "Hazards", hash: true },
-  { to: "#alert-simulator", label: "Alert Preview", hash: true },
+  { to: "#alert-simulator", label: "Alert preview", hash: true },
   { to: "#preparedness", label: "Preparedness", hash: true },
   { to: "#coverage", label: "Coverage", hash: true },
   { to: "/volunteer", label: "Volunteers", hash: false },
@@ -126,6 +123,53 @@ export default function Landing() {
   const reduced = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const heroLead = (
+    <div>
+      <h1 className="font-display text-[2.35rem] sm:text-[3.1rem] lg:text-[3.55rem] font-bold leading-[1.04] tracking-[-0.03em] text-bone">
+        Clear warnings across 54 African nations before hazards strike.
+      </h1>
+
+      <p className="mt-5 text-base sm:text-[1.0625rem] leading-relaxed text-mist max-w-lg">
+        MONJED tracks floods, earthquakes, storms, heat, and landslides
+        separately, delivering plain-language alerts in four languages and
+        coordinating local help.
+      </p>
+
+      <div className="mt-7 flex flex-wrap items-center gap-5">
+        <Link
+          to={mapTo}
+          state={mapState}
+          className="inline-flex items-center gap-2 rounded-lg bg-amber px-6 py-3.5 text-sm font-semibold text-white hover:bg-amber-bright transition-[background-color,transform] duration-200 ease-monjed active:scale-[0.98]"
+        >
+          Open Live Hazard Map <ArrowRight size={16} />
+        </Link>
+
+        <Link
+          to="/help"
+          className="inline-flex items-center gap-2.5 py-2 text-sm font-semibold text-crimson hover:underline transition-colors duration-150 ease-monjed"
+        >
+          <span
+            className="relative flex h-3 w-3 items-center justify-center"
+            aria-hidden="true"
+          >
+            <span className="sos-wave-outer absolute inline-flex h-full w-full rounded-full bg-crimson/55" />
+            <span className="sos-wave-inner absolute inline-flex h-full w-full rounded-full bg-crimson/70" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-crimson" />
+          </span>
+          Request emergency help
+        </Link>
+      </div>
+    </div>
+  );
 
   return (
     <div id="top" className="min-h-screen bg-night text-bone overflow-x-clip">
@@ -136,12 +180,18 @@ export default function Landing() {
         Skip to main content
       </a>
 
-      {/* CLEAN INSTITUTIONAL NAVIGATION */}
-      <header className="sticky top-0 z-40 border-b border-line bg-panel/95 backdrop-blur-md">
+      {/* SEAMLESS SINGLE-ROW NAVIGATION FLOATING OVER HERO AT Y=0 */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 transition-[background-color,border-color,box-shadow] duration-200 ease-monjed ${
+          scrolled || menuOpen
+            ? "border-b border-line bg-panel/95 backdrop-blur-md shadow-xs"
+            : "border-b border-transparent bg-transparent"
+        }`}
+      >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="flex h-16 items-center justify-between gap-4">
+          <div className="flex h-[68px] items-center justify-between gap-4">
             <a href="#top" className="shrink-0 text-bone">
-              <MonjedLogo size="sm" tone="inherit" />
+              <MonjedLogo size="md" tone="inherit" />
             </a>
 
             <nav
@@ -153,7 +203,7 @@ export default function Landing() {
                   <a
                     key={l.to}
                     href={l.to}
-                    className="hover:text-amber transition-colors"
+                    className="hover:text-amber transition-colors duration-150 ease-monjed"
                   >
                     {l.label}
                   </a>
@@ -161,7 +211,7 @@ export default function Landing() {
                   <Link
                     key={l.to}
                     to={l.to}
-                    className="hover:text-amber transition-colors"
+                    className="hover:text-amber transition-colors duration-150 ease-monjed"
                   >
                     {l.label}
                   </Link>
@@ -212,7 +262,7 @@ export default function Landing() {
             <div className="flex gap-2.5 pt-2">
               <Link
                 to="/login"
-                className="flex-1 text-center rounded-lg border border-line bg-panel px-3 py-2.5 text-xs font-semibold text-bone"
+                className="flex-1 text-center rounded-lg border border-line bg-panel px-3 py-2.5 text-sm font-semibold text-bone"
                 onClick={() => setMenuOpen(false)}
               >
                 Sign in
@@ -220,7 +270,7 @@ export default function Landing() {
               <Link
                 to={mapTo}
                 state={mapState}
-                className="flex-1 text-center rounded-lg bg-amber px-3 py-2.5 text-xs font-semibold text-white"
+                className="flex-1 text-center rounded-lg bg-amber px-3 py-2.5 text-sm font-semibold text-white"
                 onClick={() => setMenuOpen(false)}
               >
                 Live Hazard Map
@@ -230,135 +280,58 @@ export default function Landing() {
         )}
       </header>
 
-      {/* HERO — CALM DAYLIGHT OVERVIEW + SUNLIT 3D EARTH (FITS CLEANLY ABOVE THE FOLD) */}
-      <section className="border-b border-line bg-night">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-5 pb-9 sm:pt-7 sm:pb-11 lg:pt-8 lg:pb-12 grid grid-cols-1 lg:grid-cols-[0.98fr_1.02fr] gap-8 lg:gap-12 items-start">
-          <div className="min-w-0 lg:pt-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1 text-xs font-medium text-mist">
-              <span className="h-2 w-2 rounded-full bg-teal" />
-              Public Multi-Hazard Early Warning Service
-            </div>
-
-            <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-[3.15rem] font-bold leading-[1.06] tracking-[-0.025em] text-bone">
-              Clear warnings before hazards strike.
-            </h1>
-
-            <p className="mt-4 text-base sm:text-[1.05rem] leading-relaxed text-mist max-w-xl">
-              MONJED monitors floods, earthquakes, severe storms, extreme heat,
-              landslides, and coastal risks across all 54 African nations —
-              delivering plain-language alerts in four languages and
-              coordinating local emergency assistance when conditions turn
-              dangerous.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                to={mapTo}
-                state={mapState}
-                className="inline-flex items-center gap-2 rounded-lg bg-amber px-5 py-3 text-sm font-semibold text-white hover:bg-amber-bright transition-colors"
-              >
-                Open Live Hazard Map <ArrowRight size={16} />
-              </Link>
-              <Link
-                to="/help"
-                className="inline-flex items-center gap-2.5 rounded-lg bg-red-600 hover:bg-red-700 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-red-600/25 active:scale-[0.98] transition-all"
-              >
-                <span className="relative flex h-3 w-3 items-center justify-center" aria-hidden="true">
-                  <span className="sos-wave-outer absolute inline-flex h-full w-full rounded-full bg-white/80" />
-                  <span className="sos-wave-inner absolute inline-flex h-full w-full rounded-full bg-white/90" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.95)]" />
-                </span>
-                Request Emergency Help
-              </Link>
-            </div>
-
-            {/* Quiet Factual Summary Strip */}
-            <dl className="mt-7 grid grid-cols-3 border-t border-line pt-5 gap-4 sm:gap-6">
-              <div>
-                <dt className="text-xs font-medium text-slate">
-                  African coverage
-                </dt>
-                <dd className="mt-1 font-display text-2xl font-bold text-bone tabular-nums">
-                  54 nations
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate">
-                  Natural hazards
-                </dt>
-                <dd className="mt-1 font-display text-2xl font-bold text-bone tabular-nums">
-                  6 tracked
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-slate">
-                  Alert languages
-                </dt>
-                <dd className="mt-1 font-display text-lg sm:text-xl font-bold text-bone">
-                  EN · AR · FR · SW
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="min-w-0 w-full">
-            <Suspense fallback={<GlobeFallback />}>
-              <HolographicGlobe3D reduced={reduced} />
-            </Suspense>
-          </div>
-        </div>
+      {/* HERO: FULL-BLEED CONTINENTAL STAGE EXTENDING TO Y=0 */}
+      <section className="relative bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#d8e8fd_0%,#edf3fb_46%,#f4f7fb_100%)] dark:bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#13284f_0%,#0b1730_52%,#09101d_100%)]">
+        <Suspense fallback={<HeroFallback heroLead={heroLead} />}>
+          <HolographicGlobe3D reduced={reduced} heroLead={heroLead} />
+        </Suspense>
       </section>
 
-      {/* LIVE REGIONAL CONDITIONS STRIP */}
+      {/* REGIONAL CONDITIONS STRIP */}
       <TelemetryTicker />
 
       {/* MULTI-HAZARD COVERAGE DIRECTORY */}
       <section
         id="hazards"
-        className="border-b border-line bg-panel scroll-mt-16"
+        className="border-b border-line bg-panel scroll-mt-20"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24 grid lg:grid-cols-[0.88fr_1.12fr] gap-10 lg:gap-16 items-start">
           <div className="lg:sticky lg:top-24">
-            <p className="text-xs font-semibold text-amber">
-              All-Hazards Monitoring
-            </p>
-            <h2 className="mt-2 font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-bold tracking-tight leading-[1.15] text-bone">
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.25rem] font-bold tracking-tight leading-[1.12] text-bone">
               Six hazard tracks, always reported separately.
             </h2>
             <p className="mt-4 text-base text-mist leading-relaxed">
               Weather forecasts and seismic bulletins exist everywhere, yet
               families, schools, and local offices still lose critical time when
               warnings are vague or bundled into one confusing number. MONJED
-              tracks each hazard independently and explains the conditions in
-              plain language.
+              tracks each hazard independently and explains conditions in plain
+              language.
             </p>
-            <div className="mt-7 flex flex-wrap gap-5 text-sm font-semibold">
+            <div className="mt-7 flex flex-wrap gap-6 text-sm font-semibold">
               <Link
                 to={mapTo}
                 state={mapState}
-                className="inline-flex items-center gap-1.5 text-amber hover:text-amber-bright transition-colors"
+                className="inline-flex items-center gap-1.5 text-amber hover:text-amber-bright transition-colors duration-150 ease-monjed"
               >
                 Explore Live Hazard Map <ArrowRight size={15} />
               </Link>
               <Link
                 to="/trends"
-                className="inline-flex items-center gap-1.5 text-mist hover:text-bone transition-colors"
+                className="inline-flex items-center gap-1.5 text-mist hover:text-bone transition-colors duration-150 ease-monjed"
               >
-                Regional History <ArrowRight size={15} />
+                Regional history <ArrowRight size={15} />
               </Link>
             </div>
           </div>
 
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-night/40">
+          <ul className="divide-y divide-line border-y border-line">
             {HAZARDS_TRACKED.map((item) => (
               <li
                 key={item.name}
-                className="flex items-start gap-4 bg-panel px-5 py-4.5 sm:px-6"
+                className="flex items-start gap-4 py-5 first:pt-4 last:pb-4"
               >
-                <span
-                  className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.tone}/12 text-bone`}
-                >
-                  <item.icon size={18} className="text-amber" strokeWidth={1.9} />
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-raised text-amber">
+                  <item.icon size={18} strokeWidth={1.9} />
                 </span>
                 <div className="min-w-0">
                   <h3 className="font-display text-base font-bold text-bone">
@@ -377,7 +350,7 @@ export default function Landing() {
       {/* INTERACTIVE PUBLIC ALERT PREVIEW */}
       <section
         id="alert-simulator"
-        className="border-b border-line bg-night scroll-mt-16"
+        className="border-b border-line bg-night scroll-mt-20"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24">
           <AlertSimulator />
@@ -387,14 +360,11 @@ export default function Landing() {
       {/* BEFORE / DURING / AFTER PREPAREDNESS GUIDE */}
       <section
         id="preparedness"
-        className="border-b border-line bg-panel scroll-mt-16"
+        className="border-b border-line bg-panel scroll-mt-20"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-amber">
-              Preparedness &amp; Response
-            </p>
-            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone">
               Before a hazard arrives, during response, and throughout recovery
             </h2>
           </div>
@@ -404,49 +374,46 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ALWAYS-ON REGIONAL COVERAGE SPREAD */}
+      {/* ALWAYS-ON REGIONAL COVERAGE: HIGH-CONTRAST MARITIME SPREAD */}
       <section
         id="coverage"
-        className="border-b border-line bg-raised/55 scroll-mt-16"
+        className="border-b border-[#1c2b46] bg-[#0b1528] text-[#eef3fb] scroll-mt-20"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24 grid lg:grid-cols-[0.95fr_1.05fr] gap-10 lg:gap-14 items-center">
           <div>
-            <p className="text-xs font-semibold text-amber">
-              Resilient Coverage
-            </p>
-            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight leading-[1.15] text-bone">
+            <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.15rem] font-bold tracking-tight leading-[1.15] text-white">
               Built to keep warning when storms knock out power and phone lines.
             </h2>
-            <p className="mt-4 text-base text-mist leading-relaxed">
+            <p className="mt-4 text-base text-[#cbd5e1] leading-relaxed">
               Severe storms and floods often disrupt local electricity and
               mobile towers right when communities need updates most. MONJED
               combines solar-powered regional monitoring stations, continuous
               weather and seismic observations, and verified local ground
               reports so timely warnings still reach families and responders.
             </p>
-            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6">
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
               <div>
-                <dt className="text-xs text-slate">Field power</dt>
-                <dd className="mt-1 text-sm font-bold text-bone">
+                <dt className="text-[13px] text-[#9eb0c7]">Field power</dt>
+                <dd className="mt-1 text-sm font-semibold text-white">
                   Solar-backed
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate">Continuity</dt>
-                <dd className="mt-1 text-sm font-bold text-bone">
+                <dt className="text-[13px] text-[#9eb0c7]">Continuity</dt>
+                <dd className="mt-1 text-sm font-semibold text-white">
                   Off-grid ready
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-slate">Monitoring</dt>
-                <dd className="mt-1 text-sm font-bold text-bone">
+                <dt className="text-[13px] text-[#9eb0c7]">Monitoring</dt>
+                <dd className="mt-1 text-sm font-semibold text-white">
                   24/7 active
                 </dd>
               </div>
             </dl>
           </div>
 
-          <figure className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
+          <figure className="overflow-hidden rounded-xl border border-white/15 bg-[#101c33]">
             <img
               src="/media/monjed-orbital-earth.jpg"
               alt="Regional view across the Nile Valley, Red Sea, and East African highlands"
@@ -456,26 +423,24 @@ export default function Landing() {
               decoding="async"
               className="w-full aspect-[16/10] object-cover block"
             />
-            <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-xs text-slate">
+            <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-white/12 px-4 py-3 text-[13px] text-[#cbd5e1]">
               <span>River basins, coastal plains, and seismic corridors</span>
-              <span className="font-medium text-mist">Continuous regional watch</span>
+              <span className="font-medium text-white">Continuous regional watch</span>
             </figcaption>
           </figure>
         </div>
       </section>
 
-      {/* CITIZEN HELP, VOLUNTEERS & FAQ */}
+      {/* CITIZEN HELP, VOLUNTEERS & FAQ: OPEN ARCHITECTURAL SPLIT */}
       <section className="bg-night">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24 space-y-20">
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="rounded-xl border border-line border-t-4 border-t-crimson bg-panel p-6 sm:p-8">
-              <p className="text-xs font-semibold text-crimson">
-                Emergency Assistance
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-bold text-bone">
-                Need help right now?
-              </h3>
-              <p className="mt-3 text-sm text-mist leading-relaxed">
+          <div className="grid md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-line border-y border-line">
+            <div className="py-8 md:py-10 md:pr-12">
+              <div className="h-1 w-10 rounded-full bg-crimson" aria-hidden="true" />
+              <h2 className="mt-5 font-display text-2xl sm:text-[1.75rem] font-bold text-bone">
+                Need emergency help right now?
+              </h2>
+              <p className="mt-3 text-base text-mist leading-relaxed">
                 Send an emergency help request without creating an account.
                 Share your location, note any medical or mobility needs, and
                 review practical preparedness steps.
@@ -484,18 +449,16 @@ export default function Landing() {
                 to="/help"
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-crimson hover:underline"
               >
-                Request Emergency Help <ArrowRight size={15} />
+                Request emergency help <ArrowRight size={15} />
               </Link>
             </div>
 
-            <div className="rounded-xl border border-line border-t-4 border-t-teal bg-panel p-6 sm:p-8">
-              <p className="text-xs font-semibold text-teal">
-                Community Volunteers
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-bold text-bone">
+            <div className="py-8 md:py-10 md:pl-12">
+              <div className="h-1 w-10 rounded-full bg-teal" aria-hidden="true" />
+              <h2 className="mt-5 font-display text-2xl sm:text-[1.75rem] font-bold text-bone">
                 Help protect your neighborhood.
-              </h3>
-              <p className="mt-3 text-sm text-mist leading-relaxed">
+              </h2>
+              <p className="mt-3 text-base text-mist leading-relaxed">
                 Register your skills, transport availability, and local area
                 once. Verified volunteers receive clear, private assignments
                 when nearby residents need support.
@@ -504,15 +467,14 @@ export default function Landing() {
                 to="/volunteer"
                 className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-teal hover:underline"
               >
-                Join as a Volunteer <ArrowRight size={15} />
+                Join as a volunteer <ArrowRight size={15} />
               </Link>
             </div>
           </div>
 
           {/* Practical FAQ */}
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold text-amber">Common Questions</p>
-            <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-bone">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-bone">
               How MONJED keeps warnings clear and reliable
             </h2>
             <div className="mt-6 divide-y divide-line border-y border-line">
@@ -531,7 +493,7 @@ export default function Landing() {
                       </span>
                       <ChevronDown
                         size={18}
-                        className={`shrink-0 text-slate transition-transform ${
+                        className={`shrink-0 text-slate transition-transform duration-200 ease-monjed ${
                           on ? "rotate-180" : ""
                         }`}
                       />
@@ -564,28 +526,37 @@ export default function Landing() {
               <Link
                 to={mapTo}
                 state={mapState}
-                className="hover:text-amber transition-colors"
+                className="hover:text-amber transition-colors duration-150 ease-monjed"
               >
                 Live Hazard Map
               </Link>
-              <Link to="/about" className="hover:text-amber transition-colors">
+              <Link
+                to="/about"
+                className="hover:text-amber transition-colors duration-150 ease-monjed"
+              >
                 About
               </Link>
               <Link
                 to="/volunteer"
-                className="hover:text-amber transition-colors"
+                className="hover:text-amber transition-colors duration-150 ease-monjed"
               >
                 Volunteers
               </Link>
-              <Link to="/help" className="hover:text-amber transition-colors">
-                Request Help
+              <Link
+                to="/help"
+                className="hover:text-amber transition-colors duration-150 ease-monjed"
+              >
+                Request help
               </Link>
-              <Link to="/contact" className="hover:text-amber transition-colors">
+              <Link
+                to="/contact"
+                className="hover:text-amber transition-colors duration-150 ease-monjed"
+              >
                 Contact
               </Link>
             </div>
           </div>
-          <div className="mt-10 pt-6 border-t border-line flex flex-col sm:flex-row justify-between gap-3 text-xs text-slate">
+          <div className="mt-10 pt-6 border-t border-line flex flex-col sm:flex-row justify-between gap-3 text-[13px] text-slate">
             <span>Separate, clear warnings for every natural hazard.</span>
             <span>MONJED · Public Early Warning Service</span>
           </div>

@@ -5,41 +5,41 @@
 @theme {
   --font-display: "Space Grotesk", ui-sans-serif, sans-serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Original MONJED Brand Palette — Soft Blue-Gray Daylight Canvas & Cobalt Blue */
-  --color-night: #f5f7fb;
+  /* MONJED Brand Palette: Soft Daylight Canvas & Cobalt Blue (WCAG AA >= 4.5:1) */
+  --color-night: #f4f7fb;
   --color-panel: #ffffff;
   --color-raised: #e8eef8;
-  --color-line: #cfd8e6;
-  --color-bone: #0f172a;
-  --color-mist: #334155;
-  --color-slate: #475569;
-  --color-muted: #64748b;
+  --color-line: #ccd6e6;
+  --color-bone: #0b1324;
+  --color-mist: #243247;
+  --color-slate: #3d4d63;
+  --color-muted: #506077;
   --color-amber: #1d4ed8;
-  --color-amber-bright: #2563eb;
+  --color-amber-bright: #1e40af;
   --color-ink: #ffffff;
-  --color-crimson: #be123c;
+  --color-crimson: #b91c3c;
   --color-teal: #0f766e;
-  --color-warn: #b45309;
+  --color-warn: #a14908;
 }
 
-/* Dark mode — Original MONJED Deep Maritime Navy */
+/* Dark mode: MONJED Deep Maritime Navy (WCAG AA >= 4.5:1) */
 .dark {
-  --color-night: #0b1220;
-  --color-panel: #121a2b;
-  --color-raised: #1a2438;
-  --color-line: #2a3548;
-  --color-bone: #e8eef8;
+  --color-night: #09101d;
+  --color-panel: #10192b;
+  --color-raised: #182339;
+  --color-line: #25334a;
+  --color-bone: #eef3fb;
   --color-mist: #cbd5e1;
-  --color-slate: #94a3b8;
-  --color-muted: #64748b;
+  --color-slate: #9eb0c7;
+  --color-muted: #8a9db8;
   --color-amber: #3b82f6;
   --color-amber-bright: #60a5fa;
-  --color-ink: #0b1220;
-  --color-crimson: #f43f5e;
+  --color-ink: #09101d;
+  --color-crimson: #fb7185;
   --color-teal: #2dd4bf;
-  --color-warn: #f59e0b;
+  --color-warn: #fbbf24;
 }
 
 html {
@@ -150,9 +150,22 @@ body {
   animation: sos-wave 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) 0.6s infinite;
 }
 
+.ease-monjed {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 
   .animate-ticker,
@@ -183,31 +196,32 @@ body {
   }
 }
 
-/* Leaflet — keep map chrome clean inside MONJED panels */
+/* Leaflet: keep map chrome clean inside MONJED panels */
 .monjed-risk-map .leaflet-container {
   background: #f1f5f9;
   font-family: var(--font-sans);
 }
 
 .dark .monjed-risk-map .leaflet-container {
-  background: #0b1220;
+  background: #09101d;
 }
 
 .monjed-risk-map .leaflet-control-attribution {
-  font-size: 9px;
-  background: rgba(255, 255, 255, 0.85);
-  color: #64748b;
-  max-width: 70%;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3d4d63;
+  max-width: 72%;
 }
 
 .dark .monjed-risk-map .leaflet-control-attribution {
-  background: rgba(18, 26, 43, 0.9);
-  color: #8896ab;
+  background: rgba(16, 25, 43, 0.92);
+  color: #9eb0c7;
 }
 
 .monjed-risk-map .leaflet-tooltip {
-  font-family: var(--font-mono);
-  font-size: 10px;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
   border: 1px solid var(--color-line);
   border-radius: 6px;
   box-shadow: none;

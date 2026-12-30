@@ -221,7 +221,7 @@ export default function SecuritySessionGuard() {
               New device signed in to your account
             </span>
             {alerts.length > 1 && (
-              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold tabular-nums">
                 +{alerts.length - 1} more
               </span>
             )}
@@ -347,7 +347,7 @@ export default function SecuritySessionGuard() {
                             {item.device_label}
                           </p>
                           {item.is_current && (
-                            <span className="rounded-full bg-teal/15 px-2 py-0.5 text-[10px] font-semibold text-teal">
+                            <span className="rounded-full bg-teal/15 px-2 py-0.5 text-xs font-semibold text-teal">
                               This device
                             </span>
                           )}

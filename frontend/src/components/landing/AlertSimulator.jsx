@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { Volume2, Square, Copy, Check, Bell, Smartphone, Globe2, Radio } from "lucide-react";
 
 const HAZARDS = [
-  { id: "flood", label: "Flood", badge: "Flood Warning", severity: "crimson" },
-  { id: "earthquake", label: "Earthquake", badge: "Earthquake Alert", severity: "crimson" },
-  { id: "storm", label: "Severe Storm", badge: "Severe Storm Warning", severity: "warn" },
-  { id: "heat", label: "Extreme Heat", badge: "Extreme Heat Advisory", severity: "warn" },
-  { id: "landslide", label: "Landslide", badge: "Landslide Advisory", severity: "amber" },
+  { id: "flood", label: "Flood", badge: "Flood warning", severity: "crimson" },
+  { id: "earthquake", label: "Earthquake", badge: "Earthquake alert", severity: "crimson" },
+  { id: "storm", label: "Severe storm", badge: "Severe storm warning", severity: "warn" },
+  { id: "heat", label: "Extreme heat", badge: "Extreme heat advisory", severity: "warn" },
+  { id: "landslide", label: "Landslide", badge: "Landslide advisory", severity: "amber" },
 ];
 
 const LANGUAGES = [
@@ -18,9 +18,9 @@ const LANGUAGES = [
 
 const PROFILES = [
   { id: "standard", label: "Standard" },
-  { id: "visual", label: "Audio Guidance" },
-  { id: "hearing", label: "Visual Captions" },
-  { id: "mobility", label: "Mobility Support" },
+  { id: "visual", label: "Audio guidance" },
+  { id: "hearing", label: "Visual captions" },
+  { id: "mobility", label: "Mobility support" },
 ];
 
 const MESSAGES = {
@@ -84,25 +84,50 @@ const ACTION_STEPS = {
   ],
 };
 
-function OptionGroup({ title, items, active, onChange }) {
+function SegmentedControl({ idPrefix, title, items, active, onChange }) {
+  const activeIdx = Math.max(
+    0,
+    items.findIndex((item) => item.id === active)
+  );
+
+  function onKeyDown(event) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowRight" ? 1 : -1;
+    const next = items[(activeIdx + delta + items.length) % items.length];
+    onChange(next.id);
+    document.getElementById(`${idPrefix}-${next.id}`)?.focus();
+  }
+
   return (
-    <fieldset className="min-w-0 border-0 p-0">
-      <legend className="mb-2.5 text-xs font-semibold text-mist">
+    <div className="min-w-0">
+      <p
+        id={`${idPrefix}-label`}
+        className="mb-2 text-[13px] font-semibold text-mist"
+      >
         {title}
-      </legend>
-      <div className="flex flex-wrap gap-2">
+      </p>
+      <div
+        role="tablist"
+        aria-labelledby={`${idPrefix}-label`}
+        onKeyDown={onKeyDown}
+        className="inline-flex max-w-full flex-wrap rounded-lg border border-line bg-raised/70 p-1 gap-0.5"
+      >
         {items.map((item) => {
           const isSelected = active === item.id;
           return (
             <button
               key={item.id}
+              id={`${idPrefix}-${item.id}`}
               type="button"
+              role="tab"
+              aria-selected={isSelected}
+              tabIndex={isSelected ? 0 : -1}
               onClick={() => onChange(item.id)}
-              aria-pressed={isSelected}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-monjed ${
                 isSelected
-                  ? "border-amber bg-amber text-white"
-                  : "border-line bg-panel text-mist hover:border-amber/60 hover:text-bone"
+                  ? "bg-panel text-bone font-semibold shadow-xs"
+                  : "text-slate hover:text-bone"
               }`}
             >
               {item.label}
@@ -110,7 +135,7 @@ function OptionGroup({ title, items, active, onChange }) {
           );
         })}
       </div>
-    </fieldset>
+    </div>
   );
 }
 
@@ -156,7 +181,7 @@ export default function AlertSimulator() {
     profile === "visual"
       ? `${message} Spoken audio guidance is enabled below.`
       : profile === "hearing"
-        ? `${selectedHazard.badge} — ${message}`
+        ? `${selectedHazard.badge}: ${message}`
         : profile === "mobility"
           ? `${message} If you cannot leave safely on your own, shelter in the safest room available and send a help request so local responders know your location.`
           : message;
@@ -180,40 +205,40 @@ export default function AlertSimulator() {
         : "bg-amber";
 
   return (
-    <section aria-labelledby="alert-simulator-title">
+    <div aria-labelledby="alert-simulator-title">
       <div className="max-w-2xl">
-        <p className="text-xs font-semibold text-amber">
-          Public Alert Preview
-        </p>
         <h2
           id="alert-simulator-title"
-          className="mt-2 font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone"
+          className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone"
         >
           Clear safety warnings in four languages
         </h2>
         <p className="mt-3 text-base text-slate leading-relaxed">
           Preview how MONJED formats official hazard bulletins across different
-          emergencies, languages, and accessibility preferences so every
-          household receives instructions they can act on immediately.
+          emergencies, languages, and accessibility needs so every household
+          gets instructions they can act on immediately.
         </p>
       </div>
 
-      <div className="mt-8 grid lg:grid-cols-[0.95fr_1.05fr] gap-8 items-start">
-        {/* Controls Panel */}
-        <div className="rounded-xl border border-line bg-panel p-6 space-y-6">
-          <OptionGroup
+      <div className="mt-10 grid lg:grid-cols-[0.95fr_1.05fr] gap-10 items-start">
+        {/* Controls Column */}
+        <div className="space-y-6">
+          <SegmentedControl
+            idPrefix="alert-hazard"
             title="Hazard type"
             items={HAZARDS}
             active={hazard}
             onChange={setHazard}
           />
-          <OptionGroup
+          <SegmentedControl
+            idPrefix="alert-lang"
             title="Language"
             items={LANGUAGES}
             active={language}
             onChange={setLanguage}
           />
-          <OptionGroup
+          <SegmentedControl
+            idPrefix="alert-profile"
             title="Accessibility format"
             items={PROFILES}
             active={profile}
@@ -221,27 +246,27 @@ export default function AlertSimulator() {
           />
 
           <div className="border-t border-line pt-5 space-y-2.5">
-            <p className="text-xs font-semibold text-mist">
+            <p className="text-[13px] font-semibold text-mist">
               How alerts reach communities
             </p>
-            <ul className="space-y-2 text-xs text-slate">
+            <ul className="space-y-2 text-[13px] text-slate">
               <li className="flex items-center gap-2.5">
-                <Smartphone size={14} className="shrink-0 text-amber" />
+                <Smartphone size={15} className="shrink-0 text-amber" />
                 <span>Short text bulletins formatted for basic mobile phones</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Globe2 size={14} className="shrink-0 text-amber" />
+                <Globe2 size={15} className="shrink-0 text-amber" />
                 <span>Live web map banners with spoken audio and visual captions</span>
               </li>
               <li className="flex items-center gap-2.5">
-                <Radio size={14} className="shrink-0 text-amber" />
+                <Radio size={15} className="shrink-0 text-amber" />
                 <span>Relayed through off-grid field stations and community notices</span>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Realistic Public Alert Bulletin Card */}
+        {/* Live Bulletin Specimen */}
         <div
           className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm"
           aria-live="polite"
@@ -249,12 +274,12 @@ export default function AlertSimulator() {
           <div
             className={`${bannerBg} px-5 py-3.5 text-white flex items-center justify-between gap-3`}
           >
-            <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide uppercase">
-              <Bell size={14} />
+            <span className="inline-flex items-center gap-2 text-sm font-semibold">
+              <Bell size={15} />
               {selectedHazard.badge}
             </span>
-            <span className="text-[11px] font-medium opacity-90">
-              Sample Bulletin · {selectedLanguage.label}
+            <span className="text-[13px] font-medium opacity-95">
+              Sample bulletin · {selectedLanguage.label}
             </span>
           </div>
 
@@ -267,13 +292,13 @@ export default function AlertSimulator() {
               {preview}
             </p>
 
-            <div className="rounded-lg bg-raised/60 border border-line p-4">
-              <p className="text-xs font-semibold text-bone">
+            <div className="border-t border-line pt-5">
+              <p className="text-[13px] font-semibold text-bone">
                 Recommended immediate steps
               </p>
-              <ul className="mt-2.5 space-y-1.5 text-sm text-mist">
+              <ul className="mt-3 space-y-2 text-sm text-mist">
                 {ACTION_STEPS[hazard].map((step) => (
-                  <li key={step} className="flex gap-2">
+                  <li key={step} className="flex gap-2.5">
                     <span className="text-amber font-bold" aria-hidden="true">
                       •
                     </span>
@@ -287,7 +312,7 @@ export default function AlertSimulator() {
               <button
                 type="button"
                 onClick={readAlert}
-                className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-xs font-semibold text-white hover:bg-amber-bright transition-colors"
+                className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-[13px] font-semibold text-white hover:bg-amber-bright transition-colors duration-150 ease-monjed"
               >
                 {speaking ? <Square size={13} /> : <Volume2 size={14} />}
                 {speaking ? "Stop audio" : "Listen to alert"}
@@ -295,15 +320,15 @@ export default function AlertSimulator() {
               <button
                 type="button"
                 onClick={copyBulletin}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-xs font-medium text-mist hover:border-amber hover:text-bone transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-[13px] font-medium text-mist hover:border-amber hover:text-bone transition-colors duration-150 ease-monjed"
               >
-                {copied ? <Check size={13} /> : <Copy size={13} />}
+                {copied ? <Check size={14} /> : <Copy size={14} />}
                 {copied ? "Copied" : "Copy bulletin"}
               </button>
             </div>
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

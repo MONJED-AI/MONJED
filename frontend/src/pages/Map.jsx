@@ -333,26 +333,26 @@ export default function MapPage() {
         preview active storm and tremor alerts.
       </p>
       {focusedHome && (
-        <p className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-teal/30 bg-teal/10 px-3 py-1.5 font-mono text-[10px] text-teal tracking-wide">
-          <MapPin size={11} /> SHOWING YOUR LOCATION FIRST
+        <p className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-teal/30 bg-teal/10 px-3 py-1.5 text-xs font-medium text-teal">
+          <MapPin size={12} /> Showing your location first
         </p>
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-xs">
+        <div className="inline-flex rounded-lg border border-line bg-panel p-0.5 text-[13px]">
           <button
             type="button"
             onClick={() => {
               setDataMode("live");
               void loadMapRisk(false, "live");
             }}
-            className={`rounded-md px-3 py-1 font-semibold transition-colors ${
+            className={`rounded-md px-3 py-1.5 font-semibold transition-colors duration-150 ease-monjed ${
               dataMode === "live"
                 ? "bg-amber text-white"
                 : "text-slate hover:text-bone"
             }`}
           >
-            Live Conditions
+            Live conditions
           </button>
           <button
             type="button"
@@ -360,18 +360,18 @@ export default function MapPage() {
               setDataMode("scenario");
               void loadMapRisk(false, "scenario");
             }}
-            className={`rounded-md px-3 py-1 font-semibold transition-colors ${
+            className={`rounded-md px-3 py-1.5 font-semibold transition-colors duration-150 ease-monjed ${
               dataMode === "scenario"
                 ? "bg-amber text-white"
                 : "text-slate hover:text-bone"
             }`}
           >
-            Hazard Drill Scenario
+            Hazard drill scenario
           </button>
         </div>
 
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium tabular-nums ${
             loadState === "ok"
               ? "border-teal/40 text-teal"
               : loadState === "local"
@@ -380,21 +380,21 @@ export default function MapPage() {
           }`}
         >
           {loadState === "loading" ? (
-            <Loader2 size={11} className="animate-spin" />
+            <Loader2 size={12} className="animate-spin" />
           ) : null}
           {loadState === "ok"
-            ? `${dataMode === "live" ? "LIVE" : "DRILL"} · ${highCount} high ${metric}`
+            ? `${dataMode === "live" ? "Live" : "Drill"} · ${highCount} high ${metric}`
             : loadState === "local"
-              ? `MAP READY · ${highCount} high ${metric}`
-              : "LOADING ZONES…"}
+              ? `Map ready · ${highCount} high ${metric}`
+              : "Loading zones…"}
         </span>
         <button
           type="button"
           onClick={() => loadMapRisk(true)}
           disabled={loadState === "loading"}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-slate hover:text-bone disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-slate hover:text-bone disabled:opacity-50 transition-colors duration-150 ease-monjed"
         >
-          <RefreshCw size={11} /> Refresh
+          <RefreshCw size={12} /> Refresh
         </button>
       </div>
       {loadError && (
@@ -406,10 +406,10 @@ export default function MapPage() {
       <div className="mt-6 space-y-2.5">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick risk filters">
           {[
-            { id: "all", label: "All Zones" },
-            { id: "high", label: "High Risk Only" },
-            { id: "flood_watch", label: "Flood Watch (≥40)" },
-            { id: "seismic_active", label: "Seismic Active (≥40)" },
+            { id: "all", label: "All zones" },
+            { id: "high", label: "High risk only" },
+            { id: "flood_watch", label: "Flood watch (≥40)" },
+            { id: "seismic_active", label: "Seismic active (≥40)" },
           ].map((chip) => (
             <button
               key={chip.id}
@@ -420,16 +420,16 @@ export default function MapPage() {
                 if (chip.id === "flood_watch") setMetric("flood");
                 if (chip.id === "seismic_active") setMetric("quake");
               }}
-              className={`rounded-full border px-3 py-1 font-mono text-[10px] tracking-wide transition-all active:scale-95 ${
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-monjed active:scale-95 ${
                 riskFilter === chip.id
-                  ? "border-amber bg-amber text-ink font-bold"
+                  ? "border-amber bg-amber text-ink font-semibold"
                   : "border-line bg-panel/60 text-mist hover:border-amber/50"
               }`}
             >
               {chip.label}
             </button>
           ))}
-          <span className="ml-auto font-mono text-[10px] text-slate">
+          <span className="ml-auto text-xs text-slate tabular-nums">
             {filtered.length} / {countries.length} zones matched
           </span>
         </div>
@@ -440,7 +440,7 @@ export default function MapPage() {
               type="button"
               aria-pressed={region === r}
               onClick={() => setRegion(r)}
-              className={`rounded-md border px-2.5 py-1 text-[11px] transition-colors ${
+              className={`rounded-md border px-2.5 py-1 text-xs transition-colors duration-150 ease-monjed ${
                 region === r
                   ? "border-teal/60 bg-teal/15 text-teal font-semibold"
                   : "border-line bg-panel/40 text-slate hover:text-bone"
@@ -456,9 +456,9 @@ export default function MapPage() {
         <div className="space-y-4">
           <div className="rounded-xl border border-line bg-panel/50 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <p className="font-mono text-[10px] tracking-[0.16em] text-mist inline-flex items-center gap-1.5">
-                <MapPin size={12} />
-                {metric === "flood" ? "FLOOD RISK" : "EARTHQUAKE RISK"} · MAP
+              <p className="text-[13px] font-semibold text-mist inline-flex items-center gap-1.5">
+                <MapPin size={14} className="text-amber" />
+                {metric === "flood" ? "Flood risk map" : "Earthquake risk map"}
               </p>
               <div className="flex gap-1.5">
                 {[
@@ -469,10 +469,10 @@ export default function MapPage() {
                     key={key}
                     type="button"
                     onClick={() => setMetric(key)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-lg border ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors duration-150 ease-monjed ${
                       metric === key
-                        ? "bg-amber text-ink border-amber font-bold"
-                        : "bg-panel text-slate border-line"
+                        ? "bg-amber text-ink border-amber"
+                        : "bg-panel text-slate border-line hover:text-bone"
                     }`}
                   >
                     <Icon size={13} />
@@ -489,7 +489,7 @@ export default function MapPage() {
               metric={metric}
             />
 
-            <div className="mt-3 flex flex-wrap items-center gap-4 font-mono text-[10px] text-slate">
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate">
               {[
                 { level: "high", label: "High" },
                 { level: "medium", label: "Medium" },
@@ -506,7 +506,7 @@ export default function MapPage() {
               <button
                 type="button"
                 onClick={() => selectCountry(homeCountry)}
-                className="ml-auto text-amber hover:underline"
+                className="ml-auto font-medium text-amber hover:underline"
               >
                 Back to {homeCountry.name}
               </button>
@@ -517,14 +517,14 @@ export default function MapPage() {
             <button
               type="button"
               onClick={() => setListOpen((v) => !v)}
-              className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised/40 transition-colors"
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-raised/40 transition-colors duration-150 ease-monjed"
               aria-expanded={listOpen}
             >
               <div>
-                <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-                  EXPLORE OTHER AREAS
+                <p className="text-[13px] font-semibold text-amber">
+                  Explore other areas
                 </p>
-                <p className="mt-0.5 text-sm text-mist">
+                <p className="mt-0.5 text-sm text-mist tabular-nums">
                   {selected.name} selected · {countries.length} zones
                 </p>
               </div>
@@ -583,19 +583,19 @@ export default function MapPage() {
                               : "bg-panel/30 hover:bg-raised/50"
                           }`}
                         >
-                          <span className="font-mono text-[10px] text-slate w-7 shrink-0">
+                          <span className="text-xs font-medium text-slate w-7 shrink-0">
                             {c.code}
                           </span>
                           <span className="flex-1 font-medium truncate">
                             {c.name}
                             {c.code === homeCountry.code ? (
-                              <span className="ml-2 font-mono text-[9px] text-teal">
-                                YOUR AREA
+                              <span className="ml-2 text-xs font-medium text-teal">
+                                Your area
                               </span>
                             ) : null}
                           </span>
                           {dataMode === "live" && c.tempC != null && (
-                            <span className="hidden sm:inline font-mono text-[10px] text-slate tabular-nums">
+                            <span className="hidden sm:inline text-xs text-slate tabular-nums">
                               {Math.round(c.tempC)}°C · {c.rainfall24h ?? 0} mm
                             </span>
                           )}
@@ -606,8 +606,8 @@ export default function MapPage() {
                     })
                   )}
                 </div>
-                <p className="px-1 font-mono text-[9px] text-muted tracking-wide">
-                  FLOOD · QUAKE · FROM RISK ENGINE
+                <p className="px-1 text-xs text-slate">
+                  Flood and earthquake ratings from risk engine
                 </p>
               </div>
             )}
@@ -616,11 +616,11 @@ export default function MapPage() {
 
         <div className="space-y-6">
           <div className="rounded-xl border border-line bg-panel/50 p-6">
-            <p className="font-mono text-xs text-amber">
+            <p className="text-xs font-medium text-amber tabular-nums">
               {selected.code} ·{" "}
               {selected.updated
                 ? new Date(selected.updated).toUTCString()
-                : "LOADING"}
+                : "Loading"}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold">
               {selected.name}
@@ -628,27 +628,27 @@ export default function MapPage() {
             <div className="mt-6 space-y-5">
               <div>
                 <div className="flex justify-between items-center">
-                  <span className="font-mono text-xs text-slate">
-                    FLOOD · {selected.floodScore}/100
+                  <span className="text-[13px] font-semibold text-mist tabular-nums">
+                    Flood · {selected.floodScore}/100
                   </span>
                   <RiskBadge level={selected.floodApiLevel || selected.flood} />
                 </div>
-                <ul className="mt-2 text-xs text-slate space-y-1">
+                <ul className="mt-2 text-[13px] text-slate space-y-1">
                   {(selected.floodReasons || []).map((r) => (
-                    <li key={r}>— {r}</li>
+                    <li key={r}>• {r}</li>
                   ))}
                 </ul>
               </div>
               <div className="border-t border-line pt-4">
                 <div className="flex justify-between items-center">
-                  <span className="font-mono text-xs text-slate">
-                    EARTHQUAKE · {selected.quakeScore}/100
+                  <span className="text-[13px] font-semibold text-mist tabular-nums">
+                    Earthquake · {selected.quakeScore}/100
                   </span>
                   <RiskBadge level={selected.quakeApiLevel || selected.quake} />
                 </div>
-                <ul className="mt-2 text-xs text-slate space-y-1">
+                <ul className="mt-2 text-[13px] text-slate space-y-1">
                   {(selected.quakeReasons || []).map((r) => (
-                    <li key={r}>— {r}</li>
+                    <li key={r}>• {r}</li>
                   ))}
                 </ul>
               </div>

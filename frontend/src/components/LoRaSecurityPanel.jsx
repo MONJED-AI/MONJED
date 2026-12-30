@@ -175,8 +175,8 @@ export default function LoRaSecurityPanel() {
             />
           )}
           <div>
-            <p className="font-mono text-[10px] tracking-[0.14em] text-slate uppercase">
-              LoRa &amp; IoT Cryptographic Gateway
+            <p className="text-xs font-medium text-slate">
+              LoRa &amp; IoT cryptographic gateway
             </p>
             <p className="text-sm font-semibold">
               {overview?.encryption_mode ||
@@ -186,11 +186,11 @@ export default function LoRaSecurityPanel() {
         </div>
         <div className="flex items-center gap-2">
           <span
-            className={`rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-wider ${
+            className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
               THREAT_STYLES[threat] || THREAT_STYLES.green
             }`}
           >
-            THREAT: {threat.replace("_", " ")}
+            Threat: {threat.replace("_", " ")}
           </span>
           <button
             type="button"
@@ -219,41 +219,41 @@ export default function LoRaSecurityPanel() {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">
-            Active Nodes
+          <p className="text-xs font-medium text-slate">
+            Active nodes
           </p>
           <p className="mt-1 font-display text-2xl font-bold text-teal tabular-nums">
-            {loading ? "—" : (overview?.active_devices ?? 0)}
+            {loading ? "-" : (overview?.active_devices ?? 0)}
             <span className="ml-1 text-xs font-normal text-slate">
               / {overview?.total_devices ?? 0}
             </span>
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">
-            Verified Packets
+          <p className="text-xs font-medium text-slate">
+            Verified packets
           </p>
           <p className="mt-1 font-display text-2xl font-bold text-bone tabular-nums">
-            {loading ? "—" : (overview?.total_accepted_packets ?? 0)}
+            {loading ? "-" : (overview?.total_accepted_packets ?? 0)}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">
-            Blocked Spoof / Replay
+          <p className="text-xs font-medium text-slate">
+            Blocked spoof / replay
           </p>
           <p className="mt-1 font-display text-2xl font-bold text-warn tabular-nums">
             {loading
-              ? "—"
+              ? "-"
               : (overview?.blocked_spoofing_attempts ?? 0) +
                 (overview?.blocked_replay_attempts ?? 0)}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] text-slate uppercase">
-            Blocked DoS Floods
+          <p className="text-xs font-medium text-slate">
+            Blocked DoS floods
           </p>
           <p className="mt-1 font-display text-2xl font-bold text-crimson tabular-nums">
-            {loading ? "—" : (overview?.blocked_dos_attempts ?? 0)}
+            {loading ? "-" : (overview?.blocked_dos_attempts ?? 0)}
           </p>
         </div>
       </div>
@@ -268,8 +268,8 @@ export default function LoRaSecurityPanel() {
         onSubmit={onProvision}
         className="rounded-xl border border-line bg-panel/50 p-4 space-y-3"
       >
-        <p className="font-mono text-[10px] tracking-[0.14em] text-amber uppercase">
-          Provision New Authenticated LoRa Node
+        <p className="text-[13px] font-semibold text-amber">
+          Provision new authenticated LoRa node
         </p>
         <div className="grid sm:grid-cols-3 gap-3">
           <input
@@ -311,7 +311,7 @@ export default function LoRaSecurityPanel() {
               <button
                 type="button"
                 onClick={() => void copySecret()}
-                className="inline-flex items-center gap-1 rounded border border-amber/40 px-2 py-1 text-[10px] font-mono text-bone hover:bg-amber/20"
+                className="inline-flex items-center gap-1 rounded border border-amber/40 px-2.5 py-1 text-xs font-medium text-bone hover:bg-amber/20"
               >
                 {copiedSecret ? <Check size={11} /> : <Copy size={11} />}
                 {copiedSecret ? "Copied" : "Copy"}
@@ -326,8 +326,8 @@ export default function LoRaSecurityPanel() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-slate uppercase mb-3">
-            Registered Field Nodes ({devices.length})
+          <p className="text-[13px] font-semibold text-mist mb-3">
+            Registered field nodes ({devices.length})
           </p>
           {devices.length === 0 ? (
             <p className="text-xs text-slate py-4">
@@ -344,12 +344,12 @@ export default function LoRaSecurityPanel() {
                   <div>
                     <p className="text-sm font-semibold flex items-center gap-1.5">
                       <Radio size={13} className="text-teal" /> {d.device_id}
-                      <span className="font-mono text-[10px] text-slate">
+                      <span className="text-xs font-normal text-slate">
                         ({d.zone_id})
                       </span>
                     </p>
-                    <p className="font-mono text-[10px] text-slate">
-                      status: {d.status} · seq: {d.last_seq} · auth fails:{" "}
+                    <p className="text-xs text-slate tabular-nums">
+                      Status: {d.status} · seq: {d.last_seq} · auth fails:{" "}
                       {d.failed_auth_count}
                     </p>
                   </div>
@@ -391,8 +391,8 @@ export default function LoRaSecurityPanel() {
         </div>
 
         <div className="rounded-xl border border-line bg-panel/50 p-4">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-slate uppercase mb-3">
-            Live Intrusion &amp; Security Audit Feed
+          <p className="text-[13px] font-semibold text-mist mb-3">
+            Live intrusion &amp; security audit feed
           </p>
           {events.length === 0 ? (
             <p className="text-xs text-slate py-4">
@@ -407,7 +407,7 @@ export default function LoRaSecurityPanel() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`font-mono text-[10px] uppercase ${
+                      className={`text-xs font-semibold capitalize ${
                         ev.event_type === "accepted"
                           ? "text-teal"
                           : "text-crimson"
@@ -415,7 +415,7 @@ export default function LoRaSecurityPanel() {
                     >
                       {ev.event_type}
                     </span>
-                    <span className="font-mono text-[10px] text-slate">
+                    <span className="text-xs text-slate tabular-nums">
                       {ev.device_id} · {ev.client_ip}
                     </span>
                   </div>

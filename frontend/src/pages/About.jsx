@@ -12,7 +12,7 @@ export default function AboutPage() {
         MONJED is a public multi-hazard early warning and disaster readiness
         service covering floods, earthquakes, severe storms, extreme heat,
         landslides, and coastal risks. We turn live weather, water, and seismic
-        observations into clear warnings in plain language—and when a warning is
+        observations into clear warnings in plain language, and when a warning is
         not enough, residents can share local conditions, request emergency
         help, and connect with verified neighborhood volunteers.
       </p>
@@ -22,7 +22,7 @@ export default function AboutPage() {
           {
             icon: Waves,
             t: "Clear, separate hazard warnings",
-            d: "Floods, earthquakes, storms, heatwaves, landslides, and coastal risks are tracked independently and explained in plain terms—never hidden behind a single confusing number.",
+            d: "Floods, earthquakes, storms, heatwaves, landslides, and coastal risks are tracked independently and explained in plain terms, never hidden behind a single confusing number.",
           },
           {
             icon: Radio,

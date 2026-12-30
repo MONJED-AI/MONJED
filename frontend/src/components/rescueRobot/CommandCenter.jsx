@@ -30,11 +30,11 @@ export default function CommandCenter({
     <div className="flex h-full flex-col gap-3 overflow-y-auto">
       {/* Hazard */}
       <Panel title="Hazard / risk">
-        <Row label="Hazard" value={snapshot?.hazard || "—"} accent />
-        <Row label="Risk" value={snapshot?.riskLevel || "—"} danger={snapshot?.riskLevel === "CRITICAL" || snapshot?.riskLevel === "HIGH"} />
-        <Row label="Area" value={snapshot?.affectedArea || "—"} />
+        <Row label="Hazard" value={snapshot?.hazard || "N/A"} accent />
+        <Row label="Risk" value={snapshot?.riskLevel || "N/A"} danger={snapshot?.riskLevel === "CRITICAL" || snapshot?.riskLevel === "HIGH"} />
+        <Row label="Area" value={snapshot?.affectedArea || "N/A"} />
         <label className="mt-2 block">
-          <span className="font-mono text-[10px] uppercase tracking-wide text-slate">
+          <span className="text-xs font-medium text-slate">
             Scenario
           </span>
           <select
@@ -48,7 +48,7 @@ export default function CommandCenter({
           >
             {scenarios.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.hazard} — {s.name}
+                {s.hazard}: {s.name}
               </option>
             ))}
           </select>
@@ -58,10 +58,10 @@ export default function CommandCenter({
       {/* Robot */}
       <Panel title="Robot">
         <Row label="Unit" value={snapshot?.robotId || "MONJED-R01"} />
-        <Row label="Status" value={snapshot?.status || "—"} accent />
+        <Row label="Status" value={snapshot?.status || "N/A"} accent />
         <Row
           label="Battery"
-          value={t ? `${Math.round(t.battery)}%` : "—"}
+          value={t ? `${Math.round(t.battery)}%` : "N/A"}
           danger={t && t.battery < 20}
         />
         <Row
@@ -69,7 +69,7 @@ export default function CommandCenter({
           value={
             t
               ? `${t.position.x.toFixed(1)}, ${t.position.y.toFixed(1)}`
-              : "—"
+              : "N/A"
           }
         />
         <Row
@@ -102,7 +102,7 @@ export default function CommandCenter({
             {t.warnings.map((w) => (
               <li
                 key={w}
-                className="rounded border border-crimson/30 bg-crimson/10 px-2 py-1 font-mono text-[10px] text-crimson"
+                className="rounded border border-crimson/30 bg-crimson/10 px-2 py-1 text-xs font-medium text-crimson"
               >
                 {w}
               </li>
@@ -207,7 +207,7 @@ export default function CommandCenter({
 
       {/* Event log */}
       <Panel title="Live event log">
-        <ul className="max-h-48 space-y-1.5 overflow-y-auto font-mono text-[11px]">
+        <ul className="max-h-48 space-y-1.5 overflow-y-auto text-xs tabular-nums">
           {(snapshot?.events || []).map((e) => (
             <li
               key={e.id}
@@ -237,7 +237,7 @@ function Panel({ title, children, alert }) {
           : "border-line bg-panel/50"
       }`}
     >
-      <p className="mb-2 font-mono text-[10px] tracking-[0.16em] text-slate uppercase">
+      <p className="mb-2 text-xs font-semibold text-mist">
         {title}
       </p>
       {children}
@@ -250,7 +250,7 @@ function Row({ label, value, accent, danger }) {
     <div className="flex items-start justify-between gap-2 text-sm">
       <span className="text-slate">{label}</span>
       <span
-        className={`text-right font-medium ${
+        className={`text-right font-medium tabular-nums ${
           danger ? "text-crimson" : accent ? "text-teal" : "text-bone"
         }`}
       >
@@ -262,11 +262,11 @@ function Row({ label, value, accent, danger }) {
 
 function Stat({ label, value, warn }) {
   return (
-    <div className="rounded-md border border-line bg-night/40 px-2 py-1.5">
-      <p className="font-mono text-[9px] uppercase tracking-wide text-slate">
+    <div className="rounded-md border border-line bg-night/40 px-2.5 py-1.5">
+      <p className="text-xs text-slate">
         {label}
       </p>
-      <p className={`text-sm font-medium ${warn ? "text-crimson" : "text-bone"}`}>
+      <p className={`text-sm font-medium tabular-nums ${warn ? "text-crimson" : "text-bone"}`}>
         {value}
       </p>
     </div>
@@ -276,7 +276,7 @@ function Stat({ label, value, warn }) {
 function Field({ label, children }) {
   return (
     <label className="mt-2 block">
-      <span className="font-mono text-[10px] uppercase tracking-wide text-slate">
+      <span className="text-xs font-medium text-slate">
         {label}
       </span>
       <div className="mt-1 [&_.field]:w-full [&_.field]:rounded-md [&_.field]:border [&_.field]:border-line [&_.field]:bg-night [&_.field]:px-2 [&_.field]:py-1.5 [&_.field]:text-sm [&_.field]:text-bone">
@@ -296,7 +296,7 @@ function Btn({ children, onClick, primary, danger }) {
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wide transition ${tone}`}
+      className={`rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 ease-monjed ${tone}`}
     >
       {children}
     </button>

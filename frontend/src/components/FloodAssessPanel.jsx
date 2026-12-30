@@ -225,8 +225,8 @@ export default function FloodAssessPanel({
 
       <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
         <div>
-          <p className="font-mono text-[10px] tracking-[0.16em] text-amber">
-            LIVE FLOOD RISK ENGINE
+          <p className="text-[13px] font-medium text-amber">
+            Live flood risk engine
           </p>
 
           <h2 className="mt-1 font-display text-lg font-bold text-bone flex items-center gap-2">
@@ -236,8 +236,8 @@ export default function FloodAssessPanel({
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-slate leading-relaxed">
-        Rule-based flood engine only — never blended with earthquake.
+      <p className="mt-3 text-[13px] text-slate leading-relaxed">
+        Rule-based flood engine only, never blended with earthquake.
         Send rainfall for a zone to assess risk level, score, confidence,
         and reasons.
 
@@ -371,18 +371,18 @@ export default function FloodAssessPanel({
         <div className="mt-5 rounded-lg border border-line bg-raised/60 p-4 space-y-3">
 
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs text-slate">
-              SCORE
+            <span className="text-[13px] font-medium text-slate">
+              Score
             </span>
 
-            <span className="font-display text-2xl font-bold text-bone">
+            <span className="font-display text-2xl font-bold tabular-nums text-bone">
               {result.risk_score}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="font-mono text-xs text-slate">
-              LEVEL
+            <span className="text-[13px] font-medium text-slate">
+              Level
             </span>
 
             <RiskBadge
@@ -392,11 +392,11 @@ export default function FloodAssessPanel({
 
           {result.confidence != null && (
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs text-slate">
-                CONFIDENCE
+              <span className="text-[13px] font-medium text-slate">
+                Confidence
               </span>
 
-              <span className="font-mono text-sm">
+              <span className="text-sm font-medium tabular-nums">
                 {(Number(result.confidence) * 100).toFixed(0)}%
               </span>
             </div>
@@ -407,9 +407,9 @@ export default function FloodAssessPanel({
               (reason) => (
                 <li
                   key={reason}
-                  className="text-xs text-slate leading-relaxed"
+                  className="text-[13px] text-slate leading-relaxed"
                 >
-                  — {reason}
+                  • {reason}
                 </li>
               )
             )}
@@ -424,14 +424,14 @@ export default function FloodAssessPanel({
       {allowPipeline && pipelineResult && (
         <div className="mt-5 rounded-lg border border-amber/30 bg-amber/5 p-4 space-y-4">
 
-          <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-            ALERT PIPELINE RESULT
+          <p className="text-[13px] font-semibold text-amber">
+            Alert pipeline result
           </p>
 
           {riskLevel && (
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs text-slate">
-                RISK LEVEL
+              <span className="text-[13px] font-medium text-slate">
+                Risk level
               </span>
 
               <RiskBadge level={riskLevel} />
@@ -440,11 +440,11 @@ export default function FloodAssessPanel({
 
           {pipelineResult?.risk?.risk_score != null && (
             <div className="flex items-center justify-between">
-              <span className="font-mono text-xs text-slate">
-                SCORE
+              <span className="text-[13px] font-medium text-slate">
+                Score
               </span>
 
-              <span className="font-display text-xl font-bold text-bone">
+              <span className="font-display text-xl font-bold tabular-nums text-bone">
                 {pipelineResult.risk.risk_score}
               </span>
             </div>
@@ -452,8 +452,8 @@ export default function FloodAssessPanel({
 
           {currentAction && (
             <div>
-              <span className="font-mono text-xs text-slate">
-                RECOMMENDED ACTION
+              <span className="text-[13px] font-medium text-slate">
+                Recommended action
               </span>
 
               <p className="mt-1 text-sm text-bone leading-relaxed">

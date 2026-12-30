@@ -216,11 +216,11 @@ export default function RescueScene({ snapshot }) {
   return (
     <div className="relative h-full min-h-[360px] w-full overflow-hidden rounded-lg border border-line bg-[#0b1220]">
       <div ref={mountRef} className="absolute inset-0" />
-      <div className="pointer-events-none absolute left-3 top-3 rounded border border-line/60 bg-night/70 px-2.5 py-1.5 backdrop-blur-sm">
-        <p className="font-mono text-[10px] tracking-[0.16em] text-slate uppercase">
-          Digital twin · {snapshot?.hazard || "—"}
+      <div className="pointer-events-none absolute left-3 top-3 rounded border border-line/60 bg-night/80 px-3 py-1.5 backdrop-blur-sm">
+        <p className="text-xs font-medium text-slate">
+          Digital twin · {snapshot?.hazard || "Standby"}
         </p>
-        <p className="text-xs text-bone">
+        <p className="text-xs font-semibold text-bone">
           {snapshot?.world?.name || "Loading environment…"}
         </p>
       </div>

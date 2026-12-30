@@ -4,6 +4,7 @@ import { LogIn, Search } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import MonjedLogo from "./MonjedLogo.jsx";
 import BackNav from "./BackNav.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 import UserProfileMenu from "./UserProfileMenu.jsx";
 import { pageTransition, SPRING_SNAPPY } from "../lib/motion.js";
 
@@ -39,7 +40,7 @@ function logoHome(session) {
   return "/map";
 }
 
-/** Public + member shell — logo left, tools centered, profile right. */
+/** Public and member shell: logo left, tools centered, profile right. */
 export default function AppLayout() {
   const { session, isSignedIn } = useAuth();
   const location = useLocation();
@@ -117,16 +118,17 @@ export default function AppLayout() {
               ))}
             </nav>
 
-            <div className="justify-self-end flex items-center gap-2 sm:gap-3">
+            <div className="justify-self-end flex items-center gap-2 sm:gap-2.5">
+              <ThemeToggle />
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new Event("monjed:open-command"))}
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-line bg-night/40 px-2.5 py-1.5 font-mono text-[10px] text-slate hover:border-amber/50 hover:text-bone transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-line bg-night/40 px-3 py-1.5 text-[13px] font-medium text-slate hover:border-amber/50 hover:text-bone transition-colors duration-150 ease-monjed"
                 aria-label="Open command palette"
               >
-                <Search size={12} className="text-amber" />
+                <Search size={13} className="text-amber" />
                 <span>Command</span>
-                <kbd className="rounded bg-raised px-1 py-0.5 text-[9px] text-mist">⌘K</kbd>
+                <kbd className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-mist">⌘K</kbd>
               </button>
               {simpleSignIn ? (
                 <Link
@@ -159,9 +161,9 @@ export default function AppLayout() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono text-[10px] tracking-[0.12em] text-slate">
-          <span>FLOOD AND EARTHQUAKE SCORES ARE NEVER BLENDED</span>
-          <span>MONJED · EARLY WARNING</span>
+        <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[13px] text-slate">
+          <span>Flood and earthquake scores are never blended.</span>
+          <span>MONJED · Early Warning</span>
         </div>
       </footer>
     </div>

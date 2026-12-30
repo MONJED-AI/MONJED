@@ -1,7 +1,7 @@
 export default function TextField({ label, icon: Icon, type = "text", ...props }) {
   return (
     <label className="block">
-      <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
+      <span className="block text-[13px] font-medium text-mist mb-1.5">
         {label}
       </span>
       <span className="relative flex items-center">

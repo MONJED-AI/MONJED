@@ -178,10 +178,10 @@ export function ProfilePanel({ open, onClose }) {
       >
         <div className="shrink-0 flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.16em] text-amber">
-              ACCOUNT
+            <p className="text-[13px] font-medium text-amber">
+              Account settings
             </p>
-            <h2 className="font-display text-lg font-bold">Update profile</h2>
+            <h2 className="font-display text-lg font-bold text-bone">Update profile</h2>
           </div>
 
           <button
@@ -226,10 +226,10 @@ export function ProfilePanel({ open, onClose }) {
               </div>
             </div>
 
-            <form onSubmit={save} className="space-y-3">
+            <form onSubmit={save} className="space-y-3.5">
               <label className="block">
-                <span className="font-mono text-[10px] tracking-wide text-slate">
-                  DISPLAY NAME
+                <span className="text-[13px] font-medium text-mist">
+                  Display name
                 </span>
                 <input
                   value={form.name}
@@ -242,8 +242,8 @@ export function ProfilePanel({ open, onClose }) {
               </label>
 
               <label className="block">
-                <span className="font-mono text-[10px] tracking-wide text-slate">
-                  PHONE
+                <span className="text-[13px] font-medium text-mist">
+                  Phone
                 </span>
                 <input
                   value={form.phone}
@@ -257,8 +257,8 @@ export function ProfilePanel({ open, onClose }) {
               {(session?.role === "user" || session?.role === "citizen") && (
                 <>
                   <label className="block">
-                    <span className="font-mono text-[10px] tracking-wide text-slate">
-                      COUNTRY
+                    <span className="text-[13px] font-medium text-mist">
+                      Country
                     </span>
                     <select
                       value={form.countryCode}
@@ -279,8 +279,8 @@ export function ProfilePanel({ open, onClose }) {
                   </label>
 
                   <label className="block">
-                    <span className="font-mono text-[10px] tracking-wide text-slate">
-                      TOWN / ZONE
+                    <span className="text-[13px] font-medium text-mist">
+                      Town or zone
                     </span>
                     <input
                       value={form.zone}
@@ -297,8 +297,8 @@ export function ProfilePanel({ open, onClose }) {
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                      <span className="font-mono text-[10px] tracking-wide text-slate">
-                        ZONE
+                      <span className="text-[13px] font-medium text-mist">
+                        Zone
                       </span>
                       <input
                         value={form.zone}
@@ -310,8 +310,8 @@ export function ProfilePanel({ open, onClose }) {
                     </label>
 
                     <label className="block">
-                      <span className="font-mono text-[10px] tracking-wide text-slate">
-                        COUNTRY
+                      <span className="text-[13px] font-medium text-mist">
+                        Country
                       </span>
                       <input
                         value={form.country}
@@ -325,8 +325,8 @@ export function ProfilePanel({ open, onClose }) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                      <span className="font-mono text-[10px] tracking-wide text-slate">
-                        VEHICLE
+                      <span className="text-[13px] font-medium text-mist">
+                        Vehicle
                       </span>
                       <input
                         value={form.vehicleType}
@@ -341,8 +341,8 @@ export function ProfilePanel({ open, onClose }) {
                     </label>
 
                     <label className="block">
-                      <span className="font-mono text-[10px] tracking-wide text-slate">
-                        CAPACITY
+                      <span className="text-[13px] font-medium text-mist">
+                        Capacity
                       </span>
                       <input
                         type="number"
@@ -488,7 +488,7 @@ export default function UserProfileMenu() {
               </>
             ) : (
               <>
-                <p className="px-3.5 pt-1.5 pb-1 font-mono text-[10px] tracking-[0.14em] text-slate uppercase">
+                <p className="px-3.5 pt-1.5 pb-1 text-xs font-medium text-slate">
                   Sign in as
                 </p>
                 <button

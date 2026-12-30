@@ -153,11 +153,11 @@ export default function OtpVerificationCard({
       className="rounded-2xl border border-line bg-panel/80 backdrop-blur-sm p-6 sm:p-7 shadow-xl shadow-black/10"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-teal/40 bg-teal/10 px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] text-teal uppercase">
-          <ShieldCheck size={12} /> 2-Step Verification
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-teal/40 bg-teal/10 px-3 py-1 text-xs font-semibold text-teal">
+          <ShieldCheck size={13} /> 2-step verification
         </span>
         {emailProvider && emailProvider !== "none" && (
-          <span className="font-mono text-[10px] text-slate uppercase">
+          <span className="text-xs text-slate">
             via {emailProvider.replace("_", " ")}
           </span>
         )}
@@ -171,9 +171,9 @@ export default function OtpVerificationCard({
         {message || `Enter the 6-digit verification code sent to ${email}.`}
       </p>
 
-      <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-line bg-raised/60 px-3 py-1.5 text-xs text-mist">
-        <Mail size={13} className="text-amber shrink-0" />
-        <span className="font-mono">{email}</span>
+      <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-line bg-raised/60 px-3 py-1.5 text-[13px] text-mist">
+        <Mail size={14} className="text-amber shrink-0" />
+        <span>{email}</span>
       </div>
 
       <AnimatePresence mode="wait">
@@ -211,7 +211,7 @@ export default function OtpVerificationCard({
           className="mt-6 flex flex-col items-center justify-center rounded-xl border border-teal/40 bg-teal/10 py-8 text-teal"
         >
           <CheckCircle2 size={40} />
-          <p className="mt-3 font-display text-lg font-bold">Verified — signing you in</p>
+          <p className="mt-3 font-display text-lg font-bold">Verified, signing you in</p>
         </motion.div>
       ) : (
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
@@ -236,7 +236,7 @@ export default function OtpVerificationCard({
                 onChange={(e) => updateDigit(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 disabled={busy}
-                className={`h-13 sm:h-14 w-full rounded-xl border text-center font-mono text-xl sm:text-2xl font-bold transition-all focus:outline-none ${
+                className={`h-13 sm:h-14 w-full rounded-xl border text-center font-display text-xl sm:text-2xl font-bold tabular-nums transition-[border-color,background-color,box-shadow] duration-150 ease-monjed focus:outline-none ${
                   val
                     ? "border-amber bg-amber/10 text-bone shadow-sm shadow-amber/15"
                     : "border-line bg-night/70 text-bone hover:border-amber/50"
@@ -248,7 +248,7 @@ export default function OtpVerificationCard({
           <button
             type="submit"
             disabled={!complete || busy}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber px-4 py-3 text-sm font-semibold text-ink hover:bg-amber-bright transition-all disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-amber px-4 py-3 text-sm font-semibold text-ink hover:bg-amber-bright transition-[background-color,opacity] duration-150 ease-monjed disabled:opacity-50"
           >
             {busy ? (
               <>
@@ -269,7 +269,7 @@ export default function OtpVerificationCard({
             </button>
 
             {cooldown > 0 ? (
-              <span className="font-mono text-slate tabular-nums">
+              <span className="text-slate tabular-nums">
                 Resend in {mm}:{ss}
               </span>
             ) : (

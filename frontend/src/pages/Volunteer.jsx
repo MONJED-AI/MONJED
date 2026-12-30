@@ -252,9 +252,9 @@ export default function VolunteerAuthPage() {
             transition={{ duration: 0.24, ease: EASE_COMMAND }}
             className="rounded-2xl border border-line bg-panel/75 backdrop-blur-sm p-6 sm:p-8 shadow-xl shadow-black/10"
           >
-            <p className="font-mono text-[11px] tracking-[0.18em] text-amber inline-flex items-center gap-1.5">
-              <ShieldCheck size={13} />
-              {mode === "staff" ? "OPERATIONS ACCESS · OTP" : "VOLUNTEER ACCESS · OTP"}
+            <p className="text-[13px] font-medium text-amber inline-flex items-center gap-1.5">
+              <ShieldCheck size={14} />
+              {mode === "staff" ? "Operations access · Email OTP" : "Volunteer access · Email OTP"}
             </p>
 
             <h1 className="mt-3 font-display text-3xl font-bold">
@@ -300,8 +300,8 @@ export default function VolunteerAuthPage() {
                     placeholder="+2547XXXXXXXX"
                   />
                   <label className="block">
-                    <span className="block text-xs font-mono text-slate mb-1.5">
-                      Country / zone
+                    <span className="block text-[13px] font-medium text-mist mb-1.5">
+                      Country or zone
                     </span>
                     <select
                       value={zoneId}
@@ -316,7 +316,7 @@ export default function VolunteerAuthPage() {
                     </select>
                   </label>
                   <label className="block">
-                    <span className="block text-xs font-mono text-slate mb-1.5">
+                    <span className="block text-[13px] font-medium text-mist mb-1.5">
                       Vehicle
                     </span>
                     <select
@@ -382,7 +382,7 @@ export default function VolunteerAuthPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full rounded-lg bg-amber py-2.5 text-sm font-semibold text-ink disabled:opacity-60 transition-all"
+                    className="w-full rounded-lg bg-amber py-2.5 text-sm font-semibold text-ink hover:bg-amber-bright disabled:opacity-60 transition-[background-color,opacity] duration-150 ease-monjed"
                   >
                     {busy ? "Creating & sending OTP…" : "Create volunteer account"}
                   </button>
@@ -416,7 +416,7 @@ export default function VolunteerAuthPage() {
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full rounded-lg bg-amber py-2.5 text-sm font-semibold text-ink hover:bg-amber-bright disabled:opacity-60 transition-all"
+                    className="w-full rounded-lg bg-amber py-2.5 text-sm font-semibold text-ink hover:bg-amber-bright disabled:opacity-60 transition-[background-color,opacity] duration-150 ease-monjed"
                   >
                     {busy ? "Sending OTP…" : "Continue with Email OTP"}
                   </button>

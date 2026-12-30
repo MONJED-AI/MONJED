@@ -132,10 +132,10 @@ function ProfilePanel({ open, onClose }) {
       <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-line bg-panel shadow-xl animate-[slide-in_0.25s_ease-out]">
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <p className="font-mono text-[10px] tracking-[0.16em] text-amber">
-              ACCOUNT
+            <p className="text-[13px] font-medium text-amber">
+              Account settings
             </p>
-            <h2 className="font-display text-lg font-bold">Update profile</h2>
+            <h2 className="font-display text-lg font-bold text-bone">Update profile</h2>
           </div>
           <button
             type="button"
@@ -159,10 +159,10 @@ function ProfilePanel({ open, onClose }) {
             </div>
           </div>
 
-          <form onSubmit={save} className="space-y-3">
+          <form onSubmit={save} className="space-y-3.5">
             <label className="block">
-              <span className="font-mono text-[10px] tracking-wide text-slate">
-                DISPLAY NAME
+              <span className="text-[13px] font-medium text-mist">
+                Display name
               </span>
               <input
                 value={form.name}
@@ -175,8 +175,8 @@ function ProfilePanel({ open, onClose }) {
             {session?.role === "admin" && (
               <>
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    ROLE / TITLE
+                  <span className="text-[13px] font-medium text-mist">
+                    Role or title
                   </span>
                   <input
                     value={form.title}
@@ -188,8 +188,8 @@ function ProfilePanel({ open, onClose }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    ORGANIZATION
+                  <span className="text-[13px] font-medium text-mist">
+                    Organization
                   </span>
                   <input
                     value={form.organization}
@@ -201,8 +201,8 @@ function ProfilePanel({ open, onClose }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    WORK EMAIL
+                  <span className="text-[13px] font-medium text-mist">
+                    Work email
                   </span>
                   <input
                     type="email"
@@ -218,8 +218,8 @@ function ProfilePanel({ open, onClose }) {
             )}
 
             <label className="block">
-              <span className="font-mono text-[10px] tracking-wide text-slate">
-                PHONE
+              <span className="text-[13px] font-medium text-mist">
+                Phone
               </span>
               <input
                 value={form.phone}
@@ -232,8 +232,8 @@ function ProfilePanel({ open, onClose }) {
             {(session?.role === "admin" || session?.role === "volunteer") && (
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    ZONE
+                  <span className="text-[13px] font-medium text-mist">
+                    Zone
                   </span>
                   <input
                     value={form.zone}
@@ -244,8 +244,8 @@ function ProfilePanel({ open, onClose }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    COUNTRY
+                  <span className="text-[13px] font-medium text-mist">
+                    Country
                   </span>
                   <input
                     value={form.country}
@@ -261,8 +261,8 @@ function ProfilePanel({ open, onClose }) {
             {session?.role === "volunteer" && (
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    VEHICLE
+                  <span className="text-[13px] font-medium text-mist">
+                    Vehicle
                   </span>
                   <input
                     value={form.vehicleType}
@@ -273,8 +273,8 @@ function ProfilePanel({ open, onClose }) {
                   />
                 </label>
                 <label className="block">
-                  <span className="font-mono text-[10px] tracking-wide text-slate">
-                    CAPACITY
+                  <span className="text-[13px] font-medium text-mist">
+                    Capacity
                   </span>
                   <input
                     type="number"
@@ -358,8 +358,8 @@ export default function DashboardShell({
 
   const sidebar = (
     <nav className="flex flex-col h-full">
-      <p className="px-4 pt-4 pb-2 font-mono text-[10px] tracking-[0.16em] text-slate">
-        WORKSPACE
+      <p className="px-4 pt-4 pb-2 text-xs font-semibold text-slate">
+        Workspace
       </p>
       <ul className="px-2 space-y-0.5 flex-1">
         {navItems.map((item) => {
@@ -370,9 +370,9 @@ export default function DashboardShell({
               <button
                 type="button"
                 onClick={() => go(item.id)}
-                className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 ease-monjed ${
                   active
-                    ? "bg-amber/15 text-bone font-semibold border border-amber/30"
+                    ? "bg-amber/12 text-bone font-semibold border border-amber/30"
                     : "text-mist hover:bg-raised/60 border border-transparent"
                 }`}
               >
@@ -384,8 +384,8 @@ export default function DashboardShell({
                 <span className="flex-1 text-left">{item.label}</span>
                 {item.count != null && (
                   <span
-                    className={`font-mono text-[10px] tabular-nums px-1.5 py-0.5 rounded ${
-                      active ? "bg-amber/20 text-amber" : "bg-raised text-slate"
+                    className={`text-xs font-medium tabular-nums px-2 py-0.5 rounded ${
+                      active ? "bg-amber/15 text-amber" : "bg-raised text-slate"
                     }`}
                   >
                     {item.count}
@@ -397,7 +397,7 @@ export default function DashboardShell({
         })}
       </ul>
       <div className="px-4 py-4 border-t border-line">
-        <p className="font-mono text-[9px] tracking-wide text-muted leading-relaxed">
+        <p className="text-xs text-slate leading-relaxed">
           Flood and earthquake scores are never blended.
         </p>
       </div>
@@ -406,7 +406,7 @@ export default function DashboardShell({
 
   return (
     <div className="min-h-screen flex flex-col bg-night text-bone">
-      {/* Top navbar — logo left, profile right */}
+      {/* Top navbar: logo left, profile right */}
       <header className="sticky top-0 z-30 border-b border-line bg-panel/95 backdrop-blur">
         <div className="flex h-14 items-center gap-3 px-3 sm:px-5">
           <button

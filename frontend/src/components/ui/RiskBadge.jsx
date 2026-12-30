@@ -9,24 +9,24 @@ export default function RiskBadge({ level = "low" }) {
 
   // Adaptive light/dark semantic risk colors meeting WCAG 2.2 AA contrast
   const styles = {
-    high: "bg-[#E11D48]/12 text-[#BE123C] dark:text-rose-300 border-[#E11D48]/35 dark:border-rose-400/40",
+    high: "bg-[#b91c3c]/12 text-[#b91c3c] dark:text-rose-300 border-[#b91c3c]/35 dark:border-rose-400/40",
     critical:
-      "bg-[#E11D48]/18 text-[#9F1239] dark:text-rose-200 border-[#E11D48]/45 dark:border-rose-400/55",
+      "bg-[#b91c3c]/18 text-[#9f1239] dark:text-rose-200 border-[#b91c3c]/45 dark:border-rose-400/55",
     medium:
-      "bg-[#F59E0B]/15 text-[#B45309] dark:text-amber-300 border-[#F59E0B]/40 dark:border-amber-400/45",
-    low: "bg-[#0D9488]/12 text-[#0F766E] dark:text-teal-300 border-[#0D9488]/35 dark:border-teal-400/40",
+      "bg-[#a14908]/12 text-[#a14908] dark:text-amber-300 border-[#a14908]/35 dark:border-amber-400/45",
+    low: "bg-[#0f766e]/12 text-[#0f766e] dark:text-teal-300 border-[#0f766e]/35 dark:border-teal-400/40",
   };
 
   const labels = {
-    high: "HIGH",
-    critical: "CRITICAL",
-    medium: "MEDIUM",
-    low: "LOW",
+    high: "High",
+    critical: "Critical",
+    medium: "Medium",
+    low: "Low",
   };
 
   return (
     <span
-      className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] tracking-wider border uppercase ${
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold border ${
         styles[key] || styles.low
       }`}
     >

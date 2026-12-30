@@ -40,10 +40,10 @@ function StatusPill({ status }) {
   };
   return (
     <span
-      className={`inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] tracking-wide uppercase ${styles[status] || "border-amber/40 text-amber bg-amber/10"
+      className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${styles[status] || "border-amber/40 text-amber bg-amber/10"
         }`}
     >
-      {status}
+      {String(status || "").replace(/_/g, " ")}
     </span>
   );
 }
@@ -98,11 +98,11 @@ function ContactActions({ phone, name }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-night/30 px-3 py-2.5">
         <Phone size={15} className="text-amber shrink-0" />
-        <span className="font-mono text-sm text-bone">{n.display}</span>
+        <span className="text-sm font-medium text-bone tabular-nums">{n.display}</span>
         <button
           type="button"
           onClick={copyPhone}
-          className="ml-auto inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-mono text-slate hover:border-amber/40 hover:text-amber transition-colors"
+          className="ml-auto inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 text-xs font-medium text-slate hover:border-amber/40 hover:text-amber transition-colors duration-150 ease-monjed"
         >
           {copied ? <Check size={12} className="text-teal" /> : <Copy size={12} />}
           {copied ? "Copied" : "Copy"}
@@ -283,16 +283,16 @@ export default function VolunteerDashboardPage() {
 
   const apiBadge = (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-wide ${apiStatus === "ok"
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${apiStatus === "ok"
           ? "border-teal/40 text-teal"
           : apiStatus === "down"
             ? "border-crimson/40 text-crimson"
             : "border-line text-slate"
         }`}
     >
-      <Activity size={11} />
+      <Activity size={12} />
       API{" "}
-      {apiStatus === "ok" ? "LIVE" : apiStatus === "down" ? "OFFLINE" : "…"}
+      {apiStatus === "ok" ? "live" : apiStatus === "down" ? "offline" : "checking"}
     </span>
   );
 
@@ -305,7 +305,7 @@ export default function VolunteerDashboardPage() {
             ? "My inbox"
             : "Availability"
       }
-      subtitle={`${session.name} · ${session.zone || session.zone_id || "Zone"}, ${session.country || "—"
+      subtitle={`${session.name} · ${session.zone || session.zone_id || "Zone"}, ${session.country || "Not set"
         } · Assignments from the assistance API`}
       navItems={navItems}
       activeId={section}
@@ -323,32 +323,32 @@ export default function VolunteerDashboardPage() {
           <div className="grid sm:grid-cols-3 gap-3">
             {[
               {
-                label: "ACTIVE",
+                label: "Active",
                 value: assigned.length,
-                hint: "Assigned — contact & respond",
+                hint: "Assigned to contact and respond",
                 spark,
                 color: "var(--color-amber)",
               },
               {
-                label: "COMPLETED",
+                label: "Completed",
                 value: completed.length,
                 hint: "Resolved on the API",
                 spark: spark.map((v) => Math.max(0, completed.length ? v : 0)),
                 color: "var(--color-teal)",
               },
               {
-                label: "AVAILABILITY",
-                value: session.available ? "ON" : "OFF",
-                hint: "Ops use this when assigning",
+                label: "Availability",
+                value: session.available ? "On" : "Off",
+                hint: "Operations uses this when assigning",
               },
             ].map((s) => (
               <div
                 key={s.label}
-                className="rounded-xl border border-line bg-panel/60 px-4 py-3"
+                className="rounded-xl border border-line bg-panel/60 px-4 py-3.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-mono text-[10px] text-slate tracking-wide">
+                    <p className="text-xs font-medium text-slate">
                       {s.label}
                     </p>
                     <p className="mt-1 font-display text-2xl font-bold tabular-nums">
@@ -357,15 +357,15 @@ export default function VolunteerDashboardPage() {
                   </div>
                   {s.spark && <SparkBars values={s.spark} color={s.color} />}
                 </div>
-                <p className="mt-1 text-[11px] text-muted">{s.hint}</p>
+                <p className="mt-1 text-xs text-slate">{s.hint}</p>
               </div>
             ))}
           </div>
 
           <div className="grid lg:grid-cols-2 gap-5">
             <div className="rounded-xl border border-line bg-panel/50 p-5">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-                7-DAY ASSIGNMENT ACTIVITY
+              <p className="text-[13px] font-semibold text-amber">
+                7-day assignment activity
               </p>
               <p className="mt-1 text-sm text-slate">
                 How many of your assignments were created each day.
@@ -377,8 +377,8 @@ export default function VolunteerDashboardPage() {
 
             <div className="rounded-xl border border-line bg-panel/50 p-5 flex flex-col sm:flex-row gap-6 items-center sm:items-start">
               <div>
-                <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-                  NEED MIX
+                <p className="text-[13px] font-semibold text-amber">
+                  Need mix
                 </p>
                 <p className="mt-1 text-sm text-slate mb-4">
                   Breakdown of request types across your history.
@@ -390,7 +390,7 @@ export default function VolunteerDashboardPage() {
                       : [{ label: "None", value: 1, color: "#cfd8e6" }]
                   }
                   centerValue={mine.length}
-                  centerLabel="total"
+                  centerLabel="Total"
                 />
               </div>
               <div className="flex-1 w-full min-w-0">
@@ -404,7 +404,7 @@ export default function VolunteerDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setSection("inbox")}
-                  className="mt-6 inline-flex items-center gap-1.5 text-sm text-amber hover:underline"
+                  className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-amber hover:underline"
                 >
                   Open inbox <ArrowRight size={14} />
                 </button>
@@ -414,8 +414,8 @@ export default function VolunteerDashboardPage() {
 
           {assigned.length > 0 && (
             <div className="rounded-xl border border-teal/30 bg-teal/5 p-5">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-teal">
-                NEEDS ATTENTION
+              <p className="text-[13px] font-semibold text-teal">
+                Needs attention
               </p>
               <ul className="mt-3 space-y-2">
                 {assigned.slice(0, 3).map((r) => (
@@ -429,7 +429,7 @@ export default function VolunteerDashboardPage() {
                     <button
                       type="button"
                       onClick={() => setSection("inbox")}
-                      className="text-xs text-amber hover:underline"
+                      className="text-xs font-medium text-amber hover:underline"
                     >
                       Respond
                     </button>
@@ -456,9 +456,9 @@ export default function VolunteerDashboardPage() {
                   key={f.key}
                   type="button"
                   onClick={() => setFilter(f.key)}
-                  className={`px-3 py-1.5 text-xs font-mono rounded-md border ${filter === f.key
-                      ? "bg-amber text-ink border-amber font-bold"
-                      : "border-line text-slate bg-panel"
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md border transition-colors duration-150 ease-monjed ${filter === f.key
+                      ? "bg-amber text-ink border-amber"
+                      : "border-line text-slate bg-panel hover:text-bone"
                     }`}
                 >
                   {f.label}
@@ -474,7 +474,7 @@ export default function VolunteerDashboardPage() {
                 <p className="mt-3 text-sm text-slate max-w-md mx-auto">
                   {filter === "completed"
                     ? "No completed assignments yet."
-                    : "Nothing assigned to you right now. Stay available — operations will match from the admin console."}
+                    : "Nothing assigned to you right now. Stay available so operations can match requests from the admin console."}
                 </p>
               </div>
             )}
@@ -493,7 +493,7 @@ export default function VolunteerDashboardPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] text-amber tracking-wide">
+                        <span className="text-xs font-semibold text-amber">
                           {r.request_type}
                         </span>
                         <StatusPill status={r.status} />
@@ -503,11 +503,11 @@ export default function VolunteerDashboardPage() {
                         {r.location}
                       </h3>
                     </div>
-                    <p className="font-mono text-[10px] text-muted inline-flex items-center gap-1">
-                      <Clock size={10} />
+                    <p className="text-xs text-slate tabular-nums inline-flex items-center gap-1">
+                      <Clock size={11} />
                       {r.created_at
                         ? new Date(r.created_at).toLocaleString()
-                        : "—"}
+                        : "N/A"}
                     </p>
                   </div>
 
@@ -517,8 +517,8 @@ export default function VolunteerDashboardPage() {
 
                   {active && (
                     <div className="mt-5 pt-4 border-t border-line space-y-3">
-                      <p className="font-mono text-[10px] tracking-[0.14em] text-slate">
-                        CONTACT THE REQUESTER
+                      <p className="text-xs font-semibold text-mist">
+                        Contact the requester
                       </p>
                       <ContactActions phone={phone} name={r.location} />
                     </div>
@@ -562,8 +562,8 @@ export default function VolunteerDashboardPage() {
 
       {section === "settings" && (
         <div className="rounded-xl border border-line bg-panel/50 p-6 max-w-md">
-          <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-            MATCHING
+          <p className="text-[13px] font-semibold text-amber">
+            Matching availability
           </p>
           <p className="mt-2 text-sm text-slate leading-relaxed">
             When you are available, operations can assign help requests to your

@@ -26,7 +26,7 @@ const TYPES = [
   {
     key: "ROAD BLOCKED",
     icon: Route,
-    hint: "Feasibility flag — responders annotate verify-route if this clusters under an alert.",
+    hint: "Feasibility flag: responders annotate verify-route if this clusters under an alert.",
   },
   {
     key: "NEED HELP",
@@ -140,22 +140,22 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
     <div className="mx-auto max-w-6xl px-5 sm:px-8 py-10 pb-16">
       <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-14 items-start">
         <div>
-          <p className="font-mono text-[11px] tracking-[0.18em] text-amber">
-            MEMBER · GROUND TRUTH
+          <p className="text-[13px] font-medium text-amber">
+            Member ground report
           </p>
-          <h1 className="mt-3 font-display text-3xl sm:text-4xl font-bold leading-tight">
+          <h1 className="mt-2 font-display text-3xl sm:text-4xl font-bold leading-tight">
             File a ground report
           </h1>
           <p className="mt-4 text-base text-slate leading-relaxed max-w-xl">
             Typed reports plot immediately and feed the feasibility layer. Free
-            text is slow under stress — pick a category, name the place, add
+            text is slow under stress: pick a category, name the place, and add
             notes only if you have time.
           </p>
 
           <form className="mt-8 space-y-6" onSubmit={onSubmit}>
             <div>
-              <p className="font-mono text-[10px] tracking-[0.14em] text-slate mb-3">
-                REPORT TYPES · pick one or more
+              <p className="text-[13px] font-semibold text-mist mb-3">
+                Report types (pick one or more)
               </p>
               <div className="grid sm:grid-cols-2 gap-2">
                 {TYPES.map((t) => {
@@ -166,7 +166,7 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
                       key={t.key}
                       type="button"
                       onClick={() => setTypes((prev) => toggleType(prev, t.key))}
-                      className={`flex items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors ${
+                      className={`flex items-start gap-3 rounded-lg border px-3.5 py-3 text-left transition-colors duration-150 ease-monjed ${
                         on
                           ? "border-amber/50 bg-amber/10"
                           : "border-line bg-panel/40 hover:border-mist/30"
@@ -177,10 +177,10 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
                         className={on ? "text-amber mt-0.5 shrink-0" : "text-slate mt-0.5 shrink-0"}
                       />
                       <span>
-                        <span className="font-mono text-[11px] tracking-wide">
-                          {t.key}
+                        <span className="text-[13px] font-semibold text-bone">
+                          {t.key.charAt(0) + t.key.slice(1).toLowerCase()}
                         </span>
-                        <span className="block text-[11px] text-slate mt-1 leading-snug">
+                        <span className="block text-xs text-slate mt-1 leading-snug">
                           {t.hint}
                         </span>
                       </span>
@@ -201,7 +201,7 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
             />
 
             <label className="block">
-              <span className="block text-xs font-mono tracking-wide text-slate mb-1.5">
+              <span className="block text-[13px] font-medium text-mist mb-1.5">
                 Notes (optional)
               </span>
               <textarea
@@ -232,8 +232,8 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
 
           {saved && (
             <div className="mt-6 rounded-xl border border-teal/30 bg-teal/10 p-5">
-              <p className="font-mono text-[10px] text-teal tracking-widest">
-                SAVED · {saved.report_id || saved.id}
+              <p className="text-[13px] font-semibold text-teal tabular-nums">
+                Saved · {saved.report_id || saved.id}
               </p>
               <button
                 type="button"
@@ -251,21 +251,21 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
           {analysis && (
             <div className="mt-6 rounded-xl border border-line bg-panel/50 p-5 space-y-3">
               <div className="flex justify-between items-center">
-                <span className="font-mono text-xs text-slate inline-flex items-center gap-1.5">
-                  <Radio size={12} className="text-amber" />
-                  LIVE ANALYZE
+                <span className="text-[13px] font-semibold text-mist inline-flex items-center gap-1.5">
+                  <Radio size={13} className="text-amber" />
+                  Live analysis
                 </span>
                 <RiskBadge level={analysis.severity} />
               </div>
-              <p className="text-sm">
+              <p className="text-sm tabular-nums">
                 Hazard:{" "}
-                <span className="font-mono text-amber">
+                <span className="font-semibold text-amber">
                   {analysis.hazard_type}
                 </span>
                 {" · "}
                 Confidence {(analysis.analysis_confidence * 100).toFixed(0)}%
               </p>
-              <div className="grid sm:grid-cols-2 gap-2 text-xs text-slate">
+              <div className="grid sm:grid-cols-2 gap-2 text-[13px] text-slate">
                 <p>Rising water: {analysis.rising_water ? "yes" : "no"}</p>
                 <p>Blocked road: {analysis.blocked_road ? "yes" : "no"}</p>
                 <p>Help needed: {analysis.help_needed ? "yes" : "no"}</p>
@@ -279,9 +279,9 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
                 </p>
               </div>
               {(analysis.extracted_evidence || []).length > 0 && (
-                <ul className="text-xs text-mist space-y-1 border-t border-line pt-3">
+                <ul className="text-[13px] text-mist space-y-1 border-t border-line pt-3">
                   {analysis.extracted_evidence.map((e) => (
-                    <li key={e}>— {e}</li>
+                    <li key={e}>• {e}</li>
                   ))}
                 </ul>
               )}
@@ -291,8 +291,8 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
 
         <aside className="space-y-5 lg:sticky lg:top-24">
           <div className="rounded-xl border border-line bg-panel/50 p-6">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-amber">
-              SELECTED {types.length > 1 ? "TYPES" : "TYPE"}
+            <p className="text-[13px] font-semibold text-amber">
+              Selected {types.length > 1 ? "types" : "type"}
             </p>
             <div className="mt-3 space-y-3">
               {activeTypes.map((t) => {
@@ -301,7 +301,9 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
                   <div key={t.key} className="flex items-start gap-3">
                     <Icon size={20} className="text-amber mt-0.5 shrink-0" strokeWidth={1.75} />
                     <div>
-                      <h2 className="font-display text-lg font-bold">{t.key}</h2>
+                      <h2 className="font-display text-lg font-bold">
+                        {t.key.charAt(0) + t.key.slice(1).toLowerCase()}
+                      </h2>
                       <p className="mt-1 text-sm text-slate leading-relaxed">{t.hint}</p>
                     </div>
                   </div>
@@ -311,15 +313,15 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
             <div className="mt-5 pt-4 border-t border-line text-sm text-slate">
               <p className="inline-flex items-start gap-2">
                 <Shield size={15} className="text-teal mt-0.5 shrink-0" />
-                One report = low confidence. Several similar reports in the same
+                One report equals low confidence. Several similar reports in the same
                 zone raise priority.
               </p>
             </div>
           </div>
 
           <div className="rounded-xl border border-line bg-raised/30 p-6">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-slate">
-              NEED A PERSON, NOT A REPORT?
+            <p className="text-[13px] font-semibold text-mist">
+              Need a person, not a report?
             </p>
             <p className="mt-2 text-sm text-mist leading-relaxed">
               If someone cannot move or needs a vehicle, queue a help request.
@@ -334,14 +336,14 @@ const activeTypes = TYPES.filter((t) => types.includes(t.key));
           </div>
 
           <div className="rounded-xl border border-line bg-panel/40 p-6">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-slate">
-              CONFIDENCE RULES
+            <p className="text-[13px] font-semibold text-mist">
+              Confidence rules
             </p>
             <ul className="mt-3 space-y-2 text-sm text-slate leading-relaxed">
-              <li>— Typed categories plot faster than paragraphs.</li>
-              <li>— Flood and earthquake risk stay on separate engines.</li>
-              <li>— Safe check-ins never cancel an active alert alone.</li>
-              <li>— Admin triage: New → Verified → Resolved.</li>
+              <li>• Typed categories plot faster than paragraphs.</li>
+              <li>• Flood and earthquake risk stay on separate engines.</li>
+              <li>• Safe check-ins never cancel an active alert alone.</li>
+              <li>• Admin triage: New → Verified → Resolved.</li>
             </ul>
           </div>
         </aside>

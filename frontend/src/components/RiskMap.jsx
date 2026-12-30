@@ -208,8 +208,8 @@ export default function RiskMap({
               eventHandlers={{ click: () => onSelect(c) }}
             >
               <Tooltip direction="top" offset={[0, -4]} opacity={0.95}>
-                <span className="font-mono text-[10px]">
-                  {c.code} · {String(level).toUpperCase()} · {score}
+                <span className="text-xs font-medium tabular-nums">
+                  {c.name} · {String(level)} · {score}
                 </span>
               </Tooltip>
             </CircleMarker>
@@ -218,8 +218,8 @@ export default function RiskMap({
       </MapContainer>
 
       {geoFeatures && geoFeatures.length === 0 && (
-        <p className="absolute bottom-2 left-2 right-2 z-[500] rounded bg-panel/95 px-2 py-1.5 font-mono text-[10px] text-crimson">
-          Borders failed to load — pins still work. Check your connection.
+        <p className="absolute bottom-2 left-2 right-2 z-[500] rounded bg-panel/95 px-2.5 py-1.5 text-xs font-medium text-crimson">
+          Borders failed to load, but country pins still work. Check your connection.
         </p>
       )}
     </div>
