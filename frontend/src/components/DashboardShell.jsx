@@ -11,6 +11,8 @@ import {
 import MonjedLogo from "./MonjedLogo.jsx";
 import { useAuth } from "../lib/auth.jsx";
 import BackNav from "./BackNav.jsx";
+import LanguageSwitcher from "./LanguageSwitcher.jsx";
+import ThemeToggle from "./ThemeToggle.jsx";
 
 function Avatar({ session, size = 36 }) {
   const initials = (session?.name || "?")
@@ -422,8 +424,10 @@ export default function DashboardShell({
             <MonjedLogo size="sm" tone="dark" />
           </div>
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex items-center gap-2 sm:gap-2.5">
             {badge}
+            <LanguageSwitcher />
+            <ThemeToggle />
             <div className="relative" ref={menuRef}>
               <button
                 type="button"

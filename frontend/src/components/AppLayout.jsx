@@ -5,16 +5,10 @@ import { useAuth } from "../lib/auth.jsx";
 import MonjedLogo from "./MonjedLogo.jsx";
 import BackNav from "./BackNav.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
+import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import UserProfileMenu from "./UserProfileMenu.jsx";
 import { pageTransition, SPRING_SNAPPY } from "../lib/motion.js";
-
-const PUBLIC_NAV = [{ to: "/map", label: "Map" }];
-
-const MEMBER_NAV = [
-  { to: "/report", label: "Report" },
-  { to: "/trends", label: "Trends" },
-  { to: "/help", label: "Request help" },
-];
+import { useLanguage } from "../lib/i18n.jsx";
 
 const AUTH_PATHS = [
   "/login",
@@ -43,7 +37,15 @@ function logoHome(session) {
 /** Public and member shell: logo left, tools centered, profile right. */
 export default function AppLayout() {
   const { session, isSignedIn } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
+
+  const PUBLIC_NAV = [{ to: "/map", label: t.nav.map }];
+  const MEMBER_NAV = [
+    { to: "/report", label: t.nav.report },
+    { to: "/trends", label: t.nav.trends },
+    { to: "/help", label: t.nav.requestHelp },
+  ];
 
   const onHelp = location.pathname.startsWith("/help");
 
@@ -119,6 +121,7 @@ export default function AppLayout() {
             </nav>
 
             <div className="justify-self-end flex items-center gap-2 sm:gap-2.5">
+              <LanguageSwitcher />
               <ThemeToggle />
               <button
                 type="button"
@@ -127,7 +130,7 @@ export default function AppLayout() {
                 aria-label="Open command palette"
               >
                 <Search size={13} className="text-amber" />
-                <span>Command</span>
+                <span>{t.nav.command}</span>
                 <kbd className="rounded bg-raised px-1.5 py-0.5 font-mono text-xs text-mist">⌘K</kbd>
               </button>
               {simpleSignIn ? (
@@ -137,7 +140,7 @@ export default function AppLayout() {
                   className="inline-flex items-center gap-1.5 rounded-md border border-line bg-night/30 px-3 py-1.5 text-sm font-medium text-bone hover:border-amber/40 transition-colors"
                 >
                   <LogIn size={15} className="text-amber" />
-                  Sign in
+                  {t.auth.signIn}
                 </Link>
               ) : (
                 !hideAuthMenu && <UserProfileMenu />
@@ -162,8 +165,8 @@ export default function AppLayout() {
 
       <footer className="border-t border-line">
         <div className="mx-auto max-w-6xl px-5 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[13px] text-slate">
-          <span>Flood and earthquake scores are never blended.</span>
-          <span>MONJED · Early Warning</span>
+          <span>{t.footer.appBottomLeft}</span>
+          <span>{t.footer.appBottomRight}</span>
         </div>
       </footer>
     </div>

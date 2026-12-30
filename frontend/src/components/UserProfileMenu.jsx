@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
+import { useLanguage } from "../lib/i18n.jsx";
 import { COUNTRIES } from "../data/mockRisk.js";
 
 export function Avatar({ session, size = 36 }) {
@@ -404,6 +405,7 @@ export function ProfilePanel({ open, onClose }) {
 /** Shared account menu for signed-in and signed-out users. */
 export default function UserProfileMenu() {
   const { session, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [open, setOpen] = useState(false);
@@ -441,7 +443,7 @@ export default function UserProfileMenu() {
         >
           <Avatar session={session} size={30} />
           <span className="hidden sm:block text-sm font-medium max-w-[120px] truncate">
-            {session?.name || "Sign in"}
+            {session?.name || t.auth.signIn}
           </span>
           <ChevronDown size={14} className="text-slate" />
         </button>
@@ -449,80 +451,80 @@ export default function UserProfileMenu() {
         {open && (
           <div
             id={menuId}
-            className="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-lg py-1.5 z-50"
+            className="absolute end-0 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-panel shadow-lg py-1.5 z-50"
           >
             {session ? (
               <>
                 <button
                   type="button"
-                  className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-raised flex items-center gap-2"
+                  className="w-full px-3.5 py-2.5 text-start text-sm hover:bg-raised flex items-center gap-2"
                   onClick={() => {
                     setOpen(false);
                     setPanel(true);
                   }}
                 >
                   <UserRound size={15} className="text-amber" />
-                  Update profile
+                  {t.auth.updateProfile}
                 </button>
 
                 <button
                   type="button"
-                  className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-raised flex items-center gap-2"
+                  className="w-full px-3.5 py-2.5 text-start text-sm hover:bg-raised flex items-center gap-2"
                   onClick={() => {
                     setOpen(false);
                     window.dispatchEvent(new Event("monjed:open-sessions"));
                   }}
                 >
                   <ShieldCheck size={15} className="text-amber" />
-                  Active devices
+                  {t.auth.activeDevices}
                 </button>
 
                 <button
                   type="button"
-                  className="w-full border-t border-line px-3.5 py-2.5 text-left text-sm text-crimson hover:bg-raised flex items-center gap-2"
+                  className="w-full border-t border-line px-3.5 py-2.5 text-start text-sm text-crimson hover:bg-raised flex items-center gap-2"
                   onClick={signOut}
                 >
                   <LogOut size={15} />
-                  Sign out
+                  {t.auth.signOut}
                 </button>
               </>
             ) : (
               <>
                 <p className="px-3.5 pt-1.5 pb-1 text-xs font-medium text-slate">
-                  Sign in as
+                  {t.auth.signInAs}
                 </p>
                 <button
                   type="button"
-                  className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-raised flex items-center gap-2"
+                  className="w-full px-3.5 py-2.5 text-start text-sm hover:bg-raised flex items-center gap-2"
                   onClick={() => {
                     setOpen(false);
                     navigate("/login");
                   }}
                 >
                   <LogIn size={15} className="text-amber" />
-                  Member
+                  {t.auth.member}
                 </button>
                 <button
                   type="button"
-                  className="w-full px-3.5 py-2.5 text-left text-sm hover:bg-raised flex items-center gap-2"
+                  className="w-full px-3.5 py-2.5 text-start text-sm hover:bg-raised flex items-center gap-2"
                   onClick={() => {
                     setOpen(false);
                     navigate("/volunteer");
                   }}
                 >
                   <UserRound size={15} className="text-amber" />
-                  Volunteer
+                  {t.auth.volunteer}
                 </button>
                 <button
                   type="button"
-                  className="w-full border-t border-line px-3.5 py-2.5 text-left text-sm hover:bg-raised flex items-center gap-2"
+                  className="w-full border-t border-line px-3.5 py-2.5 text-start text-sm hover:bg-raised flex items-center gap-2"
                   onClick={() => {
                     setOpen(false);
                     navigate("/volunteer", { state: { mode: "staff" } });
                   }}
                 >
                   <LogIn size={15} className="text-amber" />
-                  Staff
+                  {t.auth.staff}
                 </button>
               </>
             )}

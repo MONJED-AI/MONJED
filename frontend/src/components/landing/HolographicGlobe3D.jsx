@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Search } from "lucide-react";
 import { fetchLiveFeeds } from "../../lib/liveFeeds.js";
 import { ZONES } from "../../data/zones.js";
+import { useLanguage } from "../../lib/i18n.jsx";
 
 const INITIAL_COUNTRIES = ZONES.map((z) => ({
   ...z,
@@ -171,6 +172,7 @@ const LiveStatusClock = memo(function LiveStatusClock({
   isLive,
   lastSyncedAt,
   alertCount,
+  mapLabels,
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -183,8 +185,8 @@ const LiveStatusClock = memo(function LiveStatusClock({
     : null;
   return (
     <span className="text-[13px] text-slate tabular-nums">
-      {utc} UTC · {alertCount} active
-      {isLive && ageSec !== null ? ` · Synced ${ageSec}s ago` : ""}
+      {utc} UTC · {alertCount} {mapLabels.activeSuffix}
+      {isLive && ageSec !== null ? ` · ${mapLabels.syncedAgo(ageSec)}` : ""}
     </span>
   );
 });
@@ -192,6 +194,7 @@ const LiveStatusClock = memo(function LiveStatusClock({
 const LiveFreshnessLabel = memo(function LiveFreshnessLabel({
   status,
   lastSyncedAt,
+  mapLabels,
 }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -201,12 +204,14 @@ const LiveFreshnessLabel = memo(function LiveFreshnessLabel({
   }, [status]);
 
   if (status !== "live") {
-    return status === "syncing" ? "Syncing…" : "Snapshot";
+    return status === "syncing"
+      ? mapLabels.syncingShort
+      : mapLabels.snapshotShort;
   }
   const ageSec = lastSyncedAt
     ? Math.max(0, Math.floor((now - lastSyncedAt) / 1000))
     : 0;
-  return ageSec <= 2 ? "Live · Just synced" : `Live · ${ageSec}s ago`;
+  return ageSec <= 2 ? mapLabels.liveJustSynced : mapLabels.liveAgo(ageSec);
 });
 
 const CountryDockGrid = memo(function CountryDockGrid({
@@ -215,13 +220,13 @@ const CountryDockGrid = memo(function CountryDockGrid({
   regionFilter,
   heroLead,
   onSelect,
+  emptyNormalText,
+  emptySearchText,
 }) {
   if (visibleCountries.length === 0) {
     return (
       <div className="py-4 text-center text-sm text-slate">
-        {regionFilter === "Alerts"
-          ? "All 54 African countries are currently at normal conditions."
-          : "No matching country found."}
+        {regionFilter === "Alerts" ? emptyNormalText : emptySearchText}
       </div>
     );
   }
@@ -630,6 +635,8 @@ export default function HolographicGlobe3D({
   onSelectNode,
   heroLead = null,
 }) {
+  const { t } = useLanguage();
+  const mapLabels = t.map;
   const [sectors, setSectors] = useState(INITIAL_COUNTRIES);
   const [geoPolygons, setGeoPolygons] = useState([]);
   const [regionFilter, setRegionFilter] = useState("All");
@@ -969,13 +976,24 @@ export default function HolographicGlobe3D({
   const isLive = liveMeta.status === "live";
   const topQuake = liveMeta.quakes[0] || null;
   const statusHeadline = isLive
-    ? "Africa live monitor · 54 countries"
+    ? mapLabels.liveMonitor
     : liveMeta.status === "syncing"
-      ? "Syncing 54 countries"
-      : "Regional monitor · Recent snapshot";
+      ? mapLabels.syncing
+      : mapLabels.snapshotMonitor;
+
+  const regionLabelMap = {
+    All: mapLabels.all54,
+    Alerts: mapLabels.alerts,
+    "North Africa": mapLabels.north,
+    "East Africa": mapLabels.east,
+    "West Africa": mapLabels.west,
+    "Central Africa": mapLabels.central,
+    "Southern Africa": mapLabels.southern,
+  };
 
   const africaViewport = (
     <div
+      dir="ltr"
       className={
         heroLead
           ? "relative h-[420px] sm:h-[490px] lg:h-[535px] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#072642] shadow-lg [contain:layout_paint]"
@@ -1204,21 +1222,21 @@ export default function HolographicGlobe3D({
           onClick={() => setShowLabels((v) => !v)}
           className="px-3 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
         >
-          {showLabels ? "Hide names" : "Show names"}
+          {showLabels ? mapLabels.hideNames : mapLabels.showNames}
         </button>
         <button
           type="button"
           onClick={() => setLightingMode((m) => (m === "day" ? "night" : "day"))}
           className="px-3 py-1.5 hover:bg-raised transition-colors duration-150 ease-monjed"
         >
-          {lightingMode === "day" ? "Night" : "Day"}
+          {lightingMode === "day" ? mapLabels.night : mapLabels.day}
         </button>
         <button
           type="button"
           onClick={resetView}
           className="px-3 py-1.5 text-slate hover:bg-raised hover:text-bone transition-colors duration-150 ease-monjed"
         >
-          Reset
+          {mapLabels.reset}
         </button>
       </div>
 
@@ -1242,6 +1260,7 @@ export default function HolographicGlobe3D({
             <LiveFreshnessLabel
               status={liveMeta.status}
               lastSyncedAt={lastSyncedAt}
+              mapLabels={mapLabels}
             />
           </span>
         </p>
@@ -1250,22 +1269,22 @@ export default function HolographicGlobe3D({
           <span className="font-normal text-mist"> · {displayNode.city}</span>
         </p>
         <p className="mt-1 text-[13px] font-semibold text-amber tabular-nums">
-          Flood {displayNode.flood_score} ({String(displayNode.flood_level).toLowerCase()}) · Seismic {displayNode.earthquake_score} ({String(displayNode.earthquake_level).toLowerCase()})
+          {mapLabels.flood} {displayNode.flood_score} ({String(displayNode.flood_level).toLowerCase()}) · {mapLabels.seismic} {displayNode.earthquake_score} ({String(displayNode.earthquake_level).toLowerCase()})
         </p>
         {displayNode.rainfall_24h_mm !== null && (
           <p className="mt-0.5 text-[13px] text-mist tabular-nums">
-            24h rain {displayNode.rainfall_24h_mm} mm
+            {mapLabels.rain24h} {displayNode.rainfall_24h_mm} mm
             {displayNode.temperature_c !== null ? ` · ${displayNode.temperature_c}°C` : ""}
             {displayNode.wind_kmh !== null ? ` · ${displayNode.wind_kmh} km/h` : ""}
           </p>
         )}
         {displayNode.nearest_quake ? (
           <p className="mt-1 text-[13px] font-medium text-warn truncate tabular-nums">
-            Nearby tremor: M{displayNode.nearest_quake.magnitude} · {displayNode.nearest_quake.distance_km} km away
+            {mapLabels.nearbyTremor}: M{displayNode.nearest_quake.magnitude} · {displayNode.nearest_quake.distance_km} {mapLabels.kmAway}
           </p>
         ) : topQuake ? (
           <p className="mt-1 text-[13px] text-slate truncate tabular-nums">
-            Recent tremor: M{topQuake.magnitude} · {topQuake.place}
+            {mapLabels.recentTremor}: M{topQuake.magnitude} · {topQuake.place}
           </p>
         ) : null}
       </div>
@@ -1273,13 +1292,13 @@ export default function HolographicGlobe3D({
       {/* Bottom-Right Legend */}
       <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3.5 rounded-lg border border-line bg-panel/95 px-3.5 py-2 text-[13px] font-medium text-mist shadow-sm">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-[#ef4444] ring-2 ring-[#ef4444]/30" /> Warning
+          <span className="h-3 w-3 rounded-full bg-[#ef4444] ring-2 ring-[#ef4444]/30" /> {mapLabels.warning}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-[#f59e0b] ring-2 ring-[#f59e0b]/30" /> Advisory
+          <span className="h-3 w-3 rounded-full bg-[#f59e0b] ring-2 ring-[#f59e0b]/30" /> {mapLabels.advisory}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-[#10b981] ring-2 ring-[#10b981]/30" /> Normal
+          <span className="h-3 w-3 rounded-full bg-[#10b981] ring-2 ring-[#10b981]/30" /> {mapLabels.normal}
         </span>
       </div>
     </div>
@@ -1317,12 +1336,13 @@ export default function HolographicGlobe3D({
               isLive={isLive}
               lastSyncedAt={lastSyncedAt}
               alertCount={alertCount}
+              mapLabels={mapLabels}
             />
             <button
               type="button"
               onClick={() => void syncLiveFeeds(true)}
               disabled={refreshing}
-              aria-label="Refresh live data"
+              aria-label={mapLabels.refreshAria}
               className="rounded-md p-1.5 text-slate hover:bg-raised hover:text-bone disabled:opacity-50 transition-colors duration-150 ease-monjed"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
@@ -1337,8 +1357,9 @@ export default function HolographicGlobe3D({
             >
               {REGION_FILTERS.map((f) => {
                 const on = regionFilter === f.id;
+                const baseLabel = regionLabelMap[f.id] || f.label;
                 const label =
-                  f.id === "Alerts" ? `Alerts (${alertCount})` : f.label;
+                  f.id === "Alerts" ? `${baseLabel} (${alertCount})` : baseLabel;
                 return (
                   <button
                     key={f.id}
@@ -1363,15 +1384,15 @@ export default function HolographicGlobe3D({
             <div className="relative w-full sm:w-44">
               <Search
                 size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate"
+                className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-slate"
               />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Find country…"
-                aria-label="Search African countries"
-                className="w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 py-1.5 text-[13px] text-bone placeholder:text-slate focus:border-amber focus:outline-none"
+                placeholder={mapLabels.findCountry}
+                aria-label={mapLabels.findCountry}
+                className="w-full rounded-lg border border-line bg-panel ps-8 pe-2.5 py-1.5 text-[13px] text-bone placeholder:text-slate focus:border-amber focus:outline-none"
               />
             </div>
 
@@ -1381,7 +1402,9 @@ export default function HolographicGlobe3D({
                 onClick={() => setDockExpanded((v) => !v)}
                 className="rounded-lg border border-line bg-panel px-2.5 py-1.5 text-[13px] font-medium text-mist hover:bg-raised hover:text-bone whitespace-nowrap"
               >
-                {dockExpanded ? "Compact" : `Show all ${visibleCountries.length}`}
+                {dockExpanded
+                  ? mapLabels.compact
+                  : mapLabels.showAll(visibleCountries.length)}
               </button>
             )}
           </div>
@@ -1389,7 +1412,7 @@ export default function HolographicGlobe3D({
 
         {/* All 54 African Countries — Dedicated GPU-composited scroll layer */}
         <div
-          className={`monjed-scroll border-t border-line/80 pb-3 pt-2 pr-1 [contain:layout_paint] ${
+          className={`monjed-scroll border-t border-line/80 pb-3 pt-2 pe-1 [contain:layout_paint] ${
             dockExpanded
               ? "max-h-none overflow-visible"
               : "max-h-[192px] overflow-y-auto overscroll-contain"
@@ -1401,6 +1424,8 @@ export default function HolographicGlobe3D({
             regionFilter={regionFilter}
             heroLead={heroLead}
             onSelect={focusNode}
+            emptyNormalText={mapLabels.allNormal}
+            emptySearchText={mapLabels.noMatch}
           />
         </div>
       </div>

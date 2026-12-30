@@ -3,6 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "./lib/auth.jsx";
 import { ThemeProvider } from "./lib/theme.jsx";
+import { LanguageProvider } from "./lib/i18n.jsx";
 import { NavLoadProvider } from "./components/PageLoader.jsx";
 import AppLayout from "./components/AppLayout.jsx";
 import CommandPalette from "./components/ui/CommandPalette.jsx";
@@ -39,6 +40,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
+      <LanguageProvider>
       <AuthProvider>
         <NavLoadProvider>
           <CommandPalette />
@@ -102,6 +104,7 @@ export default function App() {
           </Suspense>
         </NavLoadProvider>
       </AuthProvider>
+      </LanguageProvider>
     </ThemeProvider>
     </MotionConfig>
   );

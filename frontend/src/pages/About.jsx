@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import MonjedLogo from "../components/MonjedLogo.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
+import LanguageSwitcher from "../components/LanguageSwitcher.jsx";
 import RiskBadge from "../components/ui/RiskBadge.jsx";
 import { useAuth } from "../lib/auth.jsx";
 
@@ -636,7 +637,8 @@ export default function AboutPage() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <ThemeToggle />
             <Link
               to={mapTo}

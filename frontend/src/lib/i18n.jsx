@@ -1,0 +1,1074 @@
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+
+const SITE_LANGUAGES = [
+  { code: "en", short: "EN", label: "English", dir: "ltr" },
+  { code: "ar", short: "AR", label: "العربية", dir: "rtl" },
+  { code: "fr", short: "FR", label: "Français", dir: "ltr" },
+  { code: "sw", short: "SW", label: "Kiswahili", dir: "ltr" },
+];
+
+const VALID_CODES = new Set(SITE_LANGUAGES.map((l) => l.code));
+const STORAGE_KEY = "monjed_lang";
+
+const TRANSLATIONS = {
+  en: {
+    nav: {
+      hazards: "Hazards",
+      alertPreview: "Alert preview",
+      preparedness: "Preparedness",
+      coverage: "Coverage",
+      volunteers: "Volunteers",
+      map: "Map",
+      liveHazardMap: "Live Hazard Map",
+      report: "Report",
+      trends: "Trends",
+      requestHelp: "Request help",
+      about: "About",
+      contact: "Contact",
+      command: "Command",
+      skipToMain: "Skip to main content",
+      openMenu: "Open menu",
+      closeMenu: "Close menu",
+      switchLanguage: "Select language",
+    },
+    auth: {
+      signIn: "Sign in",
+      signInAs: "Sign in as",
+      member: "Member",
+      volunteer: "Volunteer",
+      staff: "Staff",
+      updateProfile: "Update profile",
+      activeDevices: "Active devices",
+      signOut: "Sign out",
+    },
+    hero: {
+      line1: "Protect every life",
+      beforeWord: "before",
+      phrases: [
+        "the waters rise.",
+        "the earth shakes.",
+        "the storm arrives.",
+        "the heat peaks.",
+      ],
+      subtitle:
+        "Continental early warning across all 54 African nations, turning live weather and seismic signals into clear four-language alerts and local rescue.",
+      primaryCta: "Open Live Hazard Map",
+      emergencyCta: "Request Emergency Help",
+      loadingMap: "Loading live continental view…",
+    },
+    map: {
+      liveMonitor: "Africa live monitor · 54 countries",
+      syncing: "Syncing 54 countries",
+      snapshotMonitor: "Regional monitor · Recent snapshot",
+      activeSuffix: "active",
+      syncedAgo: (s) => `Synced ${s}s ago`,
+      liveJustSynced: "Live · Just synced",
+      liveAgo: (s) => `Live · ${s}s ago`,
+      syncingShort: "Syncing…",
+      snapshotShort: "Snapshot",
+      all54: "All 54",
+      alerts: "Alerts",
+      north: "North",
+      east: "East",
+      west: "West",
+      central: "Central",
+      southern: "Southern",
+      findCountry: "Find country…",
+      showAll: (n) => `Show all ${n}`,
+      compact: "Compact",
+      hideNames: "Hide names",
+      showNames: "Show names",
+      night: "Night",
+      day: "Day",
+      reset: "Reset",
+      warning: "Warning",
+      advisory: "Advisory",
+      normal: "Normal",
+      flood: "Flood",
+      seismic: "Seismic",
+      rain24h: "24h rain",
+      nearbyTremor: "Nearby tremor",
+      recentTremor: "Recent tremor",
+      kmAway: "km away",
+      allNormal: "All 54 African countries are currently at normal conditions.",
+      noMatch: "No matching country found.",
+      refreshAria: "Refresh live data",
+    },
+    ticker: {
+      statusLive: (count, quakes) => `${count} nations · ${quakes} tremors (7d)`,
+      statusLoading: "Syncing regional feed",
+      statusSnapshot: (count) => `${count} nations · Recent snapshot`,
+      flood: "Flood",
+      seismic: "Seismic",
+      pause: "Pause",
+      resume: "Resume",
+    },
+    hazards: {
+      heading: "Six hazard tracks, always reported separately.",
+      body: "Weather forecasts and seismic bulletins exist everywhere, yet families, schools, and local offices still lose critical time when warnings are vague or bundled into one confusing number. MONJED tracks each hazard independently and explains conditions in plain language.",
+      exploreMap: "Explore Live Hazard Map",
+      regionalHistory: "Regional history",
+      items: [
+        {
+          name: "River and flash floods",
+          scope:
+            "Tracks heavy rainfall accumulation, rising waterways, and flooded road corridors on an independent risk scale.",
+        },
+        {
+          name: "Earthquakes and tremors",
+          scope:
+            "Monitors regional ground motion and nearby seismic activity separately from weather so instructions stay clear.",
+        },
+        {
+          name: "Severe storms and high winds",
+          scope:
+            "Watches sudden squalls, heavy wind gusts, and storm bands moving across inland valleys and coastal cities.",
+        },
+        {
+          name: "Extreme heat advisories",
+          scope:
+            "Highlights dangerous midday temperatures with practical hydration and cooling guidance for vulnerable residents.",
+        },
+        {
+          name: "Landslides and slope instability",
+          scope:
+            "Flags prolonged rainfall saturation over steep hillsides and mountain transport routes.",
+        },
+        {
+          name: "Coastal risks and storm surge",
+          scope:
+            "Provides early advisories for low-lying ports, shorelines, and coastal neighborhoods facing severe weather.",
+        },
+      ],
+    },
+    alertSim: {
+      heading: "Clear safety warnings in four languages",
+      body: "Preview how MONJED formats official hazard bulletins across different emergencies, languages, and accessibility needs so every household gets instructions they can act on immediately.",
+      hazardType: "Hazard type",
+      language: "Language",
+      accessibility: "Accessibility format",
+      howAlertsReach: "How alerts reach communities",
+      reach1: "Short text bulletins formatted for basic mobile phones",
+      reach2: "Live web map banners with spoken audio and visual captions",
+      reach3: "Relayed through off-grid field stations and community notices",
+      sampleBulletin: "Sample bulletin",
+      severity: "Severity",
+      urgency: "Urgency",
+      certainty: "Certainty",
+      actionWindow: "Action window",
+      recommendedSteps: "Recommended immediate steps",
+      listen: "Listen to alert",
+      stop: "Stop broadcast",
+      copy: "Copy bulletin",
+      copied: "Copied",
+      voiceBroadcast: "Voice broadcast",
+    },
+    preparedness: {
+      heading: "Before a hazard arrives, during response, and throughout recovery",
+      phases: [
+        {
+          id: "before",
+          label: "Before an event",
+          heading: "Prepare with clear, early notice",
+          body: "Local monitoring stations and regional observations issue advisories before rivers rise, severe storms make landfall, or heatwaves peak, giving households, schools, and local offices time to get ready.",
+          steps: [
+            "Check live hazard levels for your city or river basin on the regional map.",
+            "Review household emergency contacts, water reserves, and nearest higher ground.",
+            "Register your preferred language so urgent bulletins reach you right away.",
+          ],
+          link: "/map",
+          linkLabel: "Check live regional conditions",
+        },
+        {
+          id: "during",
+          label: "During an alert",
+          heading: "Stay safe and coordinate help on the ground",
+          body: "Plain-language safety guidance reaches residents across phones and web while emergency help requests and local road reports help community volunteers reach people who cannot evacuate alone.",
+          steps: [
+            "Follow official shelter or evacuation guidance for the specific hazard.",
+            "Report flooded roads, downed power lines, or blocked bridges in your area.",
+            "Send an emergency help request with medical or mobility needs, with no account required.",
+          ],
+          link: "/help",
+          linkLabel: "Open emergency assistance",
+        },
+        {
+          id: "after",
+          label: "After and recovery",
+          heading: "Support recovery and strengthen readiness",
+          body: "Verified local reports and incident logs help communities track damage, confirm when routes reopen safely, and plan stronger preparedness ahead of the next season.",
+          steps: [
+            "Wait for official all-clear updates before returning to flooded or damaged buildings.",
+            "Check regional trend history to see recurring flood or tremor patterns.",
+            "Join local volunteer networks to strengthen neighborhood response capacity.",
+          ],
+          link: "/trends",
+          linkLabel: "View regional hazard history",
+        },
+      ],
+    },
+    coverage: {
+      heading: "Built to keep warning when storms knock out power and phone lines.",
+      body: "Severe storms and floods often disrupt local electricity and mobile towers right when communities need updates most. MONJED combines solar-powered regional monitoring stations, continuous weather and seismic observations, and verified local ground reports so timely warnings still reach families and responders.",
+      stat1Label: "Field power",
+      stat1Value: "Solar-backed",
+      stat2Label: "Continuity",
+      stat2Value: "Off-grid ready",
+      stat3Label: "Monitoring",
+      stat3Value: "24/7 active",
+      captionLeft: "River basins, coastal plains, and seismic corridors",
+      captionRight: "Continuous regional watch",
+    },
+    assist: {
+      helpHeading: "Need emergency help right now?",
+      helpBody:
+        "Send an emergency help request without creating an account. Share your location, note any medical or mobility needs, and review practical preparedness steps.",
+      helpCta: "Request emergency help",
+      volHeading: "Help protect your neighborhood.",
+      volBody:
+        "Register your skills, transport availability, and local area once. Verified volunteers receive clear, private assignments when nearby residents need support.",
+      volCta: "Join as a volunteer",
+    },
+    faq: {
+      heading: "How MONJED keeps warnings clear and reliable",
+      items: [
+        {
+          q: "Which natural hazards does MONJED monitor?",
+          a: "MONJED tracks floods, earthquakes, severe storms, extreme heat, landslides, and coastal risks. Each hazard is assessed and communicated clearly so residents and local authorities know what is happening and what action to take.",
+        },
+        {
+          q: "How do warnings continue working if mobile networks or power go down?",
+          a: "Local monitoring stations run on solar power and stay connected through long-range radio links that do not depend on local electricity or mobile towers. Alerts are also formatted as lightweight text messages so they reach basic phones as well as smartphones.",
+        },
+        {
+          q: "Why are flood, earthquake, and weather warnings never combined into one score?",
+          a: "A town can face serious river flooding during calm seismic conditions, or experience an earthquake during dry weather. Keeping each hazard separate prevents confusion and gives families, schools, and responders clear guidance.",
+        },
+        {
+          q: "Do I need an account to check conditions or request emergency help?",
+          a: "No. Anyone can request emergency assistance or review preparedness guidance without signing in. Creating a free account lets you save your neighborhood and receive timely alerts in your preferred language.",
+        },
+      ],
+    },
+    footer: {
+      tagline:
+        "Public multi-hazard early warning, community ground reporting, and local emergency coordination.",
+      bottomLeft: "Separate, clear warnings for every natural hazard.",
+      bottomRight: "MONJED · Public Early Warning Service",
+      appBottomLeft: "Flood and earthquake scores are never blended.",
+      appBottomRight: "MONJED · Early Warning",
+    },
+  },
+
+  ar: {
+    nav: {
+      hazards: "المخاطر",
+      alertPreview: "معاينة التنبيهات",
+      preparedness: "الاستعداد",
+      coverage: "التغطية",
+      volunteers: "المتطوعون",
+      map: "الخريطة",
+      liveHazardMap: "خريطة المخاطر الحية",
+      report: "بلاغ ميداني",
+      trends: "الاتجاهات",
+      requestHelp: "طلب مساعدة",
+      about: "عن منجد",
+      contact: "تواصل معنا",
+      command: "الأوامر",
+      skipToMain: "الانتقال إلى المحتوى الرئيسي",
+      openMenu: "فتح القائمة",
+      closeMenu: "إغلاق القائمة",
+      switchLanguage: "اختر اللغة",
+    },
+    auth: {
+      signIn: "تسجيل الدخول",
+      signInAs: "الدخول كـ",
+      member: "مواطن",
+      volunteer: "متطوع",
+      staff: "فريق التشغيل",
+      updateProfile: "تعديل الملف الشخصي",
+      activeDevices: "الأجهزة النشطة",
+      signOut: "تسجيل الخروج",
+    },
+    hero: {
+      line1: "احمِ كل حياة",
+      beforeWord: "قبل أن",
+      phrases: [
+        "ترتفع المياه.",
+        "تهتز الأرض.",
+        "تصل العاصفة.",
+        "تشتد الحرارة.",
+      ],
+      subtitle:
+        "نظام إنذار مبكر قاري يغطي جميع دول أفريقيا الـ 54، يحوّل بيانات الطقس والزلازل الحية إلى تنبيهات واضحة بأربع لغات واستجابة ميدانية فورية.",
+      primaryCta: "افتح خريطة المخاطر الحية",
+      emergencyCta: "اطلب مساعدة طارئة",
+      loadingMap: "جاري تحميل خريطة أفريقيا الحية…",
+    },
+    map: {
+      liveMonitor: "مراقبة أفريقيا الحية · 54 دولة",
+      syncing: "جاري مزامنة 54 دولة",
+      snapshotMonitor: "المراقبة الإقليمية · أحدث لقطة",
+      activeSuffix: "نشط",
+      syncedAgo: (s) => `تم التحديث منذ ${s} ث`,
+      liveJustSynced: "مباشر · محدّث الآن",
+      liveAgo: (s) => `مباشر · منذ ${s} ث`,
+      syncingShort: "جاري المزامنة…",
+      snapshotShort: "لقطة حديثة",
+      all54: "الكل 54",
+      alerts: "التنبيهات",
+      north: "الشمال",
+      east: "الشرق",
+      west: "الغرب",
+      central: "الوسط",
+      southern: "الجنوب",
+      findCountry: "ابحث عن دولة…",
+      showAll: (n) => `عرض الكل (${n})`,
+      compact: "عرض مضغوط",
+      hideNames: "إخفاء الأسماء",
+      showNames: "إظهار الأسماء",
+      night: "ليلي",
+      day: "نهاري",
+      reset: "إعادة ضبط",
+      warning: "تحذير",
+      advisory: "تنبيه",
+      normal: "طبيعي",
+      flood: "فيضان",
+      seismic: "زلزال",
+      rain24h: "أمطار 24 ساعة",
+      nearbyTremor: "هزة قريبة",
+      recentTremor: "أحدث هزة",
+      kmAway: "كم",
+      allNormal: "جميع دول أفريقيا الـ 54 في وضع طبيعي حالياً.",
+      noMatch: "لم يتم العثور على دولة مطابقة.",
+      refreshAria: "تحديث البيانات الحية",
+    },
+    ticker: {
+      statusLive: (count, quakes) => `${count} دولة · ${quakes} هزة (7 أيام)`,
+      statusLoading: "جاري مزامنة البث الإقليمي",
+      statusSnapshot: (count) => `${count} دولة · أحدث لقطة`,
+      flood: "فيضان",
+      seismic: "زلزال",
+      pause: "إيقاف",
+      resume: "تشغيل",
+    },
+    hazards: {
+      heading: "ستة مسارات للمخاطر، يُبلّغ عن كل منها بشكل مستقل دائماً.",
+      body: "توجد توقعات الطقس ونشرات الزلازل في كل مكان، لكن الأسر والمدارس والجهات المحلية تخسر وقتاً حرجاً عندما تكون التحذيرات غامضة أو مدمجة في رقم واحد مربك. يتابع منجد كل خطر بشكل منفصل ويشرح الحالة بلغة بسيطة وواضحة.",
+      exploreMap: "استكشف خريطة المخاطر الحية",
+      regionalHistory: "السجل الإقليمي",
+      items: [
+        {
+          name: "الفيضانات والسيول المفاجئة",
+          scope:
+            "يتابع تراكم الأمطار الغزيرة وارتفاع منسوب الأنهار والطرق المغمورة على مقياس مخاطر مستقل.",
+        },
+        {
+          name: "الزلازل والهزات الأرضية",
+          scope:
+            "يرصد حركة الأرض والنشاط الزلزالي القريب بشكل منفصل تماماً عن الطقس لتبقى التعليمات واضحة.",
+        },
+        {
+          name: "العواصف الشديدة والرياح العاتية",
+          scope:
+            "يراقب العواصف المفاجئة وهبات الرياح القوية عبر الوديان الداخلية والمدن الساحلية.",
+        },
+        {
+          name: "موجات الحر الشديدة",
+          scope:
+            "ينبّه إلى درجات الحرارة الخطيرة في منتصف النهار مع إرشادات عملية للترطيب وحماية الفئات الأكثر عرضة.",
+        },
+        {
+          name: "الانهيارات الأرضية وعدم استقرار المنحدرات",
+          scope:
+            "يرصد تشبّع التربة بالأمطار المستمرة فوق السفوح الجبلية وطرق النقل المرتفعة.",
+        },
+        {
+          name: "المخاطر الساحلية وارتفاع الأمواج",
+          scope:
+            "يقدّم إرشادات مبكرة للموانئ المنخفضة والشواطئ والأحياء الساحلية أثناء الطقس القاسي.",
+        },
+      ],
+    },
+    alertSim: {
+      heading: "تحذيرات سلامة واضحة بأربع لغات",
+      body: "جرّب كيف يصيغ منجد نشرات المخاطر الرسمية لمختلف حالات الطوارئ واللغات واحتياجات إتاحة الوصول حتى تتلقى كل أسرة تعليمات قابلة للتنفيذ فوراً.",
+      hazardType: "نوع الخطر",
+      language: "اللغة",
+      accessibility: "تنسيق إتاحة الوصول",
+      howAlertsReach: "كيف تصل التنبيهات إلى المجتمعات",
+      reach1: "رسائل نصية قصيرة مهيأة للهواتف العادية والذكية",
+      reach2: "تنبيهات مباشرة على خريطة الويب مع بث صوتي وترجمة مرئية",
+      reach3: "تُبث عبر محطات ميدانية تعمل خارج الشبكة وإشعارات محلية",
+      sampleBulletin: "نشرة تجريبية",
+      severity: "الشدة",
+      urgency: "الاستعجال",
+      certainty: "اليقين",
+      actionWindow: "نافذة التصرف",
+      recommendedSteps: "الخطوات الفورية الموصى بها",
+      listen: "استمع للتنبيه",
+      stop: "إيقاف الصوت",
+      copy: "نسخ النشرة",
+      copied: "تم النسخ",
+      voiceBroadcast: "بث صوتي",
+    },
+    preparedness: {
+      heading: "قبل وصول الخطر، وأثناء الاستجابة، وخلال التعافي",
+      phases: [
+        {
+          id: "before",
+          label: "قبل الحدث",
+          heading: "استعد بإشعار مبكر وواضح",
+          body: "تصدر المحطات الميدانية والمرصد الإقليمي إرشادات قبل ارتفاع الأنهار أو وصول العواصف أو ذروة موجات الحر، لتمنح الأسر والمدارس والجهات المحلية وقتاً كافياً للاستعداد.",
+          steps: [
+            "تحقق من مستويات المخاطر الحية لمدينتك أو حوض النهر على الخريطة الإقليمية.",
+            "راجع أرقام الطوارئ العائلية ومخزون المياه وأقرب منطقة مرتفعة آمنة.",
+            "اختر لغتك المفضلة لتصلك النشرات العاجلة فوراً وبوضوح.",
+          ],
+          link: "/map",
+          linkLabel: "تحقق من الحالة الحية",
+        },
+        {
+          id: "during",
+          label: "أثناء التنبيه",
+          heading: "حافظ على سلامتك ونسّق المساعدة ميدانياً",
+          body: "تصل إرشادات السلامة بلغة واضحة عبر الهواتف والويب، بينما تساعد طلبات الطوارئ وبلاغات الطرق المتطوعين المحليين في الوصول إلى من لا يستطيعون الإخلاء بمفردهم.",
+          steps: [
+            "اتبع تعليمات الإيواء أو الإخلاء الرسمية الخاصة بنوع الخطر.",
+            "أبلغ عن الطرق المغمورة أو أعمدة الكهرباء الساقطة أو الجسور المغلقة في منطقتك.",
+            "أرسل طلب مساعدة طارئة مع ذكر أي احتياجات طبية أو حركية بدون الحاجة لحساب.",
+          ],
+          link: "/help",
+          linkLabel: "افتح طلب المساعدة الطارئة",
+        },
+        {
+          id: "after",
+          label: "بعد الحدث والتعافي",
+          heading: "ادعم التعافي وعزّز الجاهزية القادمة",
+          body: "تساعد البلاغات الميدانية الموثّقة وسجلات الحوادث المجتمعات في تتبع الأضرار وتأكيد أمان الطرق وإعداد خطط استعداد أقوى للموسم التالي.",
+          steps: [
+            "انتظر التحديثات الرسمية بانتهاء الخطر قبل العودة إلى المباني المتضررة.",
+            "راجع سجل الاتجاهات الإقليمية لمتابعة أنماط الفيضانات والهزات المتكررة.",
+            "انضم إلى شبكات المتطوعين المحليين لتعزيز سرعة الاستجابة في منطقتك.",
+          ],
+          link: "/trends",
+          linkLabel: "عرض السجل الإقليمي للمخاطر",
+        },
+      ],
+    },
+    coverage: {
+      heading: "مصمّم للاستمرار في الإنذار حتى عند انقطاع الكهرباء وشبكات الاتصال.",
+      body: "غالباً ما تعطل العواصف والفيضانات الكهرباء وأبراج الاتصالات في اللحظة التي يحتاج فيها الناس للتحديثات أكثر من أي وقت. يجمع منجد بين محطات مراقبة تعمل بالطاقة الشمسية ورصد مستمر للطقس والزلازل وبلاغات ميدانية موثّقة لتصل التحذيرات في وقتها.",
+      stat1Label: "الطاقة الميدانية",
+      stat1Value: "طاقة شمسية",
+      stat2Label: "الاستمرارية",
+      stat2Value: "يعمل بدون شبكة",
+      stat3Label: "المراقبة",
+      stat3Value: "نشط 24/7",
+      captionLeft: "أحواض الأنهار والسهول الساحلية والممرات الزلزالية",
+      captionRight: "مراقبة إقليمية متواصلة",
+    },
+    assist: {
+      helpHeading: "هل تحتاج إلى مساعدة طارئة الآن؟",
+      helpBody:
+        "أرسل طلب مساعدة طارئة فوراً بدون إنشاء حساب. شارك موقعك، واذكر أي احتياجات طبية أو حركية، وراجع خطوات الأمان العملية.",
+      helpCta: "اطلب مساعدة طارئة",
+      volHeading: "ساهم في حماية منطقتك.",
+      volBody:
+        "سجّل مهاراتك ووسيلة النقل المتاحة ومنطقتك مرة واحدة. يتلقى المتطوعون المعتمدون مهام واضحة وآمنة عندما يحتاج السكان القريبون للدعم.",
+      volCta: "انضم كمتطوع",
+    },
+    faq: {
+      heading: "كيف يحافظ منجد على وضوح وموثوقية التحذيرات",
+      items: [
+        {
+          q: "ما المخاطر الطبيعية التي يراقبها منجد؟",
+          a: "يراقب منجد الفيضانات والزلازل والعواصف الشديدة وموجات الحر والانهيارات الأرضية والمخاطر الساحلية. يُقيّم كل خطر ويُعرض بوضوح ليعرف السكان والسلطات المحلية ما يحدث وما يجب فعله.",
+        },
+        {
+          q: "كيف تستمر التحذيرات في العمل عند انقطاع الكهرباء أو شبكات المحمول؟",
+          a: "تعمل محطات المراقبة الميدانية بالطاقة الشمسية وتتواصل عبر روابط لاسلكية بعيدة المدى لا تعتمد على الكهرباء أو أبراج الاتصالات. كما تُصاغ التنبيهات كرسائل نصية خفيفة تصل للهواتف البسيطة والذكية.",
+        },
+        {
+          q: "لماذا لا يتم دمج تحذيرات الفيضانات والزلازل في رقم واحد؟",
+          a: "قد تشهد مدينة فيضاناً شديداً دون أي نشاط زلزالي، أو تتعرض لزلزال في طقس جاف. إبقاء كل خطر منفصلاً يمنع الالتباس ويمنح الأسر والمدارس وفرق الإنقاذ توجيهات دقيقة.",
+        },
+        {
+          q: "هل أحتاج إلى حساب للتحقق من الحالة أو طلب مساعدة طارئة؟",
+          a: "لا. يمكن لأي شخص طلب مساعدة طارئة أو مراجعة إرشادات الاستعداد بدون تسجيل دخول. وإنشاء حساب مجاني يتيح لك حفظ منطقتك وتلقي التنبيهات بلغتك المفضلة.",
+        },
+      ],
+    },
+    footer: {
+      tagline:
+        "نظام عام للإنذار المبكر متعدد المخاطر، والإبلاغ المجتمعي الميداني، وتنسيق الطوارئ المحلي.",
+      bottomLeft: "تحذيرات منفصلة وواضحة لكل خطر طبيعي.",
+      bottomRight: "منجد · خدمة الإنذار المبكر العامة",
+      appBottomLeft: "درجات الفيضانات والزلازل لا تُدمج معاً أبداً.",
+      appBottomRight: "منجد · الإنذار المبكر",
+    },
+  },
+
+  fr: {
+    nav: {
+      hazards: "Risques",
+      alertPreview: "Aperçu des alertes",
+      preparedness: "Préparation",
+      coverage: "Couverture",
+      volunteers: "Volontaires",
+      map: "Carte",
+      liveHazardMap: "Carte des risques en direct",
+      report: "Signaler",
+      trends: "Tendances",
+      requestHelp: "Demander de l'aide",
+      about: "À propos",
+      contact: "Contact",
+      command: "Commandes",
+      skipToMain: "Aller au contenu principal",
+      openMenu: "Ouvrir le menu",
+      closeMenu: "Fermer le menu",
+      switchLanguage: "Choisir la langue",
+    },
+    auth: {
+      signIn: "Connexion",
+      signInAs: "Se connecter comme",
+      member: "Citoyen",
+      volunteer: "Volontaire",
+      staff: "Équipe",
+      updateProfile: "Modifier le profil",
+      activeDevices: "Appareils actifs",
+      signOut: "Déconnexion",
+    },
+    hero: {
+      line1: "Protéger chaque vie",
+      beforeWord: "avant que",
+      phrases: [
+        "les eaux montent.",
+        "la terre tremble.",
+        "la tempête frappe.",
+        "la chaleur culmine.",
+      ],
+      subtitle:
+        "Alerte précoce continentale sur les 54 pays africains, transformant les signaux météo et sismiques en direct en alertes claires en quatre langues et secours locaux.",
+      primaryCta: "Ouvrir la carte en direct",
+      emergencyCta: "Demander une aide d'urgence",
+      loadingMap: "Chargement de la carte continentale…",
+    },
+    map: {
+      liveMonitor: "Suivi Afrique en direct · 54 pays",
+      syncing: "Synchronisation de 54 pays",
+      snapshotMonitor: "Suivi régional · Aperçu récent",
+      activeSuffix: "actifs",
+      syncedAgo: (s) => `Mis à jour il y a ${s}s`,
+      liveJustSynced: "En direct · À jour",
+      liveAgo: (s) => `En direct · il y a ${s}s`,
+      syncingShort: "Synchronisation…",
+      snapshotShort: "Aperçu",
+      all54: "Tous (54)",
+      alerts: "Alertes",
+      north: "Nord",
+      east: "Est",
+      west: "Ouest",
+      central: "Centre",
+      southern: "Sud",
+      findCountry: "Rechercher un pays…",
+      showAll: (n) => `Afficher les ${n}`,
+      compact: "Compact",
+      hideNames: "Masquer noms",
+      showNames: "Afficher noms",
+      night: "Nuit",
+      day: "Jour",
+      reset: "Réinitialiser",
+      warning: "Alerte",
+      advisory: "Vigilance",
+      normal: "Normal",
+      flood: "Crue",
+      seismic: "Séisme",
+      rain24h: "Pluie 24h",
+      nearbyTremor: "Secousse proche",
+      recentTremor: "Secousse récente",
+      kmAway: "km",
+      allNormal: "Les 54 pays africains sont actuellement en situation normale.",
+      noMatch: "Aucun pays correspondant.",
+      refreshAria: "Actualiser les données en direct",
+    },
+    ticker: {
+      statusLive: (count, quakes) => `${count} pays · ${quakes} séismes (7j)`,
+      statusLoading: "Synchronisation du flux régional",
+      statusSnapshot: (count) => `${count} pays · Aperçu récent`,
+      flood: "Crue",
+      seismic: "Séisme",
+      pause: "Pause",
+      resume: "Reprendre",
+    },
+    hazards: {
+      heading: "Six suivis de risques, toujours signalés séparément.",
+      body: "Les bulletins météo et sismiques existent partout, mais les familles et les écoles perdent un temps précieux lorsque les alertes sont floues ou fusionnées en un seul indice. MONJED suit chaque risque indépendamment en langage clair.",
+      exploreMap: "Explorer la carte en direct",
+      regionalHistory: "Historique régional",
+      items: [
+        {
+          name: "Crues fluviales et éclairs",
+          scope:
+            "Suit l'accumulation des pluies intenses, la montée des cours d'eau et les routes inondées sur une échelle dédiée.",
+        },
+        {
+          name: "Séismes et secousses",
+          scope:
+            "Surveille l'activité sismique régionale séparément de la météo pour garantir des consignes claires.",
+        },
+        {
+          name: "Tempêtes violentes et vents forts",
+          scope:
+            "Observe les grains soudains, rafales violentes et fronts orageux sur les vallées et zones côtières.",
+        },
+        {
+          name: "Avis de chaleur extrême",
+          scope:
+            "Signale les pics de température dangereux avec des conseils pratiques d'hydratation et de protection.",
+        },
+        {
+          name: "Glissements de terrain",
+          scope:
+            "Repère la saturation prolongée des sols sur les pentes abruptes et les routes de montagne.",
+        },
+        {
+          name: "Risques côtiers et submersions",
+          scope:
+            "Émet des avis précoces pour les ports, littoraux et quartiers côtiers exposés aux intempéries.",
+        },
+      ],
+    },
+    alertSim: {
+      heading: "Des alertes de sécurité claires en quatre langues",
+      body: "Découvrez comment MONJED formule les bulletins officiels selon l'urgence, la langue et les besoins d'accessibilité afin que chaque foyer puisse agir immédiatement.",
+      hazardType: "Type de risque",
+      language: "Langue",
+      accessibility: "Format d'accessibilité",
+      howAlertsReach: "Comment les alertes atteignent les communautés",
+      reach1: "Bulletins texte courts adaptés aux téléphones basiques",
+      reach2: "Bannières web en direct avec audio parlé et sous-titres visuels",
+      reach3: "Relayés via stations autonomes hors réseau et avis locaux",
+      sampleBulletin: "Exemple de bulletin",
+      severity: "Gravité",
+      urgency: "Urgence",
+      certainty: "Certitude",
+      actionWindow: "Fenêtre d'action",
+      recommendedSteps: "Gestes immédiats recommandés",
+      listen: "Écouter l'alerte",
+      stop: "Arrêter l'audio",
+      copy: "Copier le bulletin",
+      copied: "Copié",
+      voiceBroadcast: "Diffusion vocale",
+    },
+    preparedness: {
+      heading: "Avant l'événement, pendant l'intervention et durant le rétablissement",
+      phases: [
+        {
+          id: "before",
+          label: "Avant l'événement",
+          heading: "Se préparer avec un préavis clair",
+          body: "Les stations locales et observations régionales diffusent des avis avant la montée des eaux, l'arrivée des tempêtes ou les pics de chaleur pour laisser le temps de se préparer.",
+          steps: [
+            "Consultez les niveaux de risque en direct pour votre ville sur la carte régionale.",
+            "Vérifiez vos contacts d'urgence, réserves d'eau et points hauts les plus proches.",
+            "Enregistrez votre langue préférée pour recevoir les bulletins urgents sans délai.",
+          ],
+          link: "/map",
+          linkLabel: "Consulter les conditions en direct",
+        },
+        {
+          id: "during",
+          label: "Pendant une alerte",
+          heading: "Rester en sécurité et coordonner les secours",
+          body: "Des consignes claires parviennent sur téléphone et web tandis que les demandes d'aide et signalements routiers guident les volontaires vers les personnes vulnérables.",
+          steps: [
+            "Suivez les consignes officielles d'abri ou d'évacuation propres au danger.",
+            "Signalez les routes inondées, câbles tombés ou ponts bloqués dans votre secteur.",
+            "Envoyez une demande d'aide d'urgence sans créer de compte.",
+          ],
+          link: "/help",
+          linkLabel: "Ouvrir l'aide d'urgence",
+        },
+        {
+          id: "after",
+          label: "Après et rétablissement",
+          heading: "Soutenir le rétablissement et renforcer la préparation",
+          body: "Les rapports vérifiés aident les communautés à suivre les dégâts, confirmer la réouverture sûre des axes et renforcer la préparation pour la saison suivante.",
+          steps: [
+            "Attendez la levée officielle d'alerte avant de retourner dans un bâtiment touché.",
+            "Consultez l'historique régional pour repérer les zones récurrentes.",
+            "Rejoignez les réseaux de volontaires locaux pour renforcer la solidarité.",
+          ],
+          link: "/trends",
+          linkLabel: "Voir l'historique régional",
+        },
+      ],
+    },
+    coverage: {
+      heading: "Conçu pour alerter même lorsque l'électricité et les réseaux tombent.",
+      body: "Les tempêtes et inondations coupent souvent l'électricité et les antennes mobiles au moment critique. MONJED combine des stations solaires autonomes, un suivi météo et sismique continu et des rapports de terrain vérifiés.",
+      stat1Label: "Énergie terrain",
+      stat1Value: "Solaire autonome",
+      stat2Label: "Continuité",
+      stat2Value: "Hors réseau",
+      stat3Label: "Surveillance",
+      stat3Value: "Active 24/7",
+      captionLeft: "Bassins fluviaux, plaines côtières et corridors sismiques",
+      captionRight: "Veille régionale continue",
+    },
+    assist: {
+      helpHeading: "Besoin d'une aide d'urgence maintenant ?",
+      helpBody:
+        "Envoyez une demande d'aide sans créer de compte. Partagez votre position, indiquez tout besoin médical ou de mobilité et consultez les gestes utiles.",
+      helpCta: "Demander une aide d'urgence",
+      volHeading: "Aidez à protéger votre quartier.",
+      volBody:
+        "Enregistrez une seule fois vos compétences, votre moyen de transport et votre secteur. Les volontaires vérifiés reçoivent des missions claires lorsque des habitants ont besoin d'aide.",
+      volCta: "Devenir volontaire",
+    },
+    faq: {
+      heading: "Comment MONJED garde des alertes claires et fiables",
+      items: [
+        {
+          q: "Quels risques naturels MONJED surveille-t-il ?",
+          a: "MONJED suit les inondations, séismes, tempêtes violentes, chaleurs extrêmes, glissements de terrain et risques côtiers, chacun évalué séparément avec des consignes claires.",
+        },
+        {
+          q: "Comment les alertes fonctionnent-elles en cas de coupure réseau ou électrique ?",
+          a: "Les stations locales fonctionnent à l'énergie solaire et communiquent par radio longue portée indépendante du réseau mobile. Les alertes sont aussi envoyées en texte léger.",
+        },
+        {
+          q: "Pourquoi ne pas fusionner inondations et séismes en un seul score ?",
+          a: "Une ville peut subir une crue grave sans activité sismique, ou un séisme par temps sec. Séparer chaque risque évite toute confusion et donne des consignes précises.",
+        },
+        {
+          q: "Faut-il un compte pour demander de l'aide ou voir les conseils ?",
+          a: "Non. Chacun peut envoyer une demande d'urgence sans connexion. Un compte gratuit permet de sauvegarder votre zone et votre langue d'alerte.",
+        },
+      ],
+    },
+    footer: {
+      tagline:
+        "Alerte précoce publique multirisque, signalement communautaire et coordination locale des secours.",
+      bottomLeft: "Des alertes distinctes et claires pour chaque risque naturel.",
+      bottomRight: "MONJED · Service public d'alerte précoce",
+      appBottomLeft: "Les scores de crue et de séisme ne sont jamais mélangés.",
+      appBottomRight: "MONJED · Alerte précoce",
+    },
+  },
+
+  sw: {
+    nav: {
+      hazards: "Hatari",
+      alertPreview: "Mfano wa tahadhari",
+      preparedness: "Maandalizi",
+      coverage: "Mtandao",
+      volunteers: "Wajitoleaji",
+      map: "Ramani",
+      liveHazardMap: "Ramani ya Hatari Moja kwa Moja",
+      report: "Ripoti",
+      trends: "Mwenendo",
+      requestHelp: "Omba msaada",
+      about: "Kuhusu",
+      contact: "Wasiliana",
+      command: "Amri",
+      skipToMain: "Ruka hadi maudhui makuu",
+      openMenu: "Fungua menyu",
+      closeMenu: "Funga menyu",
+      switchLanguage: "Chagua lugha",
+    },
+    auth: {
+      signIn: "Ingia",
+      signInAs: "Ingia kama",
+      member: "Mwananchi",
+      volunteer: "Mjitoleaji",
+      staff: "Msimamizi",
+      updateProfile: "Hariri wasifu",
+      activeDevices: "Vifaa vilivyoingia",
+      signOut: "Toka",
+    },
+    hero: {
+      line1: "Linda kila uhai",
+      beforeWord: "kabla",
+      phrases: [
+        "maji hayajapanda.",
+        "ardhi haijatikisika.",
+        "dhoruba haijafika.",
+        "joto halijazidi.",
+      ],
+      subtitle:
+        "Mfumo wa tahadhari ya mapema kwa nchi zote 54 za Afrika, ukibadilisha taarifa za hali ya hewa na mitetemeko kuwa maonyo wazi kwa lugha nne na uokoaji wa haraka.",
+      primaryCta: "Fungua Ramani ya Hatari",
+      emergencyCta: "Omba Msaada wa Dharura",
+      loadingMap: "Inapakia ramani ya Afrika…",
+    },
+    map: {
+      liveMonitor: "Ufuatiliaji wa Afrika · Nchi 54",
+      syncing: "Inasawazisha nchi 54",
+      snapshotMonitor: "Ufuatiliaji wa kikanda · Hali ya karibuni",
+      activeSuffix: "hai",
+      syncedAgo: (s) => `Imesasishwa ${s}s zilizopita`,
+      liveJustSynced: "Moja kwa moja · Sasa hivi",
+      liveAgo: (s) => `Moja kwa moja · ${s}s`,
+      syncingShort: "Inasawazisha…",
+      snapshotShort: "Hali ya karibuni",
+      all54: "Zote 54",
+      alerts: "Tahadhari",
+      north: "Kaskazini",
+      east: "Mashariki",
+      west: "Magharibi",
+      central: "Kati",
+      southern: "Kusini",
+      findCountry: "Tafuta nchi…",
+      showAll: (n) => `Onyesha zote ${n}`,
+      compact: "Fupisha",
+      hideNames: "Ficha majina",
+      showNames: "Onyesha majina",
+      night: "Usiku",
+      day: "Mchana",
+      reset: "Rudisha",
+      warning: "Onyo",
+      advisory: "Tahadhari",
+      normal: "Kawaida",
+      flood: "Mafuriko",
+      seismic: "Tetemeko",
+      rain24h: "Mvua saa 24",
+      nearbyTremor: "Mtikisiko karibu",
+      recentTremor: "Mtikisiko wa karibuni",
+      kmAway: "km",
+      allNormal: "Nchi zote 54 za Afrika ziko katika hali ya kawaida sasa.",
+      noMatch: "Hakuna nchi iliyopatikana.",
+      refreshAria: "Sasisha taarifa moja kwa moja",
+    },
+    ticker: {
+      statusLive: (count, quakes) => `Nchi ${count} · Mitikisiko ${quakes} (siku 7)`,
+      statusLoading: "Inasawazisha taarifa za kikanda",
+      statusSnapshot: (count) => `Nchi ${count} · Hali ya karibuni`,
+      flood: "Mafuriko",
+      seismic: "Tetemeko",
+      pause: "Simamisha",
+      resume: "Endelea",
+    },
+    hazards: {
+      heading: "Njia sita za hatari, zikiripotiwa tofauti kila wakati.",
+      body: "Utabiri wa hali ya hewa na taarifa za mitetemeko zipo kila mahali, lakini familia na shule hupoteza muda muhimu maonyo yanapochanganywa katika namba moja. MONJED hufuatilia kila hatari kipekee kwa lugha rahisi.",
+      exploreMap: "Chunguza Ramani ya Hatari",
+      regionalHistory: "Historia ya kikanda",
+      items: [
+        {
+          name: "Mafuriko ya mito na ghafla",
+          scope:
+            "Hufuatilia mvua kubwa, kupanda kwa maji ya mito, na barabara zilizojaa maji kwenye kipimo chake maalum.",
+        },
+        {
+          name: "Matetemeko na mitikisiko",
+          scope:
+            "Hufuatilia mitikisiko ya ardhi kipekee bila kuchanganya na hali ya hewa ili maelekezo yawe wazi.",
+        },
+        {
+          name: "Dhoruba kali na upepo mkali",
+          scope:
+            "Hufuatilia dhoruba za ghafla na upepo mkali katika mabonde ya bara na miji ya pwani.",
+        },
+        {
+          name: "Tahadhari za joto kali",
+          scope:
+            "Huonyesha viwango hatari vya joto la mchana pamoja na ushauri wa maji na kujilinda.",
+        },
+        {
+          name: "Maporomoko ya ardhi",
+          scope:
+            "Huashiria unyevu mwingi wa mvua kwenye miteremko mikali na barabara za milimani.",
+        },
+        {
+          name: "Hatari za pwani na mawimbi",
+          scope:
+            "Hutoa taarifa za mapema kwa bandari, fukwe, na makazi ya pwani wakati wa hali mbaya ya hewa.",
+        },
+      ],
+    },
+    alertSim: {
+      heading: "Maonyo wazi ya usalama kwa lugha nne",
+      body: "Tazama jinsi MONJED inavyopanga taarifa rasmi za hatari kwa dharura tofauti, lugha nne, na mahitaji ya upatikanaji ili kila kaya ichukue hatua mara moja.",
+      hazardType: "Aina ya hatari",
+      language: "Lugha",
+      accessibility: "Muundo wa upatikanaji",
+      howAlertsReach: "Jinsi tahadhari zinavyofikia jamii",
+      reach1: "Ujumbe mfupi wa maandishi unaofaa hata simu za kawaida",
+      reach2: "Mabango ya ramani yenye sauti halisi na manukuu ya kuona",
+      reach3: "Husambazwa kupitia vituo vya nishati ya jua na taarifa za mtaa",
+      sampleBulletin: "Mfano wa taarifa",
+      severity: "Ukali",
+      urgency: "Haraka",
+      certainty: "Uhakika",
+      actionWindow: "Muda wa hatua",
+      recommendedSteps: "Hatua za haraka zinazopendekezwa",
+      listen: "Sikiliza tahadhari",
+      stop: "Simamisha sauti",
+      copy: "Nakili taarifa",
+      copied: "Imenakiliwa",
+      voiceBroadcast: "Matangazo ya sauti",
+    },
+    preparedness: {
+      heading: "Kabla ya hatari kufika, wakati wa uokoaji, na baada ya tukio",
+      phases: [
+        {
+          id: "before",
+          label: "Kabla ya tukio",
+          heading: "Jiandae kwa taarifa ya mapema na wazi",
+          body: "Vituo vya ufuatiliaji hutoa tahadhari kabla mito haijafurika, dhoruba kufika, au joto kupanda ili familia na shule zipate muda wa kujiandaa.",
+          steps: [
+            "Angalia viwango vya hatari moja kwa moja kwa mji wako kwenye ramani.",
+            "Kagua mawasiliano ya dharura ya familia, akiba ya maji, na sehemu ya juu iliyo karibu.",
+            "Sajili lugha unayopendelea ili upate tahadhari za haraka mara moja.",
+          ],
+          link: "/map",
+          linkLabel: "Angalia hali ya sasa",
+        },
+        {
+          id: "during",
+          label: "Wakati wa tahadhari",
+          heading: "Kaa salama na ratibu msaada wa haraka",
+          body: "Maelekezo rahisi ya usalama hufika kwenye simu na wavuti huku maombi ya dharura yakiwaongoza wajitoleaji kufikia wanaohitaji msaada.",
+          steps: [
+            "Fuata maelekezo rasmi ya kujikinga au kuhama kwa aina husika ya hatari.",
+            "Ripoti barabara zilizojaa maji, nyaya zilizoanguka, au madaraja yaliyofungwa.",
+            "Tuma ombi la msaada wa dharura bila kuhitaji akaunti.",
+          ],
+          link: "/help",
+          linkLabel: "Fungua msaada wa dharura",
+        },
+        {
+          id: "after",
+          label: "Baada ya tukio",
+          heading: "Saidia urejeshaji na imarisha maandalizi",
+          body: "Ripoti zilizothibitishwa husaidia jamii kufuatilia uharibifu, kuthibitisha barabara salama, na kujiandaa vyema zaidi kwa msimu ujao.",
+          steps: [
+            "Subiri taarifa rasmi ya usalama kabla ya kurudi kwenye majengo yaliyoathirika.",
+            "Angalia historia ya mwenendo wa hatari kujua maeneo yenye matukio ya mara kwa mara.",
+            "Jiunge na mtandao wa wajitoleaji wa eneo lako kuimarisha uokoaji.",
+          ],
+          link: "/trends",
+          linkLabel: "Tazama historia ya hatari",
+        },
+      ],
+    },
+    coverage: {
+      heading: "Imejengwa kuendelea kutoa onyo hata umeme na mitandao ya simu ikikatika.",
+      body: "Dhoruba na mafuriko mara nyingi hukata umeme na minara ya simu wakati taarifa zinapohitajika zaidi. MONJED inaunganisha vituo vya nishati ya jua, ufuatiliaji wa hali ya hewa na mitetemeko, na ripoti za jamii.",
+      stat1Label: "Nishati ya kituo",
+      stat1Value: "Nishati ya jua",
+      stat2Label: "Muendelezo",
+      stat2Value: "Bila mtandao",
+      stat3Label: "Ufuatiliaji",
+      stat3Value: "Hai 24/7",
+      captionLeft: "Mabonde ya mito, pwani, na mikanda ya mitetemeko",
+      captionRight: "Uangalizi endelevu wa kikanda",
+    },
+    assist: {
+      helpHeading: "Unahitaji msaada wa dharura sasa hivi?",
+      helpBody:
+        "Tuma ombi la msaada wa dharura bila kufungua akaunti. Shiriki eneo lako, taja mahitaji ya kiafya au usafiri, na tazama hatua za usalama.",
+      helpCta: "Omba msaada wa dharura",
+      volHeading: "Saidia kulinda mtaa wako.",
+      volBody:
+        "Sajili ujuzi wako, usafiri ulio nao, na eneo lako mara moja. Wajitoleaji waliothibitishwa hupokea majukumu wazi wakazi wanapohitaji msaada.",
+      volCta: "Jiunge kama mjitoleaji",
+    },
+    faq: {
+      heading: "Jinsi MONJED inavyohakikisha maonyo yako wazi na ya kuaminika",
+      items: [
+        {
+          q: "MONJED hufuatilia hatari zipi za asili?",
+          a: "MONJED hufuatilia mafuriko, matetemeko ya ardhi, dhoruba kali, joto kali, maporomoko ya ardhi, na hatari za pwani, kila moja ikipimwa kipekee.",
+        },
+        {
+          q: "Tahadhari huendeleaje kufanya kazi umeme au mtandao wa simu ukikatika?",
+          a: "Vituo vya ufuatiliaji hutumia nishati ya jua na mawasiliano ya redio ya masafa marefu yasiyotegemea umeme au minara ya simu.",
+        },
+        {
+          q: "Kwa nini maonyo ya mafuriko na matetemeko hayachanganywi katika alama moja?",
+          a: "Mji unaweza kukumbwa na mafuriko bila tetemeko, au tetemeko wakati wa kiangazi. Kutenganisha kila hatari huepusha mkanganyiko na kutoa maelekezo sahihi.",
+        },
+        {
+          q: "Je, ninahitaji akaunti ili kuomba msaada wa dharura?",
+          a: "Hapana. Mtu yeyote anaweza kuomba msaada wa dharura bila kuingia. Akaunti ya bure inakusaidia kuhifadhi eneo na lugha yako.",
+        },
+      ],
+    },
+    footer: {
+      tagline:
+        "Mfumo wa umma wa tahadhari ya mapema, ripoti za jamii, na uratibu wa dharura wa ndani.",
+      bottomLeft: "Maonyo tofauti na wazi kwa kila hatari ya asili.",
+      bottomRight: "MONJED · Huduma ya Tahadhari ya Mapema",
+      appBottomLeft: "Alama za mafuriko na matetemeko hazichanganywi kamwe.",
+      appBottomRight: "MONJED · Tahadhari ya Mapema",
+    },
+  },
+};
+
+const LanguageContext = createContext({
+  lang: "en",
+  dir: "ltr",
+  setLang: () => {},
+  t: TRANSLATIONS.en,
+  languages: SITE_LANGUAGES,
+});
+
+function readInitialLang() {
+  if (typeof window === "undefined") return "en";
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved && VALID_CODES.has(saved)) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return "en";
+}
+
+export function LanguageProvider({ children }) {
+  const [lang, setLangState] = useState(readInitialLang);
+
+  const meta =
+    SITE_LANGUAGES.find((item) => item.code === lang) || SITE_LANGUAGES[0];
+
+  useEffect(() => {
+    document.documentElement.lang = meta.code;
+    document.documentElement.dir = meta.dir;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, meta.code);
+    } catch {
+      // ignore storage errors
+    }
+  }, [meta.code, meta.dir]);
+
+  const setLang = (next) => {
+    const normalized = String(next || "en").toLowerCase();
+    if (VALID_CODES.has(normalized)) {
+      setLangState(normalized);
+    }
+  };
+
+  const value = useMemo(
+    () => ({
+      lang: meta.code,
+      dir: meta.dir,
+      setLang,
+      t: TRANSLATIONS[meta.code] || TRANSLATIONS.en,
+      languages: SITE_LANGUAGES,
+    }),
+    [meta.code, meta.dir]
+  );
+
+  return (
+    <LanguageContext.Provider value={value}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useLanguage() {
+  return useContext(LanguageContext);
+}

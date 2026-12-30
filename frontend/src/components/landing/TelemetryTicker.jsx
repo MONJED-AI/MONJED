@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchLiveFeeds, subscribeLiveFeeds } from "../../lib/liveFeeds.js";
 import { ZONES } from "../../data/zones";
+import { useLanguage } from "../../lib/i18n.jsx";
 
 const baseline = ZONES.map((zone) => ({
   ...zone,
@@ -22,6 +23,7 @@ const tone = (level) =>
   })[String(level || "low").toLowerCase()] || "text-teal";
 
 export default function TelemetryTicker() {
+  const { t } = useLanguage();
   const [zones, setZones] = useState(baseline);
   const [feedState, setFeedState] = useState("loading");
   const [quakes7d, setQuakes7d] = useState(0);
@@ -91,10 +93,10 @@ export default function TelemetryTicker() {
   const items = [...zones, ...zones];
   const statusLabel =
     feedState === "connected"
-      ? `${zones.length} nations · ${quakes7d} tremors (7d)`
+      ? t.ticker.statusLive(zones.length, quakes7d)
       : feedState === "loading"
-        ? "Syncing regional feed"
-        : `${zones.length} nations · Recent snapshot`;
+        ? t.ticker.statusLoading
+        : t.ticker.statusSnapshot(zones.length);
 
   return (
     <div
@@ -107,7 +109,7 @@ export default function TelemetryTicker() {
         if (!event.currentTarget.contains(event.relatedTarget)) setHovered(false);
       }}
     >
-      <div className="z-10 flex h-full shrink-0 items-center gap-2 border-r border-line bg-panel px-4 sm:px-5">
+      <div className="z-10 flex h-full shrink-0 items-center gap-2 border-e border-line bg-panel px-4 sm:px-5">
         <span
           className={`h-2 w-2 rounded-full ${
             feedState === "connected" ? "bg-teal" : "bg-warn"
@@ -118,7 +120,7 @@ export default function TelemetryTicker() {
           {statusLabel}
         </span>
       </div>
-      <div className="min-w-0 flex-1 overflow-hidden">
+      <div dir="ltr" className="min-w-0 flex-1 overflow-hidden">
         <div
           className={`flex w-max items-center animate-ticker will-change-transform ${paused ? "ticker-paused" : ""}`}
           style={{ animationDuration: `${Math.max(120, zones.length * 5)}s` }}
@@ -131,12 +133,12 @@ export default function TelemetryTicker() {
             >
               <span className="font-semibold text-bone">{zone.name}</span>
               <span className={`font-medium ${tone(zone.flood_level)}`}>
-                Flood {Math.round(Number(zone.flood_score ?? 0))}
+                {t.ticker.flood} {Math.round(Number(zone.flood_score ?? 0))}
                 {zone.rainfall_24h_mm !== null ? ` (${zone.rainfall_24h_mm} mm)` : ""}
               </span>
               <span className="text-line">/</span>
               <span className={`font-medium ${tone(zone.earthquake_level)}`}>
-                Seismic {Math.round(Number(zone.earthquake_score ?? 0))}
+                {t.ticker.seismic} {Math.round(Number(zone.earthquake_score ?? 0))}
               </span>
               {zone.temperature_c !== null && (
                 <span className="text-slate">
@@ -152,9 +154,9 @@ export default function TelemetryTicker() {
         type="button"
         onClick={() => setUserPaused((value) => !value)}
         aria-label={userPaused ? "Play regional conditions ticker" : "Pause regional conditions ticker"}
-        className="z-10 h-full shrink-0 border-l border-line bg-panel px-4 text-[13px] font-medium text-slate hover:text-bone transition-colors duration-150 ease-monjed"
+        className="z-10 h-full shrink-0 border-s border-line bg-panel px-4 text-[13px] font-medium text-slate hover:text-bone transition-colors duration-150 ease-monjed"
       >
-        {userPaused ? "Play" : "Pause"}
+        {userPaused ? t.ticker.resume : t.ticker.pause}
       </button>
     </div>
   );

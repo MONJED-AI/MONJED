@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Volume2, Square, Copy, Check, Bell, Smartphone, Globe2, Radio } from "lucide-react";
+import { useLanguage } from "../../lib/i18n.jsx";
 
 const HAZARDS = [
   {
@@ -170,13 +171,35 @@ function SegmentedControl({ idPrefix, title, items, active, onChange }) {
 }
 
 export default function AlertSimulator() {
+  const { lang: siteLang, t } = useLanguage();
+  const siteLangCode = siteLang.toUpperCase();
   const [hazard, setHazard] = useState("flood");
-  const [language, setLanguage] = useState("EN");
+  const [overrideLanguage, setOverrideLanguage] = useState(null);
   const [profile, setProfile] = useState("standard");
   const [speaking, setSpeaking] = useState(false);
   const [progress, setProgress] = useState(0);
   const [copied, setCopied] = useState(false);
   const audioRef = useRef(null);
+  const prevSiteLangRef = useRef(siteLangCode);
+
+  useEffect(() => {
+    if (prevSiteLangRef.current !== siteLangCode) {
+      prevSiteLangRef.current = siteLangCode;
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+        audioRef.current = null;
+      }
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+      setOverrideLanguage(null);
+      setSpeaking(false);
+      setProgress(0);
+    }
+  }, [siteLangCode]);
+
+  const language = overrideLanguage || siteLangCode;
 
   const selectedHazard = HAZARDS.find((h) => h.id === hazard) || HAZARDS[0];
   const selectedLanguage =
@@ -215,7 +238,7 @@ export default function AlertSimulator() {
 
   const handleLanguageChange = (next) => {
     stopPlayback();
-    setLanguage(next);
+    setOverrideLanguage(next);
   };
 
   const handleProfileChange = (next) => {
@@ -318,12 +341,10 @@ export default function AlertSimulator() {
           id="alert-simulator-title"
           className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone"
         >
-          Clear safety warnings in four languages
+          {t.alertSim.heading}
         </h2>
         <p className="mt-3 text-base text-slate leading-relaxed">
-          Preview how MONJED formats official hazard bulletins across different
-          emergencies, languages, and accessibility needs so every household
-          gets instructions they can act on immediately.
+          {t.alertSim.body}
         </p>
       </div>
 
@@ -332,21 +353,21 @@ export default function AlertSimulator() {
         <div className="space-y-6">
           <SegmentedControl
             idPrefix="alert-hazard"
-            title="Hazard type"
+            title={t.alertSim.hazardType}
             items={HAZARDS}
             active={hazard}
             onChange={handleHazardChange}
           />
           <SegmentedControl
             idPrefix="alert-lang"
-            title="Language"
+            title={t.alertSim.language}
             items={LANGUAGES}
             active={language}
             onChange={handleLanguageChange}
           />
           <SegmentedControl
             idPrefix="alert-profile"
-            title="Accessibility format"
+            title={t.alertSim.accessibility}
             items={PROFILES}
             active={profile}
             onChange={handleProfileChange}
@@ -354,20 +375,20 @@ export default function AlertSimulator() {
 
           <div className="border-t border-line pt-5 space-y-2.5">
             <p className="text-[13px] font-semibold text-mist">
-              How alerts reach communities
+              {t.alertSim.howAlertsReach}
             </p>
             <ul className="space-y-2 text-[13px] text-slate">
               <li className="flex items-center gap-2.5">
                 <Smartphone size={15} className="shrink-0 text-amber" />
-                <span>Short text bulletins formatted for basic mobile phones</span>
+                <span>{t.alertSim.reach1}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Globe2 size={15} className="shrink-0 text-amber" />
-                <span>Live web map banners with spoken audio and visual captions</span>
+                <span>{t.alertSim.reach2}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Radio size={15} className="shrink-0 text-amber" />
-                <span>Relayed through off-grid field stations and community notices</span>
+                <span>{t.alertSim.reach3}</span>
               </li>
             </ul>
           </div>
@@ -386,7 +407,7 @@ export default function AlertSimulator() {
               {selectedHazard.badge}
             </span>
             <span className="text-[13px] font-medium opacity-95">
-              Sample bulletin · {selectedLanguage.label}
+              {t.alertSim.sampleBulletin} · {selectedLanguage.label}
             </span>
           </div>
 
@@ -394,19 +415,19 @@ export default function AlertSimulator() {
             {/* CAP 3-second scan bar: Severity · Urgency · Certainty · Action window */}
             <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-line pb-4 text-[13px]">
               <div>
-                <dt className="text-slate">Severity</dt>
+                <dt className="text-slate">{t.alertSim.severity}</dt>
                 <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.level}</dd>
               </div>
               <div>
-                <dt className="text-slate">Urgency</dt>
+                <dt className="text-slate">{t.alertSim.urgency}</dt>
                 <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.urgency}</dd>
               </div>
               <div>
-                <dt className="text-slate">Certainty</dt>
+                <dt className="text-slate">{t.alertSim.certainty}</dt>
                 <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.certainty}</dd>
               </div>
               <div>
-                <dt className="text-slate">Action window</dt>
+                <dt className="text-slate">{t.alertSim.actionWindow}</dt>
                 <dd className="mt-0.5 font-semibold text-amber">{selectedHazard.cap.window}</dd>
               </div>
             </dl>
@@ -421,7 +442,7 @@ export default function AlertSimulator() {
 
             <div className="border-t border-line pt-5">
               <p className="text-[13px] font-semibold text-bone">
-                Recommended immediate steps
+                {t.alertSim.recommendedSteps}
               </p>
               <ul className="mt-3 space-y-2 text-sm text-mist">
                 {ACTION_STEPS[hazard].map((step) => (
@@ -443,7 +464,7 @@ export default function AlertSimulator() {
                   className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-[13px] font-semibold text-white hover:bg-amber-bright transition-colors duration-150 ease-monjed"
                 >
                   {speaking ? <Square size={13} /> : <Volume2 size={14} />}
-                  {speaking ? "Stop broadcast" : "Listen to alert"}
+                  {speaking ? t.alertSim.stop : t.alertSim.listen}
                 </button>
                 <button
                   type="button"
@@ -451,7 +472,7 @@ export default function AlertSimulator() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-[13px] font-medium text-mist hover:border-amber hover:text-bone transition-colors duration-150 ease-monjed"
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? "Copied" : "Copy bulletin"}
+                  {copied ? t.alertSim.copied : t.alertSim.copy}
                 </button>
                 {speaking && (
                   <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-amber">
@@ -460,7 +481,7 @@ export default function AlertSimulator() {
                       <span className="w-0.5 h-3.5 rounded-full bg-amber animate-pulse [animation-delay:150ms]" />
                       <span className="w-0.5 h-2.5 rounded-full bg-amber animate-pulse [animation-delay:300ms]" />
                     </span>
-                    Voice broadcast ({selectedLanguage.label})
+                    {t.alertSim.voiceBroadcast} ({selectedLanguage.label})
                   </span>
                 )}
               </div>
