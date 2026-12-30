@@ -248,6 +248,22 @@ const TRANSLATIONS = {
           q: "Do I need an account to check conditions or request emergency help?",
           a: "No. Anyone can request emergency assistance or review preparedness guidance without signing in. Creating a free account lets you save your neighborhood and receive timely alerts in your preferred language.",
         },
+        {
+          q: "How often are live conditions and hazard levels updated?",
+          a: "Weather observations, rainfall accumulation, and regional seismic feeds refresh continuously throughout the day and night. When local field stations or residents report sudden flooding or road closures, updates appear right away.",
+        },
+        {
+          q: "Which languages and accessibility options are supported?",
+          a: "MONJED delivers public alerts in English, Arabic, French, and Swahili. Every warning can be played as a natural spoken voice broadcast, read with clear visual captions, or tailored with practical mobility support steps.",
+        },
+        {
+          q: "How are community ground reports and emergency requests verified?",
+          a: "Incoming help requests and hazard reports are reviewed by trained operations coordinators and nearby verified volunteers so urgent cases receive rapid assistance while duplicate or inaccurate alerts are filtered out.",
+        },
+        {
+          q: "How can municipalities, schools, or industrial sites work with MONJED?",
+          a: "Local governments, factories, campuses, and humanitarian organizations can deploy solar-backed field stations, monitor surrounding risk corridors, and receive direct team alerts by reaching out through our Contact page.",
+        },
       ],
     },
     footer: {
@@ -496,6 +512,22 @@ const TRANSLATIONS = {
         {
           q: "هل أحتاج إلى حساب للتحقق من الحالة أو طلب مساعدة طارئة؟",
           a: "لا. يمكن لأي شخص طلب مساعدة طارئة أو مراجعة إرشادات الاستعداد بدون تسجيل دخول. وإنشاء حساب مجاني يتيح لك حفظ منطقتك وتلقي التنبيهات بلغتك المفضلة.",
+        },
+        {
+          q: "كم مرة يتم تحديث الحالة الحية ومستويات المخاطر؟",
+          a: "تتحدث بيانات الطقس وتراكم الأمطار والنشاط الزلزالي الإقليمي بشكل مستمر على مدار الساعة. وعند وصول بلاغات من المحطات الميدانية أو السكان حول سيول أو طرق مغلقة تظهر التحديثات فوراً.",
+        },
+        {
+          q: "ما اللغات وخيارات إتاحة الوصول المدعومة؟",
+          a: "يقدّم منجد التنبيهات العامة بالعربية والإنجليزية والفرنسية والسواحلية. ويمكن الاستماع لكل تحذير بصوت بشري طبيعي واضح أو قراءته بترجمة مرئية واضحة مع خطوات مخصصة لدعم الحركة.",
+        },
+        {
+          q: "كيف يتم التحقق من البلاغات الميدانية وطلبات المساعدة؟",
+          a: "يراجع منسقو العمليات والمتطوعون المعتمدون البلاغات وطلبات الطوارئ الواردة لضمان توجيه الدعم السريع للحالات الحرجة واستبعاد البلاغات المكررة أو غير الدقيقة.",
+        },
+        {
+          q: "كيف يمكن للبلديات أو المصانع أو المدارس التعاون مع منجد؟",
+          a: "يمكن للجهات الحكومية والمصانع والمدارس والمنظمات الإنسانية تركيب محطات رصد تعمل بالطاقة الشمسية ومراقبة المناطق المحيطة وتلقي تنبيهات مباشرة لفرقها عبر التواصل معنا من صفحة تواصل معنا.",
         },
       ],
     },
@@ -746,6 +778,22 @@ const TRANSLATIONS = {
           q: "Faut-il un compte pour demander de l'aide ou voir les conseils ?",
           a: "Non. Chacun peut envoyer une demande d'urgence sans connexion. Un compte gratuit permet de sauvegarder votre zone et votre langue d'alerte.",
         },
+        {
+          q: "À quelle fréquence les conditions et niveaux de risque sont-ils actualisés ?",
+          a: "Les relevés météo, précipitations et flux sismiques régionaux s'actualisent en continu jour et nuit, complétés immédiatement par les signalements de terrain vérifiés.",
+        },
+        {
+          q: "Quelles langues et options d'accessibilité sont proposées ?",
+          a: "MONJED diffuse les alertes en français, anglais, arabe et swahili, avec diffusion vocale naturelle, sous-titres visuels clairs et consignes adaptées à la mobilité.",
+        },
+        {
+          q: "Comment les signalements locaux et demandes d'aide sont-ils vérifiés ?",
+          a: "Les coordinateurs et volontaires vérifiés examinent les demandes urgentes afin d'orienter rapidement les secours tout en écartant les doublons ou fausses alertes.",
+        },
+        {
+          q: "Comment les municipalités, écoles ou sites industriels peuvent-ils collaborer avec MONJED ?",
+          a: "Les collectivités, entreprises industrielles et organisations locales peuvent déployer des stations solaires et recevoir des alertes dédiées via notre page Contact.",
+        },
       ],
     },
     footer: {
@@ -994,6 +1042,22 @@ const TRANSLATIONS = {
         {
           q: "Je, ninahitaji akaunti ili kuomba msaada wa dharura?",
           a: "Hapana. Mtu yeyote anaweza kuomba msaada wa dharura bila kuingia. Akaunti ya bure inakusaidia kuhifadhi eneo na lugha yako.",
+        },
+        {
+          q: "Taarifa za hali ya hewa na viwango vya hatari husasishwa mara ngapi?",
+          a: "Data za mvua, hali ya hewa, na mitetemeko husasishwa mfululizo mchana na usiku, pamoja na ripoti za haraka kutoka vituo vya eneo na wananchi.",
+        },
+        {
+          q: "Ni lugha zipi na chaguzi zipi za upatikanaji zinazotumika?",
+          a: "MONJED hutoa tahadhari kwa Kiswahili, Kiingereza, Kiarabu, na Kifaransa, ikiwa na matangazo ya sauti ya asili, manukuu ya kuona, na miongozo ya msaada wa usafiri.",
+        },
+        {
+          q: "Ripoti za jamii na maombi ya dharura huthibitishwaje?",
+          a: "Waratibu wa shughuli na wajitoleaji waliothibitishwa hukagua maombi ya dharura ili kuhakikisha msaada wa haraka unafika haraka na kuondoa taarifa zisizo sahihi.",
+        },
+        {
+          q: "Halmashauri, shule, au viwanda vinawezaje kushirikiana na MONJED?",
+          a: "Serikali za mitaa, viwanda, shule, na mashirika ya kibinadamu yanaweza kufunga vituo vya nishati ya jua na kupokea maonyo ya moja kwa moja kupitia ukurasa wetu wa Wasiliana.",
         },
       ],
     },

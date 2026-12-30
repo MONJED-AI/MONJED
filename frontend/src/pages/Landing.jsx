@@ -465,38 +465,104 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* Practical FAQ */}
+          {/* Practical FAQ with smooth Framer Motion accordion & scroll reveal */}
           <div className="max-w-3xl">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-bone">
               {t.faq.heading}
             </h2>
-            <div className="mt-6 divide-y divide-line border-y border-line">
+            <div className="mt-7 divide-y divide-line border-y border-line">
               {t.faq.items.map((item, i) => {
                 const on = faqOpen === i;
+                const num = String(i + 1).padStart(2, "0");
                 return (
-                  <div key={item.q}>
+                  <motion.div
+                    key={item.q}
+                    initial={reduced ? false : { opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{
+                      duration: 0.35,
+                      delay: reduced ? 0 : Math.min(i * 0.045, 0.28),
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className={`transition-colors duration-200 ease-monjed ${
+                      on ? "bg-panel/65" : "hover:bg-panel/35"
+                    }`}
+                  >
                     <button
                       type="button"
-                      className="flex w-full items-center justify-between gap-4 py-4.5 text-start"
+                      className="group flex w-full items-center justify-between gap-4 px-3 sm:px-4 py-4.5 text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-amber/70 rounded-lg"
                       onClick={() => setFaqOpen(on ? -1 : i)}
                       aria-expanded={on}
                     >
-                      <span className="text-base font-semibold text-bone">
-                        {item.q}
+                      <span className="flex items-center gap-3.5 min-w-0">
+                        <span
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-semibold tabular-nums transition-colors duration-200 ease-monjed ${
+                            on
+                              ? "bg-amber text-white"
+                              : "bg-raised text-slate group-hover:text-bone"
+                          }`}
+                        >
+                          {num}
+                        </span>
+                        <span
+                          className={`text-base font-semibold transition-colors duration-200 ease-monjed ${
+                            on ? "text-amber" : "text-bone group-hover:text-amber"
+                          }`}
+                        >
+                          {item.q}
+                        </span>
                       </span>
-                      <ChevronDown
-                        size={18}
-                        className={`shrink-0 text-slate transition-transform duration-200 ease-monjed ${
-                          on ? "rotate-180" : ""
+                      <motion.span
+                        animate={{ rotate: on ? 180 : 0 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors duration-200 ease-monjed ${
+                          on
+                            ? "bg-amber/15 text-amber"
+                            : "text-slate group-hover:bg-raised group-hover:text-bone"
                         }`}
-                      />
+                      >
+                        <ChevronDown size={17} />
+                      </motion.span>
                     </button>
-                    {on && (
-                      <p className="pb-5 text-sm leading-relaxed text-mist">
-                        {item.a}
-                      </p>
-                    )}
-                  </div>
+
+                    <AnimatePresence initial={false}>
+                      {on && (
+                        <motion.div
+                          key="faq-body"
+                          initial={
+                            reduced
+                              ? { opacity: 1 }
+                              : { height: 0, opacity: 0 }
+                          }
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={
+                            reduced
+                              ? { opacity: 0 }
+                              : { height: 0, opacity: 0 }
+                          }
+                          transition={{
+                            duration: 0.28,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                          className="overflow-hidden"
+                        >
+                          <motion.p
+                            initial={reduced ? false : { y: -6, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={reduced ? undefined : { y: -4, opacity: 0 }}
+                            transition={{
+                              duration: 0.22,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="ps-[3.4rem] pe-4 sm:pe-6 pb-5 pt-0.5 text-sm leading-relaxed text-mist"
+                          >
+                            {item.a}
+                          </motion.p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
                 );
               })}
             </div>
