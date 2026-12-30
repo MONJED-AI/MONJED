@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Menu,
@@ -116,6 +117,13 @@ const NAV = [
   { to: "/volunteer", label: "Volunteers", hash: false },
 ];
 
+const HERO_PHRASES = [
+  "the waters rise.",
+  "the earth shakes.",
+  "the storm arrives.",
+  "the heat peaks.",
+];
+
 export default function Landing() {
   const { isSignedIn } = useAuth();
   const mapTo = isSignedIn ? "/map" : "/login";
@@ -124,6 +132,7 @@ export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [faqOpen, setFaqOpen] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const [phraseIndex, setPhraseIndex] = useState(0);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -132,16 +141,54 @@ export default function Landing() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  useEffect(() => {
+    if (reduced) return undefined;
+    const id = setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % HERO_PHRASES.length);
+    }, 3400);
+    return () => clearInterval(id);
+  }, [reduced]);
+
+  const activePhrase = HERO_PHRASES[reduced ? 0 : phraseIndex];
+
   const heroLead = (
-    <div>
-      <h1 className="font-display text-[2.35rem] sm:text-[3.1rem] lg:text-[3.55rem] font-bold leading-[1.04] tracking-[-0.03em] text-bone">
-        Clear warnings across 54 African nations before hazards strike.
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <h1 className="font-display text-[2.45rem] sm:text-[3.2rem] lg:text-[3.65rem] font-bold leading-[1.06] tracking-[-0.03em] text-bone">
+        <span className="block">Protect every life</span>
+        <span className="block mt-1">
+          before{" "}
+          <span className="relative inline-grid align-bottom overflow-hidden pb-1">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={activePhrase}
+                initial={reduced ? false : { y: "72%", opacity: 0 }}
+                animate={{ y: "0%", opacity: 1 }}
+                exit={reduced ? undefined : { y: "-72%", opacity: 0 }}
+                transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                className="relative inline-block text-amber"
+              >
+                {activePhrase}
+                <motion.span
+                  aria-hidden="true"
+                  initial={reduced ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute left-0 right-0 bottom-0 h-[3px] origin-left rounded-full bg-amber/40"
+                />
+              </motion.span>
+            </AnimatePresence>
+          </span>
+        </span>
       </h1>
 
       <p className="mt-5 text-base sm:text-[1.0625rem] leading-relaxed text-mist max-w-lg">
-        MONJED tracks floods, earthquakes, storms, heat, and landslides
-        separately, delivering plain-language alerts in four languages and
-        coordinating local help.
+        Continental early warning across all 54 African nations, turning live
+        weather and seismic signals into clear four-language alerts and local
+        rescue.
       </p>
 
       <div className="mt-7 flex flex-wrap items-center gap-5">
@@ -168,7 +215,7 @@ export default function Landing() {
           Request emergency help
         </Link>
       </div>
-    </div>
+    </motion.div>
   );
 
   return (
@@ -281,7 +328,7 @@ export default function Landing() {
       </header>
 
       {/* HERO: FULL-BLEED CONTINENTAL STAGE EXTENDING TO Y=0 */}
-      <section className="relative bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#d8e8fd_0%,#edf3fb_46%,#f4f7fb_100%)] dark:bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#13284f_0%,#0b1730_52%,#09101d_100%)]">
+      <section className="relative bg-[radial-gradient(ellipse_80%_72%_at_72%_40%,#cedff4_0%,#dfe9f5_48%,#e9eff6_100%)] dark:bg-[radial-gradient(ellipse_78%_68%_at_72%_40%,#13284f_0%,#0b1730_52%,#09101d_100%)]">
         <Suspense fallback={<HeroFallback heroLead={heroLead} />}>
           <HolographicGlobe3D reduced={reduced} heroLead={heroLead} />
         </Suspense>

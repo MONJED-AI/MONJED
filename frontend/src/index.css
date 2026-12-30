@@ -7,18 +7,18 @@
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* MONJED Brand Palette: Soft Daylight Canvas & Cobalt Blue (WCAG AA >= 4.5:1) */
-  --color-night: #f4f7fb;
-  --color-panel: #ffffff;
-  --color-raised: #e8eef8;
-  --color-line: #ccd6e6;
-  --color-bone: #0b1324;
-  --color-mist: #243247;
-  --color-slate: #3d4d63;
-  --color-muted: #506077;
+  /* MONJED Brand Palette: Calm Slate-Mist Daylight & Cobalt Blue (WCAG AA >= 4.5:1) */
+  --color-night: #e9eff6;
+  --color-panel: #f4f7fb;
+  --color-raised: #dce5f1;
+  --color-line: #c2cfe0;
+  --color-bone: #0d1829;
+  --color-mist: #24344c;
+  --color-slate: #3d4f68;
+  --color-muted: #4b5e78;
   --color-amber: #1d4ed8;
   --color-amber-bright: #1e40af;
-  --color-ink: #ffffff;
+  --color-ink: #f8fafc;
   --color-crimson: #b91c3c;
   --color-teal: #0f766e;
   --color-warn: #a14908;
