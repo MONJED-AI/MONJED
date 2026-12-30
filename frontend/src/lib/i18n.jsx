@@ -51,7 +51,7 @@ const TRANSLATIONS = {
         "the heat peaks.",
       ],
       subtitle:
-        "Real-time early warning across Africa, turning live weather and seismic signals into clear multilingual alerts and rapid local rescue.",
+        "Real-time early warning across Africa, turning live weather and seismic signals into clear multilingual alerts and rapid local rescue so families and responders can act in time.",
       primaryCta: "Open Live Hazard Map",
       emergencyCta: "Request Emergency Help",
       loadingMap: "Loading live continental view…",
@@ -300,7 +300,7 @@ const TRANSLATIONS = {
         "تشتد الحرارة.",
       ],
       subtitle:
-        "إنذار مبكر حيّ على امتداد القارة الأفريقية، يحوّل إشارات الطقس والزلازل اللحظية إلى تنبيهات واضحة متعددة اللغات واستجابة إنقاذ فورية.",
+        "إنذار مبكر حيّ على امتداد القارة الأفريقية، يحوّل إشارات الطقس والزلازل اللحظية إلى تنبيهات واضحة متعددة اللغات واستجابة إنقاذ فورية تحمي الأسر والمجتمعات في الوقت المناسب.",
       primaryCta: "افتح خريطة المخاطر الحية",
       emergencyCta: "اطلب مساعدة طارئة",
       loadingMap: "جاري تحميل خريطة أفريقيا الحية…",
@@ -549,7 +549,7 @@ const TRANSLATIONS = {
         "la chaleur culmine.",
       ],
       subtitle:
-        "Alerte précoce en direct à travers toute l'Afrique, transformant les signaux météo et sismiques en alertes multilingues claires et secours rapides.",
+        "Alerte précoce en direct à travers toute l'Afrique, transformant les signaux météo et sismiques en alertes multilingues claires et secours rapides pour protéger chaque famille à temps.",
       primaryCta: "Ouvrir la carte en direct",
       emergencyCta: "Demander une aide d'urgence",
       loadingMap: "Chargement de la carte continentale…",
@@ -798,7 +798,7 @@ const TRANSLATIONS = {
         "joto halijazidi.",
       ],
       subtitle:
-        "Tahadhari ya mapema moja kwa moja barani Afrika, ikibadilisha ishara za hali ya hewa na mitetemeko kuwa maonyo wazi ya lugha nyingi na uokoaji wa haraka.",
+        "Tahadhari ya mapema moja kwa moja barani Afrika, ikibadilisha ishara za hali ya hewa na mitetemeko kuwa maonyo wazi ya lugha nyingi na uokoaji wa haraka kulinda familia kwa wakati.",
       primaryCta: "Fungua Ramani ya Hatari",
       emergencyCta: "Omba Msaada wa Dharura",
       loadingMap: "Inapakia ramani ya Afrika…",
