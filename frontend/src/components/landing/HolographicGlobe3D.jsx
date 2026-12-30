@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RefreshCw, Search } from "lucide-react";
 import { fetchLiveFeeds } from "../../lib/liveFeeds.js";
 import { ZONES } from "../../data/zones.js";
@@ -163,6 +163,123 @@ function computePolygonCenter(geom) {
   return best;
 }
 
+/**
+ * Isolated 1-second live UTC + sync-age indicator so ticking every second
+ * never forces a re-render of the 54-country SVG map or scrollable dock.
+ */
+const LiveStatusClock = memo(function LiveStatusClock({
+  isLive,
+  lastSyncedAt,
+  alertCount,
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const utc = new Date(now).toISOString().slice(11, 19);
+  const ageSec = lastSyncedAt
+    ? Math.max(0, Math.floor((now - lastSyncedAt) / 1000))
+    : null;
+  return (
+    <span className="text-[13px] text-slate tabular-nums">
+      {utc} UTC · {alertCount} active
+      {isLive && ageSec !== null ? ` · Synced ${ageSec}s ago` : ""}
+    </span>
+  );
+});
+
+const LiveFreshnessLabel = memo(function LiveFreshnessLabel({
+  status,
+  lastSyncedAt,
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (status !== "live") return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [status]);
+
+  if (status !== "live") {
+    return status === "syncing" ? "Syncing…" : "Snapshot";
+  }
+  const ageSec = lastSyncedAt
+    ? Math.max(0, Math.floor((now - lastSyncedAt) / 1000))
+    : 0;
+  return ageSec <= 2 ? "Live · Just synced" : `Live · ${ageSec}s ago`;
+});
+
+const CountryDockGrid = memo(function CountryDockGrid({
+  visibleCountries,
+  activeCode,
+  regionFilter,
+  heroLead,
+  onSelect,
+}) {
+  if (visibleCountries.length === 0) {
+    return (
+      <div className="py-4 text-center text-sm text-slate">
+        {regionFilter === "Alerts"
+          ? "All 54 African countries are currently at normal conditions."
+          : "No matching country found."}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={
+        heroLead
+          ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5"
+          : "grid grid-cols-2 sm:grid-cols-3 gap-1.5"
+      }
+    >
+      {visibleCountries.map((node) => {
+        const active = node.code === activeCode;
+        const badgeText = node.nearest_quake
+          ? `M${node.nearest_quake.magnitude}`
+          : node.temperature_c !== null
+            ? `${Math.round(node.temperature_c)}°C`
+            : "";
+        return (
+          <button
+            key={node.code}
+            type="button"
+            onClick={() => onSelect(node)}
+            aria-pressed={active}
+            className={`min-w-0 rounded-lg border px-2.5 py-2 text-left transition-[background-color,border-color,color] duration-150 ease-monjed ${
+              active
+                ? "border-amber/60 bg-amber/10 text-bone"
+                : "border-transparent bg-panel/60 text-mist hover:border-line hover:bg-raised/70 hover:text-bone"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-1.5">
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: pinCssForNode(node) }}
+                />
+                <span className="text-[13px] font-semibold text-bone truncate">
+                  {node.name}
+                </span>
+              </span>
+              {badgeText && (
+                <span
+                  className={`shrink-0 text-[13px] tabular-nums ${
+                    node.nearest_quake ? "text-warn font-semibold" : "text-slate"
+                  }`}
+                >
+                  {badgeText}
+                </span>
+              )}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+});
+
 export default function HolographicGlobe3D({
   reduced = false,
   selectedCode = "EG",
@@ -186,11 +303,7 @@ export default function HolographicGlobe3D({
   });
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const [syncPulse, setSyncPulse] = useState(false);
-  const [nowTick, setNowTick] = useState(() => Date.now());
-  const utcClock = useMemo(
-    () => new Date(nowTick).toISOString().slice(11, 19),
-    [nowTick]
-  );
+  const syncTimerRef = useRef(null);
 
   // Smooth interactive pan & zoom viewport in SVG map coordinates
   const [view, setView] = useState({ x: 0, y: 0, w: MAP_W, h: MAP_H });
@@ -278,13 +391,6 @@ export default function HolographicGlobe3D({
     };
   }, []);
 
-  useEffect(() => {
-    const id = setInterval(() => {
-      setNowTick(Date.now());
-    }, 1000);
-    return () => clearInterval(id);
-  }, []);
-
   const syncLiveFeeds = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
     try {
@@ -315,7 +421,8 @@ export default function HolographicGlobe3D({
       });
       setLastSyncedAt(Date.now());
       setSyncPulse(true);
-      setTimeout(() => setSyncPulse(false), 1200);
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = setTimeout(() => setSyncPulse(false), 1200);
     } catch {
       setLiveMeta((prev) =>
         prev.status === "live" ? prev : { ...prev, status: "offline" }
@@ -343,6 +450,7 @@ export default function HolographicGlobe3D({
     return () => {
       clearTimeout(initial);
       clearInterval(timer);
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [syncLiveFeeds]);
@@ -515,16 +623,6 @@ export default function HolographicGlobe3D({
 
   const isLive = liveMeta.status === "live";
   const topQuake = liveMeta.quakes[0] || null;
-  const syncAgeSec = lastSyncedAt
-    ? Math.max(0, Math.floor((nowTick - lastSyncedAt) / 1000))
-    : null;
-  const freshnessText = !isLive
-    ? liveMeta.status === "syncing"
-      ? "Syncing…"
-      : "Snapshot"
-    : syncAgeSec === null || syncAgeSec <= 2
-      ? "Live · Just synced"
-      : `Live · ${syncAgeSec}s ago`;
   const statusHeadline = isLive
     ? "Africa live monitor · 54 countries"
     : liveMeta.status === "syncing"
@@ -535,8 +633,8 @@ export default function HolographicGlobe3D({
     <div
       className={
         heroLead
-          ? "relative h-[420px] sm:h-[490px] lg:h-[535px] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#072642] shadow-lg"
-          : "relative h-[380px] sm:h-[430px] w-full overflow-hidden bg-[#072642]"
+          ? "relative h-[420px] sm:h-[490px] lg:h-[535px] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#072642] shadow-lg [contain:layout_paint]"
+          : "relative h-[380px] sm:h-[430px] w-full overflow-hidden bg-[#072642] [contain:layout_paint]"
       }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -675,7 +773,7 @@ export default function HolographicGlobe3D({
           })}
         </g>
 
-        {/* 4. Live Monitoring Station Beacons & Animated Alert / Seismic Ripples */}
+        {/* 4. GPU-Composited Live Monitoring Station Beacons & Seismic Ripples */}
         <g>
           {sectors.map((node, idx) => {
             const cx = projX(node.lng);
@@ -707,26 +805,17 @@ export default function HolographicGlobe3D({
                     ? 14
                     : 11.5) / zoomRatio;
 
-            // Deterministic organic phase staggering so stations ripple live across Africa
-            const phaseOffset = ((idx * 0.41) % 3.6).toFixed(2);
-            const pulseDur =
-              pal.level === "high"
-                ? "1.9s"
-                : pal.level === "medium" || isSelected
-                  ? "2.3s"
-                  : "3.4s";
-            const maxWaveR =
-              (isSelected
-                ? 24
-                : pal.level === "high"
-                  ? 23
-                  : pal.level === "medium"
-                    ? 19.5
-                    : 15.5) / zoomRatio;
+            // Deterministic organic phase staggering via GPU CSS animationDelay
+            const phaseSec = ((idx * 0.41) % 3.4).toFixed(2);
+            const urgent = alert || isSelected || isHovered;
+            const waveClass = urgent
+              ? "monjed-beacon-wave-alert"
+              : "monjed-beacon-wave";
 
             return (
               <g
                 key={`pin-${node.code}`}
+                transform={`translate(${cx} ${cy})`}
                 opacity={inFilter || isSelected || isHovered ? 1 : 0.34}
                 className="cursor-pointer"
                 onMouseEnter={() => setHoveredCode(node.code)}
@@ -743,94 +832,54 @@ export default function HolographicGlobe3D({
 
                 {/* Ambient luminous halo */}
                 <circle
-                  cx={cx}
-                  cy={cy}
+                  cx="0"
+                  cy="0"
                   r={rGlow}
                   fill={`url(#${pal.glowId})`}
+                  className={!reduced ? "monjed-beacon-glow" : undefined}
+                  style={!reduced ? { animationDelay: `-${phaseSec}s` } : undefined}
                   pointerEvents="none"
-                >
-                  {!reduced && (
-                    <animate
-                      attributeName="opacity"
-                      values={alert || isSelected ? "0.65;1;0.65" : "0.5;0.92;0.5"}
-                      dur={pulseDur}
-                      begin={`${phaseOffset}s`}
-                      repeatCount="indefinite"
-                    />
-                  )}
-                </circle>
+                />
 
-                {/* Primary live radar sonar wave on ALL 54 stations */}
+                {/* Primary GPU-composited radar sonar wave on ALL 54 stations */}
                 {!reduced && (inFilter || isSelected || isHovered) && (
                   <circle
-                    cx={cx}
-                    cy={cy}
+                    cx="0"
+                    cy="0"
                     r={rDot}
                     fill="none"
                     stroke={isSelected ? "#ffffff" : pal.ring}
-                    strokeWidth={(alert || isSelected ? 2.1 : 1.6) / zoomRatio}
+                    strokeWidth={urgent ? 1.9 : 1.4}
+                    vectorEffect="non-scaling-stroke"
+                    className={waveClass}
+                    style={{ animationDelay: `-${phaseSec}s` }}
                     pointerEvents="none"
-                  >
-                    <animate
-                      attributeName="r"
-                      from={rDot}
-                      to={maxWaveR}
-                      dur={pulseDur}
-                      begin={`${phaseOffset}s`}
-                      calcMode="spline"
-                      keySplines="0.16 1 0.3 1"
-                      keyTimes="0;1"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="opacity"
-                      values={alert || isSelected ? "0.92;0.45;0" : "0.78;0.32;0"}
-                      keyTimes="0;0.55;1"
-                      dur={pulseDur}
-                      begin={`${phaseOffset}s`}
-                      repeatCount="indefinite"
-                    />
-                  </circle>
+                  />
                 )}
 
                 {/* Secondary harmonic wave for active Alerts, Selected, or Hovered */}
-                {!reduced && (alert || isSelected || isHovered) && (
+                {!reduced && urgent && (
                   <circle
-                    cx={cx}
-                    cy={cy}
+                    cx="0"
+                    cy="0"
                     r={rDot}
                     fill="none"
                     stroke={pal.ring}
-                    strokeWidth={1.7 / zoomRatio}
+                    strokeWidth={1.6}
+                    vectorEffect="non-scaling-stroke"
+                    className="monjed-beacon-wave-alert"
+                    style={{
+                      animationDelay: `-${(parseFloat(phaseSec) + 1.05).toFixed(2)}s`,
+                    }}
                     pointerEvents="none"
-                  >
-                    <animate
-                      attributeName="r"
-                      from={rDot}
-                      to={maxWaveR * 1.12}
-                      dur={pulseDur}
-                      begin={`${(parseFloat(phaseOffset) + 1.05).toFixed(2)}s`}
-                      calcMode="spline"
-                      keySplines="0.16 1 0.3 1"
-                      keyTimes="0;1"
-                      repeatCount="indefinite"
-                    />
-                    <animate
-                      attributeName="opacity"
-                      values="0.85;0.35;0"
-                      keyTimes="0;0.55;1"
-                      dur={pulseDur}
-                      begin={`${(parseFloat(phaseOffset) + 1.05).toFixed(2)}s`}
-                      repeatCount="indefinite"
-                    />
-                  </circle>
+                  />
                 )}
 
                 {/* Crisp white targeting lock ring on selected/hovered station */}
                 {(isSelected || isHovered) && (
                   <circle
-                    cx={cx}
-                    cy={cy}
+                    cx="0"
+                    cy="0"
                     r={rDot + 3.2 / zoomRatio}
                     fill="none"
                     stroke="#ffffff"
@@ -843,8 +892,8 @@ export default function HolographicGlobe3D({
 
                 {/* Solid vivid core station dot with crisp rim */}
                 <circle
-                  cx={cx}
-                  cy={cy}
+                  cx="0"
+                  cy="0"
                   r={rDot}
                   fill={pal.core}
                   stroke="#ffffff"
@@ -853,8 +902,8 @@ export default function HolographicGlobe3D({
 
                 {/* Luminous inner beacon highlight */}
                 <circle
-                  cx={cx - rDot * 0.22}
-                  cy={cy - rDot * 0.22}
+                  cx={-rDot * 0.22}
+                  cy={-rDot * 0.22}
                   r={rDot * 0.36}
                   fill={pal.highlight}
                   opacity="0.92"
@@ -864,19 +913,19 @@ export default function HolographicGlobe3D({
             );
           })}
 
-          {/* Animated USGS Live Seismic Epicenter Shockwaves */}
+          {/* GPU-Composited USGS Live Seismic Epicenter Shockwaves */}
           <g pointerEvents="none">
             {liveMeta.quakes.slice(0, 14).map((ev, idx) => {
               const cx = projX(ev.lng);
               const cy = projY(ev.lat);
               const qColor = ev.magnitude >= 5.5 ? "#ef4444" : "#f59e0b";
               const baseR = (5.5 + Math.max(0, ev.magnitude - 2) * 1.5) / zoomRatio;
-              const beginDelay = `${((idx * 0.53) % 2.4).toFixed(2)}s`;
+              const beginDelay = `-${((idx * 0.53) % 2.4).toFixed(2)}s`;
               return (
-                <g key={ev.id}>
+                <g key={ev.id} transform={`translate(${cx} ${cy})`}>
                   <circle
-                    cx={cx}
-                    cy={cy}
+                    cx="0"
+                    cy="0"
                     r={baseR}
                     fill="none"
                     stroke={qColor}
@@ -885,37 +934,20 @@ export default function HolographicGlobe3D({
                   />
                   {!reduced && (
                     <circle
-                      cx={cx}
-                      cy={cy}
+                      cx="0"
+                      cy="0"
                       r={baseR}
                       fill="none"
                       stroke={qColor}
-                      strokeWidth={1.6 / zoomRatio}
-                    >
-                      <animate
-                        attributeName="r"
-                        from={baseR * 0.75}
-                        to={baseR * 2.15}
-                        dur="2.4s"
-                        begin={beginDelay}
-                        calcMode="spline"
-                        keySplines="0.16 1 0.3 1"
-                        keyTimes="0;1"
-                        repeatCount="indefinite"
-                      />
-                      <animate
-                        attributeName="opacity"
-                        from="0.88"
-                        to="0"
-                        dur="2.4s"
-                        begin={beginDelay}
-                        repeatCount="indefinite"
-                      />
-                    </circle>
+                      strokeWidth={1.5}
+                      vectorEffect="non-scaling-stroke"
+                      className="monjed-quake-wave"
+                      style={{ animationDelay: beginDelay }}
+                    />
                   )}
                   <circle
-                    cx={cx}
-                    cy={cy}
+                    cx="0"
+                    cy="0"
                     r={2.4 / zoomRatio}
                     fill={qColor}
                     stroke="#ffffff"
@@ -970,7 +1002,7 @@ export default function HolographicGlobe3D({
       </svg>
 
       {/* Top-Right Crisp Map Controls */}
-      <div className="absolute right-3 top-3 flex items-center overflow-hidden rounded-lg border border-line bg-panel/92 backdrop-blur-md divide-x divide-line text-[13px] font-medium text-bone shadow-sm">
+      <div className="absolute right-3 top-3 flex items-center overflow-hidden rounded-lg border border-line bg-panel/95 divide-x divide-line text-[13px] font-medium text-bone shadow-sm">
         <button
           type="button"
           onClick={() => adjustZoom(0.75)}
@@ -1011,7 +1043,7 @@ export default function HolographicGlobe3D({
       </div>
 
       {/* Bottom-Left Live Country Readout */}
-      <div className="pointer-events-none absolute left-3 bottom-3 max-w-[300px] rounded-xl border border-line bg-panel/94 backdrop-blur-md px-4 py-3 shadow-sm">
+      <div className="pointer-events-none absolute left-3 bottom-3 max-w-[300px] rounded-xl border border-line bg-panel/96 px-4 py-3 shadow-md">
         <p className="flex items-center gap-2 text-[13px] text-slate tabular-nums">
           <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
             {isLive && !reduced && (
@@ -1026,7 +1058,11 @@ export default function HolographicGlobe3D({
             />
           </span>
           <span>
-            {displayNode.region} · {freshnessText}
+            {displayNode.region} ·{" "}
+            <LiveFreshnessLabel
+              status={liveMeta.status}
+              lastSyncedAt={lastSyncedAt}
+            />
           </span>
         </p>
         <p className="mt-0.5 text-base font-bold text-bone">
@@ -1055,7 +1091,7 @@ export default function HolographicGlobe3D({
       </div>
 
       {/* Bottom-Right Legend */}
-      <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3.5 rounded-lg border border-line bg-panel/92 backdrop-blur-md px-3.5 py-2 text-[13px] font-medium text-mist">
+      <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3.5 rounded-lg border border-line bg-panel/95 px-3.5 py-2 text-[13px] font-medium text-mist shadow-sm">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-3 w-3 rounded-full bg-[#ef4444] ring-2 ring-[#ef4444]/30" /> Warning
         </span>
@@ -1073,7 +1109,7 @@ export default function HolographicGlobe3D({
     <div
       className={
         heroLead
-          ? "border-t border-line/80 bg-panel/85 backdrop-blur-md"
+          ? "border-t border-line/80 bg-panel"
           : "border-t border-line bg-panel"
       }
     >
@@ -1097,9 +1133,11 @@ export default function HolographicGlobe3D({
               </span>
               {statusHeadline}
             </span>
-            <span className="text-[13px] text-slate tabular-nums">
-              {utcClock} UTC · {alertCount} active{isLive && syncAgeSec !== null ? ` · Synced ${syncAgeSec}s ago` : ""}
-            </span>
+            <LiveStatusClock
+              isLive={isLive}
+              lastSyncedAt={lastSyncedAt}
+              alertCount={alertCount}
+            />
             <button
               type="button"
               onClick={() => void syncLiveFeeds(true)}
@@ -1159,66 +1197,15 @@ export default function HolographicGlobe3D({
           </div>
         </div>
 
-        {/* All 54 African Countries — Full Names */}
-        <div className="max-h-[144px] overflow-y-auto border-t border-line/80 pb-3 pt-2">
-          {visibleCountries.length === 0 ? (
-            <div className="py-4 text-center text-sm text-slate">
-              {regionFilter === "Alerts"
-                ? "All 54 African countries are currently at normal conditions."
-                : "No matching country found."}
-            </div>
-          ) : (
-            <div
-              className={
-                heroLead
-                  ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5"
-                  : "grid grid-cols-2 sm:grid-cols-3 gap-1.5"
-              }
-            >
-              {visibleCountries.map((node) => {
-                const active = node.code === activeNode.code;
-                const badgeText = node.nearest_quake
-                  ? `M${node.nearest_quake.magnitude}`
-                  : node.temperature_c !== null
-                    ? `${Math.round(node.temperature_c)}°C`
-                    : "";
-                return (
-                  <button
-                    key={node.code}
-                    type="button"
-                    onClick={() => focusNode(node)}
-                    aria-pressed={active}
-                    className={`min-w-0 rounded-lg border px-2.5 py-2 text-left transition-[background-color,border-color,color] duration-150 ease-monjed ${
-                      active
-                        ? "border-amber/60 bg-amber/10 text-bone"
-                        : "border-transparent bg-panel/60 text-mist hover:border-line hover:bg-raised/70 hover:text-bone"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="inline-flex items-center gap-1.5 min-w-0">
-                        <span
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: pinCssForNode(node) }}
-                        />
-                        <span className="text-[13px] font-semibold text-bone truncate">
-                          {node.name}
-                        </span>
-                      </span>
-                      {badgeText && (
-                        <span
-                          className={`shrink-0 text-[13px] tabular-nums ${
-                            node.nearest_quake ? "text-warn font-semibold" : "text-slate"
-                          }`}
-                        >
-                          {badgeText}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+        {/* All 54 African Countries — Smooth GPU-isolated scroll container */}
+        <div className="monjed-scroll max-h-[176px] overflow-y-auto overscroll-contain border-t border-line/80 pb-3 pt-2 pr-1 [contain:layout_paint]">
+          <CountryDockGrid
+            visibleCountries={visibleCountries}
+            activeCode={activeNode.code}
+            regionFilter={regionFilter}
+            heroLead={heroLead}
+            onSelect={focusNode}
+          />
         </div>
       </div>
     </div>
