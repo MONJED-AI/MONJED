@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowUp,
   Menu,
   X,
   ChevronDown,
@@ -570,54 +571,142 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CLEAN INSTITUTIONAL FOOTER */}
-      <footer className="border-t border-line bg-panel">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-12">
-          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+      {/* ANIMATED INSTITUTIONAL FOOTER */}
+      <footer className="relative overflow-hidden border-t border-line bg-panel">
+        {/* Animated top telemetry horizon light sweep */}
+        {!reduced && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden"
+          >
+            <div className="footer-horizon-sweep h-full w-1/3 bg-gradient-to-r from-transparent via-amber to-transparent" />
+          </div>
+        )}
+
+        {/* Calm drifting seismic/coastal horizon contour ribbon */}
+        <div
+          aria-hidden="true"
+          dir="ltr"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 overflow-hidden opacity-[0.14] dark:opacity-[0.16]"
+        >
+          <div
+            className={`flex w-[200%] h-full ${reduced ? "" : "footer-wave-drift"}`}
+          >
+            {[0, 1].map((idx) => (
+              <svg
+                key={idx}
+                viewBox="0 0 1200 120"
+                preserveAspectRatio="none"
+                className="w-1/2 h-full shrink-0"
+              >
+                <path
+                  d="M0,78 C150,42 300,104 450,70 C600,36 750,98 900,66 C1050,38 1125,84 1200,78"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="text-amber"
+                />
+                <path
+                  d="M0,96 C180,68 320,114 500,88 C680,62 840,108 1020,84 C1110,72 1160,90 1200,96"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  className="text-teal"
+                />
+              </svg>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-8 py-12">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6"
+          >
             <div>
-              <MonjedLogo size="md" tone="inherit" className="text-bone" />
+              <div className="relative inline-flex items-center">
+                {!reduced && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -start-1.5 top-1/2 -translate-y-1/2 h-11 w-11 rounded-full border border-amber/35 animate-ping opacity-35"
+                  />
+                )}
+                <MonjedLogo size="md" tone="inherit" className="text-bone" />
+              </div>
               <p className="mt-3 max-w-sm text-sm text-slate leading-relaxed">
                 {t.footer.tagline}
               </p>
             </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-mist">
-              <Link
-                to={mapTo}
-                state={mapState}
-                className="hover:text-amber transition-colors duration-150 ease-monjed"
-              >
-                {t.nav.liveHazardMap}
-              </Link>
-              <Link
-                to="/about"
-                className="hover:text-amber transition-colors duration-150 ease-monjed"
-              >
-                {t.nav.about}
-              </Link>
-              <Link
-                to="/volunteer"
-                className="hover:text-amber transition-colors duration-150 ease-monjed"
-              >
-                {t.nav.volunteers}
-              </Link>
-              <Link
-                to="/help"
-                className="hover:text-amber transition-colors duration-150 ease-monjed"
-              >
-                {t.nav.requestHelp}
-              </Link>
-              <Link
-                to="/contact"
-                className="hover:text-amber transition-colors duration-150 ease-monjed"
-              >
-                {t.nav.contact}
-              </Link>
+
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm font-medium text-mist">
+              {[
+                { to: mapTo, state: mapState, label: t.nav.liveHazardMap },
+                { to: "/about", label: t.nav.about },
+                { to: "/volunteer", label: t.nav.volunteers },
+                { to: "/help", label: t.nav.requestHelp },
+                { to: "/contact", label: t.nav.contact },
+              ].map((item, idx) => (
+                <motion.div
+                  key={item.to}
+                  initial={reduced ? false : { opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: 0.35,
+                    delay: reduced ? 0 : 0.06 + idx * 0.045,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  <Link
+                    to={item.to}
+                    state={item.state}
+                    className="group relative inline-flex py-1 hover:text-amber transition-[color,transform] duration-150 ease-monjed hover:-translate-y-0.5"
+                  >
+                    <span>{item.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[2px] origin-start scale-x-0 rounded-full bg-amber transition-transform duration-200 ease-monjed group-hover:scale-x-100"
+                    />
+                  </Link>
+                </motion.div>
+              ))}
             </div>
-          </div>
-          <div className="mt-10 pt-6 border-t border-line flex flex-col sm:flex-row justify-between gap-3 text-[13px] text-slate">
-            <span>{t.footer.bottomLeft}</span>
-            <span>{t.footer.bottomRight}</span>
-          </div>
+          </motion.div>
+
+          <motion.div
+            initial={reduced ? false : { opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.45, delay: reduced ? 0 : 0.14 }}
+            className="mt-10 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px] text-slate"
+          >
+            <span className="inline-flex items-center gap-2">
+              <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+                {!reduced && (
+                  <span className="absolute inline-flex h-full w-full rounded-full bg-[#10b981] animate-ping opacity-70" />
+                )}
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10b981]" />
+              </span>
+              {t.footer.bottomLeft}
+            </span>
+
+            <div className="flex items-center gap-4">
+              <span>{t.footer.bottomRight}</span>
+              <a
+                href="#top"
+                aria-label="Back to top"
+                className="group inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-night/40 text-mist hover:border-amber/60 hover:text-amber transition-[color,border-color,transform] duration-150 ease-monjed hover:-translate-y-0.5"
+              >
+                <ArrowUp
+                  size={14}
+                  className="transition-transform duration-150 ease-monjed group-hover:-translate-y-0.5"
+                />
+              </a>
+            </div>
+          </motion.div>
         </div>
       </footer>
     </div>

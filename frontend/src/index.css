@@ -150,6 +150,42 @@ body {
   animation: sos-wave 1.8s cubic-bezier(0.2, 0.7, 0.3, 1) 0.6s infinite;
 }
 
+@keyframes footer-horizon-sweep {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(320%);
+    opacity: 0;
+  }
+}
+
+@keyframes footer-wave-drift {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.footer-horizon-sweep {
+  animation: footer-horizon-sweep 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.footer-wave-drift {
+  animation: footer-wave-drift 22s linear infinite;
+  will-change: transform;
+}
+
 /* Smooth GPU-composited scrollbar for 54-country dock */
 .monjed-scroll {
   scroll-behavior: auto;
@@ -200,7 +236,9 @@ body {
   .animate-ping,
   .animate-pulse,
   .sos-wave-outer,
-  .sos-wave-inner {
+  .sos-wave-inner,
+  .footer-horizon-sweep,
+  .footer-wave-drift {
     animation: none !important;
   }
 }
