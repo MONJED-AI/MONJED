@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchLiveFeeds } from "../../lib/liveFeeds.js";
+import { fetchLiveFeeds, subscribeLiveFeeds } from "../../lib/liveFeeds.js";
 import { ZONES } from "../../data/zones";
 
 const baseline = ZONES.map((zone) => ({
@@ -30,41 +30,47 @@ export default function TelemetryTicker() {
 
   useEffect(() => {
     let active = true;
+
+    const applyPayload = (payload) => {
+      if (!active || !Array.isArray(payload?.zones) || payload.zones.length === 0) {
+        return;
+      }
+      const liveByZone = new Map(
+        payload.zones.map((row) => [
+          String(row.code || row.zone_id || "").toUpperCase(),
+          row,
+        ])
+      );
+      const merged = baseline.map((base) => {
+        const liveRow = liveByZone.get(base.code);
+        if (!liveRow) return base;
+        return {
+          ...base,
+          flood_score: liveRow.flood_score ?? 0,
+          flood_level: liveRow.flood_level || "low",
+          earthquake_score: liveRow.earthquake_score ?? 0,
+          earthquake_level: liveRow.earthquake_level || "low",
+          rainfall_24h_mm: liveRow.rainfall_24h_mm ?? null,
+          temperature_c: liveRow.temperature_c ?? null,
+        };
+      });
+      setZones(merged);
+      setQuakes7d(payload.feeds?.seismic?.events_7d ?? 0);
+      setFeedState(
+        payload.source === "live_scientific_feeds" ? "connected" : "snapshot"
+      );
+    };
+
+    const unsubscribe = subscribeLiveFeeds(applyPayload);
     fetchLiveFeeds()
-      .then((payload) => {
-        if (!active || !Array.isArray(payload?.zones) || payload.zones.length === 0) {
-          return;
-        }
-        const liveByZone = new Map(
-          payload.zones.map((row) => [
-            String(row.code || row.zone_id || "").toUpperCase(),
-            row,
-          ])
-        );
-        const merged = baseline.map((base) => {
-          const liveRow = liveByZone.get(base.code);
-          if (!liveRow) return base;
-          return {
-            ...base,
-            flood_score: liveRow.flood_score ?? 0,
-            flood_level: liveRow.flood_level || "low",
-            earthquake_score: liveRow.earthquake_score ?? 0,
-            earthquake_level: liveRow.earthquake_level || "low",
-            rainfall_24h_mm: liveRow.rainfall_24h_mm ?? null,
-            temperature_c: liveRow.temperature_c ?? null,
-          };
-        });
-        setZones(merged);
-        setQuakes7d(payload.feeds?.seismic?.events_7d ?? 0);
-        setFeedState(
-          payload.source === "live_scientific_feeds" ? "connected" : "snapshot"
-        );
-      })
+      .then(applyPayload)
       .catch(() => {
         if (active) setFeedState("snapshot");
       });
+
     return () => {
       active = false;
+      unsubscribe();
     };
   }, []);
 

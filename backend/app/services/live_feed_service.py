@@ -29,7 +29,7 @@ from app.services.flood_risk import calculate_flood_risk
 
 logger = logging.getLogger(__name__)
 
-CACHE_TTL_SECONDS = int(os.getenv("LIVE_FEED_CACHE_TTL_SEC", "120"))
+CACHE_TTL_SECONDS = int(os.getenv("LIVE_FEED_CACHE_TTL_SEC", "45"))
 UPSTREAM_TIMEOUT_SECONDS = float(os.getenv("LIVE_FEED_TIMEOUT_SEC", "9.0"))
 SEISMIC_SEARCH_RADIUS_KM = 600.0
 

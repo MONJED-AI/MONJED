@@ -32,7 +32,7 @@ const LAT_MIN = -38;
 const LAT_MAX = 39;
 const MAP_W = (LON_MAX - LON_MIN) * 10; // 840
 const MAP_H = (LAT_MAX - LAT_MIN) * 10; // 770
-const AUTO_REFRESH_MS = 90_000;
+const AUTO_REFRESH_MS = 30_000;
 
 const SHORT_LABELS = {
   CD: "DR Congo",
@@ -75,11 +75,37 @@ function isAlertCountry(node) {
   return severityLevel(node) !== "low";
 }
 
-function pinCssForNode(node) {
+function pinPaletteForNode(node) {
   const lvl = severityLevel(node);
-  if (lvl === "high") return "#e11d48";
-  if (lvl === "medium" || lvl === "watch") return "#d97706";
-  return "#0d9488";
+  if (lvl === "high") {
+    return {
+      core: "#ef4444",
+      ring: "#fb7185",
+      highlight: "#ffe4e6",
+      glowId: "stationGlowHigh",
+      level: "high",
+    };
+  }
+  if (lvl === "medium" || lvl === "watch") {
+    return {
+      core: "#f59e0b",
+      ring: "#fbbf24",
+      highlight: "#fef3c7",
+      glowId: "stationGlowWarn",
+      level: "medium",
+    };
+  }
+  return {
+    core: "#10b981",
+    ring: "#34d399",
+    highlight: "#d1fae5",
+    glowId: "stationGlowNormal",
+    level: "low",
+  };
+}
+
+function pinCssForNode(node) {
+  return pinPaletteForNode(node).core;
 }
 
 function geomToSvgPath(geom) {
@@ -158,8 +184,12 @@ export default function HolographicGlobe3D({
     quakes7d: 0,
     quakes: [],
   });
-  const [utcClock, setUtcClock] = useState(() =>
-    new Date().toISOString().slice(11, 19)
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [syncPulse, setSyncPulse] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const utcClock = useMemo(
+    () => new Date(nowTick).toISOString().slice(11, 19),
+    [nowTick]
   );
 
   // Smooth interactive pan & zoom viewport in SVG map coordinates
@@ -250,7 +280,7 @@ export default function HolographicGlobe3D({
 
   useEffect(() => {
     const id = setInterval(() => {
-      setUtcClock(new Date().toISOString().slice(11, 19));
+      setNowTick(Date.now());
     }, 1000);
     return () => clearInterval(id);
   }, []);
@@ -283,6 +313,9 @@ export default function HolographicGlobe3D({
         quakes7d: data.feeds?.seismic?.events_7d ?? quakes.length,
         quakes,
       });
+      setLastSyncedAt(Date.now());
+      setSyncPulse(true);
+      setTimeout(() => setSyncPulse(false), 1200);
     } catch {
       setLiveMeta((prev) =>
         prev.status === "live" ? prev : { ...prev, status: "offline" }
@@ -301,9 +334,16 @@ export default function HolographicGlobe3D({
         void syncLiveFeeds(true);
       }
     }, AUTO_REFRESH_MS);
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        void syncLiveFeeds(false);
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
     return () => {
       clearTimeout(initial);
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, [syncLiveFeeds]);
 
@@ -424,8 +464,14 @@ export default function HolographicGlobe3D({
       if (!inFilter && !isSelected && !isHovered) continue;
 
       const center = centerMap.get(node.code);
-      const x = center ? center.x : projX(node.lng);
-      const y = center ? center.y : projY(node.lat);
+      const pinX = projX(node.lng);
+      const pinY = projY(node.lat);
+      const x = center ? center.x : pinX;
+      let y = center ? center.y : pinY;
+      // Keep crisp country names clear of the larger animated station beacon
+      if (Math.hypot(x - pinX, y - pinY) < 15 * invZoom) {
+        y = pinY - (pinY > 36 ? 12.5 : -13.5) * invZoom;
+      }
       const span = center?.span ?? 4;
 
       const text = SHORT_LABELS[node.code] || node.name;
@@ -469,6 +515,16 @@ export default function HolographicGlobe3D({
 
   const isLive = liveMeta.status === "live";
   const topQuake = liveMeta.quakes[0] || null;
+  const syncAgeSec = lastSyncedAt
+    ? Math.max(0, Math.floor((nowTick - lastSyncedAt) / 1000))
+    : null;
+  const freshnessText = !isLive
+    ? liveMeta.status === "syncing"
+      ? "Syncing…"
+      : "Snapshot"
+    : syncAgeSec === null || syncAgeSec <= 2
+      ? "Live · Just synced"
+      : `Live · ${syncAgeSec}s ago`;
   const statusHeadline = isLive
     ? "Africa live monitor · 54 countries"
     : liveMeta.status === "syncing"
@@ -501,6 +557,21 @@ export default function HolographicGlobe3D({
           <radialGradient id="africaVignette" cx="50%" cy="50%" r="65%">
             <stop offset="68%" stopColor="#041224" stopOpacity="0" />
             <stop offset="100%" stopColor="#041224" stopOpacity="0.45" />
+          </radialGradient>
+          <radialGradient id="stationGlowNormal" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#34d399" stopOpacity="0.9" />
+            <stop offset="45%" stopColor="#10b981" stopOpacity="0.42" />
+            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="stationGlowWarn" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fde68a" stopOpacity="0.95" />
+            <stop offset="45%" stopColor="#f59e0b" stopOpacity="0.5" />
+            <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="stationGlowHigh" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fda4af" stopOpacity="0.98" />
+            <stop offset="45%" stopColor="#ef4444" stopOpacity="0.58" />
+            <stop offset="100%" stopColor="#ef4444" stopOpacity="0" />
           </radialGradient>
         </defs>
 
@@ -604,72 +675,256 @@ export default function HolographicGlobe3D({
           })}
         </g>
 
-        {/* 4. Live Monitoring Station Dots & Active Alert / Seismic Pulse Rings */}
-        <g pointerEvents="none">
-          {sectors.map((node) => {
+        {/* 4. Live Monitoring Station Beacons & Animated Alert / Seismic Ripples */}
+        <g>
+          {sectors.map((node, idx) => {
             const cx = projX(node.lng);
             const cy = projY(node.lat);
-            const color = pinCssForNode(node);
+            const pal = pinPaletteForNode(node);
             const isSelected = node.code === activeCode;
+            const isHovered = node.code === hoveredCode;
             const alert = isAlertCountry(node);
-            const rDot = (isSelected ? 4.2 : alert ? 3.4 : 2.3) / zoomRatio;
+            const inFilter =
+              regionFilter === "All" ||
+              (regionFilter === "Alerts"
+                ? alert
+                : node.region === regionFilter);
+
+            const baseDot = isSelected || isHovered
+              ? 6.4
+              : pal.level === "high"
+                ? 6.0
+                : pal.level === "medium"
+                  ? 5.3
+                  : 4.5;
+            const rDot = baseDot / zoomRatio;
+            const rGlow =
+              (isSelected || isHovered
+                ? 17
+                : pal.level === "high"
+                  ? 16
+                  : pal.level === "medium"
+                    ? 14
+                    : 11.5) / zoomRatio;
+
+            // Deterministic organic phase staggering so stations ripple live across Africa
+            const phaseOffset = ((idx * 0.41) % 3.6).toFixed(2);
+            const pulseDur =
+              pal.level === "high"
+                ? "1.9s"
+                : pal.level === "medium" || isSelected
+                  ? "2.3s"
+                  : "3.4s";
+            const maxWaveR =
+              (isSelected
+                ? 24
+                : pal.level === "high"
+                  ? 23
+                  : pal.level === "medium"
+                    ? 19.5
+                    : 15.5) / zoomRatio;
+
             return (
-              <g key={`pin-${node.code}`}>
-                {(isSelected || alert) && !reduced && (
+              <g
+                key={`pin-${node.code}`}
+                opacity={inFilter || isSelected || isHovered ? 1 : 0.34}
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredCode(node.code)}
+                onMouseLeave={() =>
+                  setHoveredCode((prev) => (prev === node.code ? null : prev))
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (dragRef.current.moved > 6) return;
+                  focusNode(node);
+                }}
+              >
+                <title>{`${node.name} (${node.city}) · Flood ${node.flood_score} · Seismic ${node.earthquake_score}`}</title>
+
+                {/* Ambient luminous halo */}
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={rGlow}
+                  fill={`url(#${pal.glowId})`}
+                  pointerEvents="none"
+                >
+                  {!reduced && (
+                    <animate
+                      attributeName="opacity"
+                      values={alert || isSelected ? "0.65;1;0.65" : "0.5;0.92;0.5"}
+                      dur={pulseDur}
+                      begin={`${phaseOffset}s`}
+                      repeatCount="indefinite"
+                    />
+                  )}
+                </circle>
+
+                {/* Primary live radar sonar wave on ALL 54 stations */}
+                {!reduced && (inFilter || isSelected || isHovered) && (
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={10 / zoomRatio}
+                    r={rDot}
                     fill="none"
-                    stroke={color}
-                    strokeWidth={1.6 / zoomRatio}
-                    opacity="0.75"
+                    stroke={isSelected ? "#ffffff" : pal.ring}
+                    strokeWidth={(alert || isSelected ? 2.1 : 1.6) / zoomRatio}
+                    pointerEvents="none"
                   >
                     <animate
                       attributeName="r"
-                      from={4 / zoomRatio}
-                      to={16 / zoomRatio}
-                      dur="2s"
+                      from={rDot}
+                      to={maxWaveR}
+                      dur={pulseDur}
+                      begin={`${phaseOffset}s`}
+                      calcMode="spline"
+                      keySplines="0.16 1 0.3 1"
+                      keyTimes="0;1"
                       repeatCount="indefinite"
                     />
                     <animate
                       attributeName="opacity"
-                      from="0.85"
-                      to="0"
-                      dur="2s"
+                      values={alert || isSelected ? "0.92;0.45;0" : "0.78;0.32;0"}
+                      keyTimes="0;0.55;1"
+                      dur={pulseDur}
+                      begin={`${phaseOffset}s`}
                       repeatCount="indefinite"
                     />
                   </circle>
                 )}
+
+                {/* Secondary harmonic wave for active Alerts, Selected, or Hovered */}
+                {!reduced && (alert || isSelected || isHovered) && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={rDot}
+                    fill="none"
+                    stroke={pal.ring}
+                    strokeWidth={1.7 / zoomRatio}
+                    pointerEvents="none"
+                  >
+                    <animate
+                      attributeName="r"
+                      from={rDot}
+                      to={maxWaveR * 1.12}
+                      dur={pulseDur}
+                      begin={`${(parseFloat(phaseOffset) + 1.05).toFixed(2)}s`}
+                      calcMode="spline"
+                      keySplines="0.16 1 0.3 1"
+                      keyTimes="0;1"
+                      repeatCount="indefinite"
+                    />
+                    <animate
+                      attributeName="opacity"
+                      values="0.85;0.35;0"
+                      keyTimes="0;0.55;1"
+                      dur={pulseDur}
+                      begin={`${(parseFloat(phaseOffset) + 1.05).toFixed(2)}s`}
+                      repeatCount="indefinite"
+                    />
+                  </circle>
+                )}
+
+                {/* Crisp white targeting lock ring on selected/hovered station */}
+                {(isSelected || isHovered) && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={rDot + 3.2 / zoomRatio}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth={1.4 / zoomRatio}
+                    strokeDasharray={`${3.5 / zoomRatio} ${2.2 / zoomRatio}`}
+                    opacity="0.95"
+                    pointerEvents="none"
+                  />
+                )}
+
+                {/* Solid vivid core station dot with crisp rim */}
                 <circle
                   cx={cx}
                   cy={cy}
                   r={rDot}
-                  fill={color}
+                  fill={pal.core}
                   stroke="#ffffff"
-                  strokeWidth={0.9 / zoomRatio}
+                  strokeWidth={(isSelected || isHovered ? 1.8 : 1.35) / zoomRatio}
+                />
+
+                {/* Luminous inner beacon highlight */}
+                <circle
+                  cx={cx - rDot * 0.22}
+                  cy={cy - rDot * 0.22}
+                  r={rDot * 0.36}
+                  fill={pal.highlight}
+                  opacity="0.92"
+                  pointerEvents="none"
                 />
               </g>
             );
           })}
 
-          {liveMeta.quakes.slice(0, 14).map((ev) => {
-            const cx = projX(ev.lng);
-            const cy = projY(ev.lat);
-            const qColor = ev.magnitude >= 6.0 ? "#e11d48" : "#f59e0b";
-            return (
-              <circle
-                key={ev.id}
-                cx={cx}
-                cy={cy}
-                r={(5 + Math.max(0, ev.magnitude - 2) * 1.4) / zoomRatio}
-                fill="none"
-                stroke={qColor}
-                strokeWidth={1.6 / zoomRatio}
-                opacity="0.85"
-              />
-            );
-          })}
+          {/* Animated USGS Live Seismic Epicenter Shockwaves */}
+          <g pointerEvents="none">
+            {liveMeta.quakes.slice(0, 14).map((ev, idx) => {
+              const cx = projX(ev.lng);
+              const cy = projY(ev.lat);
+              const qColor = ev.magnitude >= 5.5 ? "#ef4444" : "#f59e0b";
+              const baseR = (5.5 + Math.max(0, ev.magnitude - 2) * 1.5) / zoomRatio;
+              const beginDelay = `${((idx * 0.53) % 2.4).toFixed(2)}s`;
+              return (
+                <g key={ev.id}>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={baseR}
+                    fill="none"
+                    stroke={qColor}
+                    strokeWidth={1.7 / zoomRatio}
+                    opacity="0.72"
+                  />
+                  {!reduced && (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={baseR}
+                      fill="none"
+                      stroke={qColor}
+                      strokeWidth={1.6 / zoomRatio}
+                    >
+                      <animate
+                        attributeName="r"
+                        from={baseR * 0.75}
+                        to={baseR * 2.15}
+                        dur="2.4s"
+                        begin={beginDelay}
+                        calcMode="spline"
+                        keySplines="0.16 1 0.3 1"
+                        keyTimes="0;1"
+                        repeatCount="indefinite"
+                      />
+                      <animate
+                        attributeName="opacity"
+                        from="0.88"
+                        to="0"
+                        dur="2.4s"
+                        begin={beginDelay}
+                        repeatCount="indefinite"
+                      />
+                    </circle>
+                  )}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={2.4 / zoomRatio}
+                    fill={qColor}
+                    stroke="#ffffff"
+                    strokeWidth={0.8 / zoomRatio}
+                  />
+                </g>
+              );
+            })}
+          </g>
         </g>
 
         {/* 5. Razor-Sharp Native SVG Vector Country Labels */}
@@ -757,8 +1012,22 @@ export default function HolographicGlobe3D({
 
       {/* Bottom-Left Live Country Readout */}
       <div className="pointer-events-none absolute left-3 bottom-3 max-w-[300px] rounded-xl border border-line bg-panel/94 backdrop-blur-md px-4 py-3 shadow-sm">
-        <p className="text-[13px] text-slate tabular-nums">
-          {displayNode.region} · {isLive ? "Live" : "Updating"}
+        <p className="flex items-center gap-2 text-[13px] text-slate tabular-nums">
+          <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+            {isLive && !reduced && (
+              <span
+                className="absolute inline-flex h-full w-full rounded-full animate-ping opacity-75"
+                style={{ backgroundColor: pinCssForNode(displayNode) }}
+              />
+            )}
+            <span
+              className="relative inline-flex h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: pinCssForNode(displayNode) }}
+            />
+          </span>
+          <span>
+            {displayNode.region} · {freshnessText}
+          </span>
         </p>
         <p className="mt-0.5 text-base font-bold text-bone">
           {displayNode.name}
@@ -788,13 +1057,13 @@ export default function HolographicGlobe3D({
       {/* Bottom-Right Legend */}
       <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3.5 rounded-lg border border-line bg-panel/92 backdrop-blur-md px-3.5 py-2 text-[13px] font-medium text-mist">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#e11d48]" /> Warning
+          <span className="h-3 w-3 rounded-full bg-[#ef4444] ring-2 ring-[#ef4444]/30" /> Warning
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#d97706]" /> Advisory
+          <span className="h-3 w-3 rounded-full bg-[#f59e0b] ring-2 ring-[#f59e0b]/30" /> Advisory
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#0d9488]" /> Normal
+          <span className="h-3 w-3 rounded-full bg-[#10b981] ring-2 ring-[#10b981]/30" /> Normal
         </span>
       </div>
     </div>
@@ -812,13 +1081,24 @@ export default function HolographicGlobe3D({
         <div className="flex flex-wrap items-center justify-between gap-3 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-bone">
-              <span
-                className={`h-2 w-2 rounded-full ${isLive ? "bg-teal" : "bg-warn"}`}
-              />
+              <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+                {isLive && !reduced && (
+                  <span
+                    className={`absolute inline-flex h-full w-full rounded-full bg-[#10b981] animate-ping ${
+                      syncPulse ? "opacity-95" : "opacity-65"
+                    }`}
+                  />
+                )}
+                <span
+                  className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                    isLive ? "bg-[#10b981]" : "bg-[#f59e0b]"
+                  }`}
+                />
+              </span>
               {statusHeadline}
             </span>
             <span className="text-[13px] text-slate tabular-nums">
-              {utcClock} UTC · {alertCount} active
+              {utcClock} UTC · {alertCount} active{isLive && syncAgeSec !== null ? ` · Synced ${syncAgeSec}s ago` : ""}
             </span>
             <button
               type="button"
