@@ -17,6 +17,7 @@ import {
   FileWarning,
   ArrowRight,
   Box,
+  Brain,
 } from "lucide-react";
 import { useAuth } from "../lib/auth.jsx";
 import {
@@ -34,6 +35,7 @@ import RiskBadge from "../components/ui/RiskBadge.jsx";
 import ExportReportMenu from "../components/ui/ExportReportMenu.jsx";
 import FloodAssessPanel from "../components/FloodAssessPanel.jsx";
 import LoRaSecurityPanel from "../components/LoRaSecurityPanel.jsx";
+import AiIntelligencePanel from "../components/AiIntelligencePanel.jsx";
 import DashboardShell from "../components/DashboardShell.jsx";
 import {
   exportToCSV,
@@ -365,6 +367,7 @@ export default function AdminPage() {
       count: volunteers.length,
     },
     { id: "engine", label: "Flood engine", icon: Waves },
+    { id: "ai-intelligence", label: "AI intelligence", icon: Brain },
     { id: "lora-security", label: "LoRa security", icon: Shield },
     { id: "rescue-robot", label: "Rescue robot twin", icon: Box },
   ];
@@ -377,6 +380,7 @@ export default function AdminPage() {
     users: "Platform users",
     network: "Volunteer network",
     engine: "Flood engine",
+    "ai-intelligence": "AI Intelligence & Guardrail Center",
     "lora-security": "LoRa & IoT Security Shield",
     "rescue-robot": "Rescue robot twin",
   };
@@ -1152,6 +1156,8 @@ export default function AdminPage() {
           <FloodAssessPanel allowPipeline />
         </div>
       )}
+
+      {section === "ai-intelligence" && <AiIntelligencePanel />}
 
       {section === "lora-security" && <LoRaSecurityPanel />}
     </DashboardShell>

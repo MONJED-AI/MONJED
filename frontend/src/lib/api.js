@@ -574,6 +574,23 @@ export function simulateLoRaAttack(payload) {
   return post("/lora/simulate-attack", payload);
 }
 
+/** MONJED AI Intelligence Center */
+export function getAiStatus() {
+  return get("/ai/status");
+}
+
+export function aiAnalyzeReport(payload) {
+  return post("/ai/analyze-report", payload);
+}
+
+export function aiComposeAlert(payload) {
+  return post("/ai/compose-alert", payload);
+}
+
+export function aiFormatAlert(payload) {
+  return post("/ai/format-alert", payload);
+}
+
 export const api = {
   get,
   post,
@@ -639,6 +656,11 @@ export const api = {
   rotateLoRaDeviceSecret,
   listLoRaSecurityEvents,
   simulateLoRaAttack,
+
+  getAiStatus,
+  aiAnalyzeReport,
+  aiComposeAlert,
+  aiFormatAlert,
 };
 
 export default api;

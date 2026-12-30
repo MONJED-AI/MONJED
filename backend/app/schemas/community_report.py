@@ -20,6 +20,10 @@ class HazardType(str, Enum):
 
     flood = "flood"
     earthquake = "earthquake"
+    storm = "storm"
+    heat = "heat"
+    landslide = "landslide"
+    coastal = "coastal"
     unknown = "unknown"
 
 
@@ -33,6 +37,7 @@ class AnalysisSource(str, Enum):
     """
 
     OPENAI = "OPENAI"
+    DETERMINISTIC = "DETERMINISTIC"
 
 
 # ============================================================
@@ -176,6 +181,43 @@ class CommunityReportAnalysis(BaseModel):
         default="1.0",
         description=(
             "Version of the analysis pipeline used."
+        ),
+    )
+
+    # --------------------------------------------------------
+    # Multilingual & Safety Enrichment (Optional, Additive)
+    # --------------------------------------------------------
+
+    detected_language: str | None = Field(
+        default=None,
+        description=(
+            "Detected report language code (en, ar, fr, sw)."
+        ),
+    )
+
+    urgency_score: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Extraction-level urgency score derived only from "
+            "reported signals (NOT scientific hazard risk)."
+        ),
+    )
+
+    extracted_entities: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description=(
+            "Structured entities extracted from the report "
+            "(locations, people_counts, needs)."
+        ),
+    )
+
+    injection_detected: bool = Field(
+        default=False,
+        description=(
+            "Whether prompt-injection directives were detected "
+            "and redacted in the raw report text."
         ),
     )
 

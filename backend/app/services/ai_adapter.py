@@ -32,46 +32,32 @@ Production safety:
 
 from copy import deepcopy
 
+from AI.ai_alert.constants import (
+    SUPPORTED_ACCESSIBILITY_NEEDS as _CANONICAL_ACCESSIBILITY_NEEDS,
+    SUPPORTED_DECISION_STATUSES as _CANONICAL_DECISION_STATUSES,
+    SUPPORTED_HAZARDS as _CANONICAL_HAZARDS,
+    SUPPORTED_LANGUAGES as _CANONICAL_LANGUAGES,
+    SUPPORTED_RISK_LEVELS as _CANONICAL_RISK_LEVELS,
+)
+
 
 # ============================================================
 # CONSTANTS
 # ============================================================
 
-SUPPORTED_LANGUAGES = {
-    "en",
-    "ar",
-    "fr",
-    "sw",
-}
+SUPPORTED_LANGUAGES = set(_CANONICAL_LANGUAGES)
 
 
-SUPPORTED_HAZARDS = {
-    "flood",
-    "earthquake",
-}
+SUPPORTED_HAZARDS = set(_CANONICAL_HAZARDS)
 
 
-VALID_RISK_LEVELS = {
-    "low",
-    "moderate",
-    "high",
-    "critical",
-}
+VALID_RISK_LEVELS = set(_CANONICAL_RISK_LEVELS)
 
 
-VALID_ACCESSIBILITY_NEEDS = {
-    "mobility",
-    "visual",
-    "hearing",
-    "cognitive",
-}
+VALID_ACCESSIBILITY_NEEDS = set(_CANONICAL_ACCESSIBILITY_NEEDS)
 
 
-VALID_DECISION_STATUSES = {
-    "no_adjustment",
-    "action_adjusted",
-    "human_review_required",
-}
+VALID_DECISION_STATUSES = set(_CANONICAL_DECISION_STATUSES)
 
 
 # ============================================================

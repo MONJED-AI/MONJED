@@ -33,6 +33,7 @@ from app.routers.dashboard import router as dashboard_router
 from app.routers.rescue_robot import router as rescue_robot_router
 from app.routers.lora_gateway import router as lora_gateway_router
 from app.routers.sms import router as sms_router
+from app.routers.ai_intelligence import router as ai_intelligence_router
 
 from app.routers import users
 from app.routers import auth
@@ -47,6 +48,7 @@ from app.services.auth_service import validate_auth_configuration
 from app.services.email_service import email_provider_status
 from app.services import lora_security
 from app.services.rate_limiter import rate_limiter_stats
+from AI.ai_alert.prompt_guard import get_prompt_guard_telemetry
 
 from app.services.sms.config import (
     AFRICAS_TALKING_API_KEY,
@@ -258,6 +260,7 @@ app.include_router(dashboard_router)
 app.include_router(rescue_robot_router)
 app.include_router(lora_gateway_router)
 app.include_router(sms_router)
+app.include_router(ai_intelligence_router)
 app.include_router(users.router)
 app.include_router(auth.router)
 
@@ -348,6 +351,7 @@ def security_posture():
     """Public-safe zero-trust security posture telemetry (zero secrets or PII)."""
     lora_ov = lora_security.get_security_overview()
     rl = rate_limiter_stats()
+    pg = get_prompt_guard_telemetry()
     return {
         "service": "MONJED Cyber-Defense Shield",
         "threat_level": lora_ov.threat_level,
@@ -388,6 +392,16 @@ def security_posture():
                 "status": "active",
                 "detail": "AI is strictly prohibited from mutating severity or thresholds.",
             },
+            {
+                "id": "prompt_injection_guard",
+                "name": "Multilingual Pre-LLM Prompt-Injection Guard (EN/AR/FR/SW)",
+                "status": "active",
+                "detail": (
+                    f"Scanned {pg['total_scans']} untrusted fields; "
+                    f"redacted {pg['redacted_spans_total']} injection spans across "
+                    f"{pg['injections_detected']} flagged inputs."
+                ),
+            },
         ],
         "metrics": {
             "active_lora_nodes": lora_ov.active_devices,
@@ -395,5 +409,8 @@ def security_posture():
             "blocked_spoofing": lora_ov.blocked_spoofing_attempts,
             "blocked_replay": lora_ov.blocked_replay_attempts,
             "blocked_dos": lora_ov.blocked_dos_attempts + rl["blocked_requests"],
+            "prompt_guard_scans": pg["total_scans"],
+            "prompt_guard_injections_detected": pg["injections_detected"],
+            "prompt_guard_redacted_spans": pg["redacted_spans_total"],
         },
     }

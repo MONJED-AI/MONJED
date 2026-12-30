@@ -81,6 +81,10 @@ from AI.ai_alert.alert_service import (
     generate_alert,
 )
 
+from AI.ai_alert.failsafe_composer import (
+    compose_failsafe_alert,
+)
+
 from app.services.persistence_service import (
     safe_persist_assessment,
 )
@@ -554,13 +558,30 @@ def add_ai_alert(
 
     # The deterministic risk/decision pipeline remains available if the AI
     # provider is unavailable, rate-limited, or returns invalid output.
+    # If backend_payload itself fails fail-closed composition validation,
+    # log a redacted diagnostic and raise instead of silently normalizing {}.
     try:
         raw_ai_alert = generate_alert(
             backend_payload
         )
-    except Exception:
-        logger.exception("AI alert generation failed; using backend-safe wording")
-        raw_ai_alert = {}
+    except Exception as exc:
+        logger.warning(
+            "AI alert generation failed (%s); falling back to deterministic multilingual fail-safe composer for zone %s",
+            type(exc).__name__,
+            assessment.risk.zone_id,
+        )
+        try:
+            raw_ai_alert = compose_failsafe_alert(
+                backend_payload,
+                reason="pipeline_ai_outage_fallback",
+            )
+        except Exception as comp_exc:
+            logger.error(
+                "Fail-closed deterministic alert composition failed (%s) for zone %s",
+                type(comp_exc).__name__,
+                assessment.risk.zone_id,
+            )
+            raise
 
     # ========================================================
     # 3. PROTECTED NORMALIZATION

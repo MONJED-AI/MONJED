@@ -15,46 +15,32 @@ Important:
 
 from typing import Any, Dict
 
+from .constants import (
+    SUPPORTED_ACCESSIBILITY_NEEDS as _CANONICAL_ACCESSIBILITY_NEEDS,
+    SUPPORTED_DECISION_STATUSES as _CANONICAL_DECISION_STATUSES,
+    SUPPORTED_HAZARDS as _CANONICAL_HAZARDS,
+    SUPPORTED_LANGUAGES as _CANONICAL_LANGUAGES,
+    SUPPORTED_RISK_LEVELS as _CANONICAL_RISK_LEVELS,
+)
+
 
 # ============================================================
 # SUPPORTED VALUES
 # ============================================================
 
-SUPPORTED_LANGUAGES = [
-    "en",
-    "ar",
-    "fr",
-    "sw",
-]
+SUPPORTED_LANGUAGES = list(_CANONICAL_LANGUAGES)
 
 
-SUPPORTED_HAZARDS = [
-    "flood",
-    "earthquake",
-]
+SUPPORTED_HAZARDS = list(_CANONICAL_HAZARDS)
 
 
-SUPPORTED_RISK_LEVELS = [
-    "low",
-    "moderate",
-    "high",
-    "critical",
-]
+SUPPORTED_RISK_LEVELS = list(_CANONICAL_RISK_LEVELS)
 
 
-SUPPORTED_DECISION_STATUSES = [
-    "no_adjustment",
-    "action_adjusted",
-    "human_review_required",
-]
+SUPPORTED_DECISION_STATUSES = list(_CANONICAL_DECISION_STATUSES)
 
 
-SUPPORTED_ACCESSIBILITY_NEEDS = [
-    "mobility",
-    "visual",
-    "hearing",
-    "cognitive",
-]
+SUPPORTED_ACCESSIBILITY_NEEDS = list(_CANONICAL_ACCESSIBILITY_NEEDS)
 
 
 # ============================================================

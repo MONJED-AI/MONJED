@@ -22,42 +22,28 @@ Backend-controlled values MUST remain unchanged:
 
 from typing import Any, Dict, List
 
+from .constants import (
+    SUPPORTED_ACCESSIBILITY_NEEDS as _CANONICAL_ACCESSIBILITY_NEEDS,
+    SUPPORTED_DECISION_STATUSES as _CANONICAL_DECISION_STATUSES,
+    SUPPORTED_HAZARDS as _CANONICAL_HAZARDS,
+    SUPPORTED_LANGUAGES as _CANONICAL_LANGUAGES,
+    SUPPORTED_RISK_LEVELS as _CANONICAL_RISK_LEVELS,
+)
+
 
 # ============================================================
 # CONSTANTS
 # ============================================================
 
-SUPPORTED_LANGUAGES = {
-    "en",
-    "ar",
-    "fr",
-    "sw",
-}
+SUPPORTED_LANGUAGES = set(_CANONICAL_LANGUAGES)
 
-SUPPORTED_HAZARDS = {
-    "flood",
-    "earthquake",
-}
+SUPPORTED_HAZARDS = set(_CANONICAL_HAZARDS)
 
-SUPPORTED_RISK_LEVELS = {
-    "low",
-    "moderate",
-    "high",
-    "critical",
-}
+SUPPORTED_RISK_LEVELS = set(_CANONICAL_RISK_LEVELS)
 
-SUPPORTED_DECISION_STATUSES = {
-    "no_adjustment",
-    "action_adjusted",
-    "human_review_required",
-}
+SUPPORTED_DECISION_STATUSES = set(_CANONICAL_DECISION_STATUSES)
 
-SUPPORTED_ACCESSIBILITY_NEEDS = {
-    "mobility",
-    "visual",
-    "hearing",
-    "cognitive",
-}
+SUPPORTED_ACCESSIBILITY_NEEDS = set(_CANONICAL_ACCESSIBILITY_NEEDS)
 
 
 # ============================================================
@@ -645,8 +631,10 @@ def validate_alert(
                 )
 
             elif (
-                ai_confidence
-                != backend_confidence
+                not _values_equal(
+                    ai_confidence,
+                    backend_confidence,
+                )
             ):
                 errors.append(
                     f"AI changed confidence "
@@ -993,10 +981,10 @@ def validate_alert(
     # 10. NOTIFICATION PROTECTION
     # ========================================================
 
-    if (
-        "notification_required" not in backend_payload
-        and "notification_required" not in backend_decision
-    ):
+    top_has_notif = "notification_required" in backend_payload
+    dec_has_notif = "notification_required" in backend_decision
+
+    if not top_has_notif and not dec_has_notif:
         errors.append(
             "Backend notification_required is missing."
         )
@@ -1004,24 +992,42 @@ def validate_alert(
     # `notification_required` is normally part of the backend
     # decision object. Some older/normalized backend payloads may
     # expose it at the top level, so support both representations
-    # without changing the authoritative value.
-    if "notification_required" in backend_payload:
+    # while failing closed if both are present and disagree.
+    if top_has_notif and dec_has_notif:
+        top_notification = backend_payload.get("notification_required")
+        dec_notification = backend_decision.get("notification_required")
+        if not isinstance(top_notification, bool) or not isinstance(dec_notification, bool):
+            errors.append(
+                "Backend notification_required must be a boolean."
+            )
+            backend_notification = None
+        elif top_notification != dec_notification:
+            errors.append(
+                "Conflicting backend notification_required between top-level payload and decision."
+            )
+            backend_notification = None
+        else:
+            backend_notification = top_notification
+    elif top_has_notif:
         backend_notification = backend_payload.get(
             "notification_required"
         )
-    else:
+        if not isinstance(backend_notification, bool):
+            errors.append(
+                "Backend notification_required "
+                "must be a boolean."
+            )
+    elif dec_has_notif:
         backend_notification = backend_decision.get(
             "notification_required"
         )
-
-    if not isinstance(
-        backend_notification,
-        bool,
-    ):
-        errors.append(
-            "Backend notification_required "
-            "must be a boolean."
-        )
+        if not isinstance(backend_notification, bool):
+            errors.append(
+                "Backend notification_required "
+                "must be a boolean."
+            )
+    else:
+        backend_notification = None
 
     # notification_required is intentionally NOT part of
     # the AI output schema.

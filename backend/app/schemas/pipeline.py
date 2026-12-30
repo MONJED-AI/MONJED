@@ -26,4 +26,3 @@ class MonjedAssessment(BaseModel):
     situation_intelligence: dict[str, Any] | None = None
     ai_alert: dict[str, Any] | None = None
     delivery: dict[str, Any] | None = None
-    delivery: dict[str, Any] | None = None

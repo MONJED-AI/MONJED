@@ -153,8 +153,30 @@ def _get_hazard_specific_mobility_requirement(
             "and assistance around potentially damaged areas."
         )
 
-    # FinalDecision currently supports only flood and earthquake.
-    # Keep a safe generic requirement if the schema is expanded.
+    if decision.hazard == "storm":
+        return (
+            "Include clear information about accessible shelter "
+            "and assistance during severe storm conditions."
+        )
+
+    if decision.hazard == "heat":
+        return (
+            "Include clear information about accessible cooling "
+            "spaces, hydration, and assistance during extreme heat."
+        )
+
+    if decision.hazard == "landslide":
+        return (
+            "Include clear information about accessible routes "
+            "away from unstable slopes and assistance needs."
+        )
+
+    if decision.hazard == "coastal":
+        return (
+            "Include clear information about accessible movement "
+            "inland or to higher ground during coastal hazards."
+        )
+
     return (
         "Include clear information about accessible movement "
         "and assistance."

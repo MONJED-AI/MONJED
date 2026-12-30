@@ -21,6 +21,16 @@ The AI MUST NOT:
 """
 
 
+from contextvars import ContextVar
+
+from .prompt_guard import sanitize_backend_payload_for_prompt
+
+_SUPPRESS_PROMPT_TELEMETRY: ContextVar[bool] = ContextVar(
+    "monjed_suppress_prompt_telemetry",
+    default=False,
+)
+
+
 # ============================================================
 # SYSTEM INSTRUCTIONS
 # ============================================================
@@ -88,7 +98,7 @@ NON-NEGOTIABLE SAFETY RULES
 
 19. NEVER invent earthquake measurements.
 
-20. NEVER invent flood measurements.
+20. NEVER invent flood, storm, heat, landslide, or coastal measurements.
 
 21. NEVER invent scientific evidence.
 
@@ -535,6 +545,8 @@ Do not return:
 
 def build_alert_prompt(
     backend_payload: dict,
+    *,
+    record_telemetry: bool = True,
 ) -> str:
     """
     Build the user/input prompt for alert generation.
@@ -542,13 +554,21 @@ def build_alert_prompt(
     The system instructions define the AI's authority and
     safety boundaries.
 
-    This function injects only the approved backend payload.
+    This function deep-copies and sanitizes untrusted text fields
+    before serializing the approved backend payload, without ever
+    mutating the caller's backend_payload or backend-controlled fields.
     """
 
     import json
 
-    serialized_payload = json.dumps(
+    effective_record = record_telemetry and not _SUPPRESS_PROMPT_TELEMETRY.get()
+    sanitized_payload, _scan_summary = sanitize_backend_payload_for_prompt(
         backend_payload,
+        record_telemetry=effective_record,
+    )
+
+    serialized_payload = json.dumps(
+        sanitized_payload,
         ensure_ascii=False,
         indent=2,
         default=str,

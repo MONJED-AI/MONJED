@@ -102,6 +102,34 @@ HAZARD_NAMES = {
         "fr": "SÉISME",
     },
 
+    "storm": {
+        "en": "STORM",
+        "ar": "عاصفة",
+        "sw": "DHORUBA",
+        "fr": "TEMPÊTE",
+    },
+
+    "heat": {
+        "en": "EXTREME HEAT",
+        "ar": "موجة حر",
+        "sw": "JOTO KALI",
+        "fr": "CANICULE",
+    },
+
+    "landslide": {
+        "en": "LANDSLIDE",
+        "ar": "انهيار أرضي",
+        "sw": "MAPOROMOKO",
+        "fr": "GLISSEMENT DE TERRAIN",
+    },
+
+    "coastal": {
+        "en": "COASTAL HAZARD",
+        "ar": "خطر ساحلي",
+        "sw": "HATARI YA PWANI",
+        "fr": "DANGER CÔTIER",
+    },
+
 }
 
 

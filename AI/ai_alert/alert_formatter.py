@@ -14,6 +14,20 @@ IMPORTANT:
 """
 
 import json
+import re
+from typing import Any, Dict, List
+from xml.sax.saxutils import escape as xml_escape
+
+from .cap_formatter import (
+    format_cap_v12_dict,
+    format_cap_v12_xml,
+)
+from .constants import (
+    SUPPORTED_LANGUAGES,
+    get_hazard_label,
+    get_risk_level_label,
+    normalize_language_code,
+)
 
 
 # ============================================================
@@ -543,6 +557,354 @@ def format_voice_alert(
                 "accessibility_needs",
                 [],
             ),
+    }
+
+
+# ============================================================
+# TRUE GSM-7 / UCS-2 TELECOM SMS CHUNKING
+# ============================================================
+
+# Standard GSM 03.38 basic alphabet (1 septet per character)
+_GSM7_BASIC_CHARS = frozenset(
+    "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./"
+    "0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿"
+    "abcdefghijklmnopqrstuvwxyzäöñüà"
+)
+
+# GSM 03.38 extension table (2 septets per character: ESC + code)
+_GSM7_EXTENDED_CHARS = frozenset("^{}\\[~]|€\f")
+
+
+def _detect_sms_encoding(text: str) -> str:
+    """Return 'GSM-7' if every character fits GSM 03.38, otherwise 'UCS-2'."""
+    for ch in text:
+        if ch not in _GSM7_BASIC_CHARS and ch not in _GSM7_EXTENDED_CHARS:
+            return "UCS-2"
+    return "GSM-7"
+
+
+def _sms_char_units(ch: str, encoding: str) -> int:
+    """Return septet count (GSM-7) or UTF-16 code unit count (UCS-2) for one char."""
+    if encoding == "GSM-7":
+        return 2 if ch in _GSM7_EXTENDED_CHARS else 1
+    return len(ch.encode("utf-16-be")) // 2
+
+
+def _sms_text_units(text: str, encoding: str) -> int:
+    return sum(_sms_char_units(ch, encoding) for ch in text)
+
+
+def _split_token_by_units(token: str, limit: int, encoding: str) -> List[str]:
+    """Hard-split an oversize single token while respecting GSM-7/UCS-2 unit limits."""
+    parts: List[str] = []
+    buf: List[str] = []
+    used = 0
+    for ch in token:
+        u = _sms_char_units(ch, encoding)
+        if buf and used + u > limit:
+            parts.append("".join(buf))
+            buf = [ch]
+            used = u
+        else:
+            buf.append(ch)
+            used += u
+    if buf:
+        parts.append("".join(buf))
+    return parts
+
+
+def chunk_sms(
+    message: str,
+    *,
+    max_segments: int = 4,
+) -> Dict[str, Any]:
+    """
+    Segment an SMS message using true telecom GSM-7 septet and UCS-2 UTF-16
+    code-unit accounting (160/153 for GSM-7; 70/67 for UCS-2).
+
+    Returns:
+        {
+            "encoding": "GSM-7" | "UCS-2",
+            "unit_count": int,
+            "segment_limit": int,
+            "segment_count": int,
+            "segments": list[str],
+            "truncated": bool,
+        }
+    """
+    if not isinstance(max_segments, int) or isinstance(max_segments, bool) or max_segments < 1:
+        raise ValueError("max_segments must be a positive integer.")
+
+    cleaned = " ".join(str(message or "").split())
+    if not cleaned:
+        return {
+            "encoding": "GSM-7",
+            "unit_count": 0,
+            "segment_limit": 160,
+            "segment_count": 0,
+            "segments": [],
+            "truncated": False,
+        }
+
+    encoding = _detect_sms_encoding(cleaned)
+    single_limit = 160 if encoding == "GSM-7" else 70
+    multipart_limit = 153 if encoding == "GSM-7" else 67
+    unit_count = _sms_text_units(cleaned, encoding)
+
+    if unit_count <= single_limit:
+        return {
+            "encoding": encoding,
+            "unit_count": unit_count,
+            "segment_limit": single_limit,
+            "segment_count": 1,
+            "segments": [cleaned],
+            "truncated": False,
+        }
+
+    # Compute exact prefix width in GSM-7 septets (where '[' and ']' cost 2 septets
+    # each) or UCS-2 code units so no emitted segment can ever overflow multipart_limit.
+    prefix_budget = _sms_text_units(f"[{max_segments}/{max_segments}] ", encoding)
+    body_limit = max(1, multipart_limit - prefix_budget)
+
+    words = cleaned.split(" ")
+    raw_chunks: List[str] = []
+    current_words: List[str] = []
+    current_units = 0
+
+    for word in words:
+        word_units = _sms_text_units(word, encoding)
+        if word_units > body_limit:
+            if current_words:
+                raw_chunks.append(" ".join(current_words))
+                current_words = []
+                current_units = 0
+            raw_chunks.extend(_split_token_by_units(word, body_limit, encoding))
+            continue
+
+        added = word_units if not current_words else (1 + word_units)
+        if current_words and current_units + added > body_limit:
+            raw_chunks.append(" ".join(current_words))
+            current_words = [word]
+            current_units = word_units
+        else:
+            current_words.append(word)
+            current_units += added
+
+    if current_words:
+        raw_chunks.append(" ".join(current_words))
+
+    truncated = len(raw_chunks) > max_segments
+    capped_chunks = raw_chunks[:max_segments]
+    total = len(capped_chunks)
+    segments = [
+        f"[{idx}/{total}] {chunk}"
+        for idx, chunk in enumerate(capped_chunks, start=1)
+    ]
+
+    return {
+        "encoding": encoding,
+        "unit_count": unit_count,
+        "segment_limit": multipart_limit,
+        "segment_count": total,
+        "segments": segments,
+        "truncated": truncated,
+    }
+
+
+# ============================================================
+# MULTILINGUAL SSML VOICE FORMATTER
+# ============================================================
+
+_VOICE_BCP47 = {
+    "en": "en-US",
+    "ar": "ar-EG",
+    "fr": "fr-FR",
+    "sw": "sw-KE",
+}
+
+_VOICE_LABELS = {
+    "en": {
+        "opening": "MONJED emergency alert.",
+        "action_prefix": "Immediate action:",
+        "safety_prefix": "Safety guidance:",
+        "hazard_fmt": "{level} {hazard} risk for {location}.",
+    },
+    "ar": {
+        "opening": "تنبيه طوارئ من منجد.",
+        "action_prefix": "الإجراء الفوري:",
+        "safety_prefix": "إرشادات السلامة:",
+        "hazard_fmt": "مستوى خطر {level} لحالة {hazard} في {location}.",
+    },
+    "fr": {
+        "opening": "Alerte d'urgence MONJED.",
+        "action_prefix": "Action immédiate :",
+        "safety_prefix": "Consigne de sécurité :",
+        "hazard_fmt": "Risque {level} ({hazard}) pour {location}.",
+    },
+    "sw": {
+        "opening": "Tahadhari ya dharura ya MONJED.",
+        "action_prefix": "Hatua ya haraka:",
+        "safety_prefix": "Mwongozo wa usalama:",
+        "hazard_fmt": "Hatari ya {hazard} kiwango cha {level} kwa {location}.",
+    },
+}
+
+
+_XML10_ILLEGAL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def _strip_xml_control_chars(value: Any) -> str:
+    return _XML10_ILLEGAL_RE.sub("", str(value or ""))
+
+
+def format_voice_ssml(
+    alert: dict,
+) -> dict:
+    """
+    Build an XML-escaped, multilingual SSML voice script that speaks the
+    approved primary action BEFORE supporting details with clear <break>
+    pacing for cognitive and visual accessibility.
+    """
+    if not isinstance(alert, dict):
+        raise TypeError("alert must be a dictionary.")
+
+    language = normalize_language_code(alert.get("language", "en"))
+    bcp47 = _VOICE_BCP47.get(language, "en-US")
+    labels = _VOICE_LABELS[language]
+
+    decision = alert.get("final_decision", {})
+    if not isinstance(decision, dict):
+        decision = {}
+
+    severity_rank = {"unknown": 0, "low": 1, "moderate": 2, "high": 3, "critical": 4}
+    priority = str(alert.get("risk_level") or "unknown").strip().lower()
+    primary_hazard_type = ""
+    best_rank = severity_rank.get(priority, -1)
+    for hazard in _get_hazards(alert):
+        if not isinstance(hazard, dict):
+            continue
+        level = str(hazard.get("risk_level") or "unknown").strip().lower()
+        rank = severity_rank.get(level, 0)
+        h_type = str(hazard.get("type") or hazard.get("hazard") or "").strip().lower()
+        if not primary_hazard_type:
+            primary_hazard_type = h_type
+        if rank > best_rank:
+            best_rank = rank
+            priority = level
+            primary_hazard_type = h_type
+
+    country = _strip_xml_control_chars(alert.get("country")).strip()
+    zone_id = _strip_xml_control_chars(alert.get("zone_id")).strip()
+    location = ", ".join(part for part in (zone_id, country) if part) or "your area"
+
+    current_action = _strip_xml_control_chars(decision.get("current_action")).strip()
+    backup_action = _strip_xml_control_chars(decision.get("backup_action")).strip()
+    accessibility_needs = list(alert.get("accessibility_needs", [])) if isinstance(
+        alert.get("accessibility_needs"), list
+    ) else []
+    accessibility_instructions = (
+        [
+            _strip_xml_control_chars(i).strip()
+            for i in decision.get("accessibility_instructions", [])
+            if isinstance(i, str) and _strip_xml_control_chars(i).strip()
+        ]
+        if isinstance(decision.get("accessibility_instructions"), list)
+        else []
+    )
+
+    # Spoken primary action BEFORE supporting details for life-safety clarity.
+    spoken_segments: List[str] = [labels["opening"]]
+
+    if current_action:
+        spoken_segments.append(f"{labels['action_prefix']} {current_action}")
+
+    if primary_hazard_type:
+        spoken_segments.append(
+            labels["hazard_fmt"].format(
+                level=get_risk_level_label(priority, language),
+                hazard=get_hazard_label(primary_hazard_type, language),
+                location=location,
+            )
+        )
+
+    if backup_action and backup_action.casefold() != current_action.casefold():
+        spoken_segments.append(f"{labels['safety_prefix']} {backup_action}")
+
+    spoken_segments.extend(accessibility_instructions[:3])
+
+    spoken_segments = [
+        _strip_xml_control_chars(seg).strip()
+        for seg in spoken_segments
+        if _strip_xml_control_chars(seg).strip()
+    ]
+    plain_text = " ".join(spoken_segments).strip()
+
+    # Slower, clearer speech rate for critical/high severity or cognitive accessibility needs.
+    prosody_rate = (
+        "92%"
+        if ("cognitive" in accessibility_needs or priority in {"high", "critical"})
+        else "100%"
+    )
+    break_ms = "600ms" if "cognitive" in accessibility_needs else "400ms"
+
+    ssml_inner = f'<break time="{break_ms}"/>'.join(
+        f"<s>{xml_escape(seg)}</s>" for seg in spoken_segments
+    )
+    ssml = (
+        f'<speak version="1.0" xml:lang="{xml_escape(bcp47)}">'
+        f'<prosody rate="{prosody_rate}">{ssml_inner}</prosody>'
+        f"</speak>"
+    )
+
+    return {
+        "language": language,
+        "bcp47_lang": bcp47,
+        "priority": priority,
+        "plain_text": plain_text,
+        "ssml": ssml,
+        "accessibility_needs": accessibility_needs,
+    }
+
+
+# ============================================================
+# MULTI-CHANNEL BUNDLE
+# ============================================================
+
+def format_multichannel_alert(
+    alert: dict,
+    *,
+    max_sms_segments: int = 4,
+) -> dict:
+    """
+    Format a validated/normalized MONJED alert across all channels:
+    Dashboard, SMS (with true GSM-7/UCS-2 chunking), Voice (plain + SSML),
+    and OASIS CAP v1.2 (dict + XML).
+    """
+    sms_text = format_sms_alert(alert)
+    sms_chunked = chunk_sms(sms_text, max_segments=max_sms_segments)
+    voice_basic = format_voice_alert(alert)
+    voice_ssml = format_voice_ssml(alert)
+    cap_dict = format_cap_v12_dict(alert)
+    cap_xml = format_cap_v12_xml(
+        alert,
+        identifier=cap_dict["identifier"],
+        sent=cap_dict["sent"],
+    )
+
+    return {
+        "dashboard": format_dashboard_alert(alert),
+        "sms": {
+            "text": sms_text,
+            **sms_chunked,
+        },
+        "voice": {
+            **voice_basic,
+            **voice_ssml,
+        },
+        "cap_v12": {
+            "dict": cap_dict,
+            "xml": cap_xml,
+        },
     }
 
 
