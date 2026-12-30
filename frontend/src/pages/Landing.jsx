@@ -230,28 +230,28 @@ export default function Landing() {
         )}
       </header>
 
-      {/* HERO — CALM DAYLIGHT OVERVIEW + SUNLIT 3D EARTH */}
+      {/* HERO — CALM DAYLIGHT OVERVIEW + SUNLIT 3D EARTH (FITS CLEANLY ABOVE THE FOLD) */}
       <section className="border-b border-line bg-night">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 py-12 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-[1.02fr_1fr] gap-10 lg:gap-14 items-center">
-          <div className="min-w-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1.5 text-xs font-medium text-mist">
+        <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-5 pb-9 sm:pt-7 sm:pb-11 lg:pt-8 lg:pb-12 grid grid-cols-1 lg:grid-cols-[0.98fr_1.02fr] gap-8 lg:gap-12 items-start">
+          <div className="min-w-0 lg:pt-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1 text-xs font-medium text-mist">
               <span className="h-2 w-2 rounded-full bg-teal" />
               Public Multi-Hazard Early Warning Service
             </div>
 
-            <h1 className="mt-6 font-display text-4xl sm:text-5xl lg:text-[3.35rem] font-bold leading-[1.08] tracking-[-0.025em] text-bone">
+            <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-[3.15rem] font-bold leading-[1.06] tracking-[-0.025em] text-bone">
               Clear warnings before hazards strike.
             </h1>
 
-            <p className="mt-5 text-base sm:text-lg leading-relaxed text-mist max-w-xl">
+            <p className="mt-4 text-base sm:text-[1.05rem] leading-relaxed text-mist max-w-xl">
               MONJED monitors floods, earthquakes, severe storms, extreme heat,
-              landslides, and coastal risks across vulnerable regions —
+              landslides, and coastal risks across all 54 African nations —
               delivering plain-language alerts in four languages and
               coordinating local emergency assistance when conditions turn
               dangerous.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link
                 to={mapTo}
                 state={mapState}
@@ -273,13 +273,13 @@ export default function Landing() {
             </div>
 
             {/* Quiet Factual Summary Strip */}
-            <dl className="mt-10 grid grid-cols-3 border-t border-line pt-6 gap-4 sm:gap-6">
+            <dl className="mt-7 grid grid-cols-3 border-t border-line pt-5 gap-4 sm:gap-6">
               <div>
                 <dt className="text-xs font-medium text-slate">
-                  Monitored regions
+                  African coverage
                 </dt>
                 <dd className="mt-1 font-display text-2xl font-bold text-bone tabular-nums">
-                  20+
+                  54 nations
                 </dd>
               </div>
               <div>

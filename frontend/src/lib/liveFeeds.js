@@ -3,7 +3,7 @@ import { API_BASE_URL } from "./api.js";
 let inflight = null;
 let cachedData = null;
 let cachedAt = 0;
-const CLIENT_CACHE_MS = 120_000; // 2 minutes client-side cache
+const CLIENT_CACHE_MS = 60_000; // 1 minute client-side cache for moment-by-moment live data
 
 /**
  * Fetch real-time Open-Meteo rainfall + USGS earthquake telemetry scored by

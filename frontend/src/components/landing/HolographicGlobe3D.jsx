@@ -1,30 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { RefreshCw, Search } from "lucide-react";
 import { fetchLiveFeeds } from "../../lib/liveFeeds.js";
+import { ZONES } from "../../data/zones.js";
 
-const INITIAL_COUNTRIES = [
-  { code: "EG", name: "Egypt", city: "Cairo", region: "North Africa", lat: 30.04, lng: 31.24, coords: "30.04°N 31.24°E" },
-  { code: "KE", name: "Kenya", city: "Kisumu", region: "East Africa", lat: -0.09, lng: 34.77, coords: "00.09°S 34.77°E" },
-  { code: "MA", name: "Morocco", city: "Al Haouz", region: "North Africa", lat: 31.34, lng: -7.95, coords: "31.34°N 07.95°W" },
-  { code: "SO", name: "Somalia", city: "Beledweyne", region: "East Africa", lat: 4.74, lng: 45.2, coords: "04.74°N 45.20°E" },
-  { code: "MZ", name: "Mozambique", city: "Beira", region: "Southern Africa", lat: -19.84, lng: 34.84, coords: "19.84°S 34.84°E" },
-  { code: "NG", name: "Nigeria", city: "Lokoja", region: "West Africa", lat: 7.8, lng: 6.74, coords: "07.80°N 06.74°E" },
-  { code: "ET", name: "Ethiopia", city: "Awash", region: "East Africa", lat: 8.99, lng: 40.17, coords: "08.99°N 40.17°E" },
-  { code: "ZA", name: "South Africa", city: "Durban", region: "Southern Africa", lat: -29.86, lng: 31.02, coords: "29.86°S 31.02°E" },
-  { code: "SD", name: "Sudan", city: "Khartoum", region: "East Africa", lat: 15.5, lng: 32.56, coords: "15.50°N 32.56°E" },
-  { code: "LY", name: "Libya", city: "Derna", region: "North Africa", lat: 32.76, lng: 22.64, coords: "32.76°N 22.64°E" },
-  { code: "DZ", name: "Algeria", city: "Algiers", region: "North Africa", lat: 36.75, lng: 3.06, coords: "36.75°N 03.06°E" },
-  { code: "CD", name: "DR Congo", city: "Goma", region: "Central Africa", lat: -1.66, lng: 29.22, coords: "01.66°S 29.22°E" },
-  { code: "TZ", name: "Tanzania", city: "Dar es Salaam", region: "East Africa", lat: -6.79, lng: 39.21, coords: "06.79°S 39.21°E" },
-  { code: "UG", name: "Uganda", city: "Kasese", region: "East Africa", lat: 0.18, lng: 30.08, coords: "00.18°N 30.08°E" },
-  { code: "MG", name: "Madagascar", city: "Toamasina", region: "Southern Africa", lat: -18.14, lng: 49.4, coords: "18.14°S 49.40°E" },
-  { code: "MW", name: "Malawi", city: "Blantyre", region: "Southern Africa", lat: -15.79, lng: 35.01, coords: "15.79°S 35.01°E" },
-  { code: "GH", name: "Ghana", city: "Accra", region: "West Africa", lat: 5.6, lng: -0.19, coords: "05.60°N 00.19°W" },
-  { code: "CM", name: "Cameroon", city: "Douala", region: "Central Africa", lat: 4.05, lng: 9.77, coords: "04.05°N 09.77°E" },
-  { code: "TD", name: "Chad", city: "N'Djamena", region: "Central Africa", lat: 12.13, lng: 15.05, coords: "12.13°N 15.05°E" },
-  { code: "SS", name: "South Sudan", city: "Bor", region: "East Africa", lat: 6.21, lng: 31.56, coords: "06.21°N 31.56°E" },
-].map((c) => ({
-  ...c,
+const INITIAL_COUNTRIES = ZONES.map((z) => ({
+  ...z,
   flood_score: 0,
   flood_level: "low",
   earthquake_score: 0,
@@ -36,12 +17,16 @@ const INITIAL_COUNTRIES = [
 }));
 
 const REGION_FILTERS = [
-  { id: "All", label: "All 20" },
+  { id: "All", label: "All 54" },
+  { id: "Alerts", label: "Alerts" },
   { id: "North Africa", label: "North" },
   { id: "East Africa", label: "East" },
-  { id: "West & Central", label: "West & Central" },
+  { id: "West Africa", label: "West" },
+  { id: "Central Africa", label: "Central" },
   { id: "Southern Africa", label: "Southern" },
 ];
+
+const AUTO_REFRESH_MS = 90_000;
 
 function severityLevel(node) {
   const f = String(node.flood_level || "low").toLowerCase();
@@ -50,6 +35,10 @@ function severityLevel(node) {
   if (f === "moderate" || f === "medium" || q === "moderate" || q === "medium") return "medium";
   if ((node.rainfall_24h_mm ?? 0) >= 15 || node.nearest_quake) return "watch";
   return "low";
+}
+
+function isAlertCountry(node) {
+  return severityLevel(node) !== "low";
 }
 
 function pinHexForNode(node) {
@@ -76,7 +65,7 @@ function latLonToVec3(lat, lon, radius) {
   );
 }
 
-// Smooth, artifact-free procedural cloud wisps (soft radial feathers, zero 1-bit PNG blocks)
+// Smooth, artifact-free procedural cloud wisps
 function createSmoothCloudTexture() {
   const w = 1024;
   const h = 512;
@@ -86,20 +75,19 @@ function createSmoothCloudTexture() {
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, w, h);
 
-  // Subtle deterministic weather bands along trade-wind and mid-latitude belts
   const puffs = [
-    [0.12, 0.25, 110, 26, 0.24],
-    [0.24, 0.30, 95, 22, 0.22],
-    [0.42, 0.56, 85, 20, 0.20],
-    [0.54, 0.62, 75, 18, 0.18],
-    [0.64, 0.68, 120, 28, 0.25],
-    [0.72, 0.42, 105, 24, 0.20],
-    [0.84, 0.30, 115, 26, 0.22],
-    [0.34, 0.72, 130, 28, 0.24],
-    [0.48, 0.22, 95, 22, 0.18],
-    [0.61, 0.26, 90, 20, 0.17],
-    [0.18, 0.66, 120, 26, 0.22],
-    [0.78, 0.74, 135, 30, 0.25],
+    [0.12, 0.25, 110, 26, 0.22],
+    [0.24, 0.30, 95, 22, 0.20],
+    [0.42, 0.56, 85, 20, 0.18],
+    [0.54, 0.62, 75, 18, 0.16],
+    [0.64, 0.68, 120, 28, 0.23],
+    [0.72, 0.42, 105, 24, 0.18],
+    [0.84, 0.30, 115, 26, 0.20],
+    [0.34, 0.72, 130, 28, 0.22],
+    [0.48, 0.22, 95, 22, 0.16],
+    [0.61, 0.26, 90, 20, 0.15],
+    [0.18, 0.66, 120, 26, 0.20],
+    [0.78, 0.74, 135, 30, 0.23],
   ];
 
   puffs.forEach(([ux, uy, rx, ry, alpha]) => {
@@ -158,6 +146,8 @@ export default function HolographicGlobe3D({
   const [webglFailed, setWebglFailed] = useState(false);
   const [sectors, setSectors] = useState(INITIAL_COUNTRIES);
   const [regionFilter, setRegionFilter] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [liveMeta, setLiveMeta] = useState({
     status: "syncing",
     generatedAt: null,
@@ -165,13 +155,13 @@ export default function HolographicGlobe3D({
     quakes: [],
   });
   const [activeCode, setActiveCode] = useState(selectedCode);
-  const [lightingMode, setLightingMode] = useState("day"); // "day" | "night"
+  const [lightingMode, setLightingMode] = useState("day");
   const [utcClock, setUtcClock] = useState(() =>
     new Date().toISOString().slice(11, 19)
   );
 
-  // Full unclipped Earth centered squarely on Africa (lon ~22°E, lat ~4°N)
-  const targetRotRef = useRef({ y: -1.98, x: 0.1 });
+  // Full unclipped Earth centered squarely on Africa
+  const targetRotRef = useRef({ y: -1.98, x: 0.08 });
   const targetZoomRef = useRef(6.55);
   const pauseAutoSecRef = useRef(0);
   const activeCodeRef = useRef(selectedCode);
@@ -181,15 +171,36 @@ export default function HolographicGlobe3D({
   const activeNode =
     sectors.find((n) => n.code === activeCode) || sectors[0];
 
+  const alertCount = useMemo(
+    () => sectors.filter(isAlertCountry).length,
+    [sectors]
+  );
+
   const visibleCountries = useMemo(() => {
-    if (regionFilter === "All") return sectors;
-    if (regionFilter === "West & Central") {
-      return sectors.filter(
-        (c) => c.region === "West Africa" || c.region === "Central Africa"
+    const q = searchQuery.trim().toLowerCase();
+    let list = sectors;
+    if (regionFilter === "Alerts") {
+      list = list.filter(isAlertCountry);
+    } else if (regionFilter !== "All") {
+      list = list.filter((c) => c.region === regionFilter);
+    }
+    if (q) {
+      list = list.filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.city.toLowerCase().includes(q)
       );
     }
-    return sectors.filter((c) => c.region === regionFilter);
-  }, [sectors, regionFilter]);
+    // Keep active alert countries cleanly surfaced first when viewing All/Alerts
+    if (regionFilter === "Alerts") {
+      return [...list].sort(
+        (a, b) =>
+          Math.max(b.flood_score || 0, b.earthquake_score || 0) -
+          Math.max(a.flood_score || 0, a.earthquake_score || 0)
+      );
+    }
+    return list;
+  }, [sectors, regionFilter, searchQuery]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -198,45 +209,59 @@ export default function HolographicGlobe3D({
     return () => clearInterval(id);
   }, []);
 
-  // Fetch genuine live weather & seismic telemetry for all 20 African countries
-  useEffect(() => {
-    let active = true;
-    fetchLiveFeeds()
-      .then((data) => {
-        if (!active || !Array.isArray(data?.zones)) return;
-        const byCode = new Map(data.zones.map((z) => [z.code, z]));
-        const merged = INITIAL_COUNTRIES.map((base) => {
-          const live = byCode.get(base.code);
-          if (!live) return base;
-          return {
-            ...base,
-            ...live,
-            name: live.name || base.name,
-            city: (live.city || base.city).split(",")[0].trim(),
-            coords: live.coords || base.coords,
-          };
-        });
-        const quakes = Array.isArray(data.recent_earthquakes)
-          ? data.recent_earthquakes
-          : [];
-        liveDataRef.current = { sectors: merged, quakes };
-        setSectors(merged);
-        setLiveMeta({
-          status:
-            data.source === "live_scientific_feeds" ? "live" : "degraded",
-          generatedAt: data.generated_at || null,
-          quakes7d: data.feeds?.seismic?.events_7d ?? quakes.length,
-          quakes,
-        });
-      })
-      .catch(() => {
-        if (!active) return;
-        setLiveMeta((prev) => ({ ...prev, status: "offline" }));
+  const syncLiveFeeds = useCallback(async (force = false) => {
+    if (force) setRefreshing(true);
+    try {
+      const data = await fetchLiveFeeds({ force });
+      if (!Array.isArray(data?.zones)) return;
+      const byCode = new Map(data.zones.map((z) => [z.code, z]));
+      const merged = INITIAL_COUNTRIES.map((base) => {
+        const live = byCode.get(base.code);
+        if (!live) return base;
+        return {
+          ...base,
+          ...live,
+          name: live.name || base.name,
+          city: (live.city || base.city).split(",")[0].trim(),
+          coords: live.coords || base.coords,
+        };
       });
-    return () => {
-      active = false;
-    };
+      const quakes = Array.isArray(data.recent_earthquakes)
+        ? data.recent_earthquakes
+        : [];
+      liveDataRef.current = { sectors: merged, quakes };
+      setSectors(merged);
+      setLiveMeta({
+        status:
+          data.source === "live_scientific_feeds" ? "live" : "degraded",
+        generatedAt: data.generated_at || null,
+        quakes7d: data.feeds?.seismic?.events_7d ?? quakes.length,
+        quakes,
+      });
+    } catch {
+      setLiveMeta((prev) =>
+        prev.status === "live" ? prev : { ...prev, status: "offline" }
+      );
+    } finally {
+      if (force) setRefreshing(false);
+    }
   }, []);
+
+  // Fetch immediately on mount + auto-refresh every 90s for real moment-by-moment updates
+  useEffect(() => {
+    const initial = setTimeout(() => {
+      void syncLiveFeeds(false);
+    }, 0);
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void syncLiveFeeds(true);
+      }
+    }, AUTO_REFRESH_MS);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, [syncLiveFeeds]);
 
   function focusNode(node) {
     setActiveCode(node.code);
@@ -257,7 +282,7 @@ export default function HolographicGlobe3D({
   }
 
   function resetView() {
-    targetRotRef.current = { y: -1.98, x: 0.1 };
+    targetRotRef.current = { y: -1.98, x: 0.08 };
     targetZoomRef.current = 6.55;
     pauseAutoSecRef.current = 4;
   }
@@ -296,7 +321,7 @@ export default function HolographicGlobe3D({
     dom.style.touchAction = "pan-y";
 
     let lastW = Math.max(240, Math.round(container.clientWidth || 560));
-    let lastH = Math.max(240, Math.round(container.clientHeight || 420));
+    let lastH = Math.max(240, Math.round(container.clientHeight || 370));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(lastW, lastH, false);
     renderer.setClearColor(0x000000, 0);
@@ -312,23 +337,19 @@ export default function HolographicGlobe3D({
 
     const disposables = [];
 
-    // Physically balanced studio orbital lighting (crisp, bright, luminous)
     const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.85);
     scene.add(ambientLight);
-
     const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e3a5f, 0.65);
     scene.add(hemiLight);
-
     const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.35);
     sunLight.position.set(4.5, 2.8, 7.5);
     scene.add(sunLight);
-
     const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.8);
     rimLight.position.set(-6.0, -1.5, -4.5);
     scene.add(rimLight);
 
-    // Subtle deep-space stars
-    const starCount = 300;
+    // Subtle starfield
+    const starCount = 280;
     const starPositions = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const u = ((i * 73.13) % 1000) / 1000;
@@ -346,13 +367,12 @@ export default function HolographicGlobe3D({
       color: 0xe2ecff,
       size: 0.055,
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.34,
       sizeAttenuation: true,
     });
     scene.add(new THREE.Points(starGeo, starMat));
     disposables.push(starGeo, starMat);
 
-    // Load ultra-clean NASA Blue Marble + lossless topology bump + water specular + night lights
     const loader = new THREE.TextureLoader();
     const loadTex = (path, isColor = false) => {
       const tex = loader.load(path);
@@ -378,7 +398,6 @@ export default function HolographicGlobe3D({
 
     const R = 1.78;
 
-    // 1. Photorealistic NASA Blue Marble Sphere (clean MeshPhongMaterial, zero artifacts)
     const earthGeo = new THREE.SphereGeometry(R, 128, 96);
     const earthMat = new THREE.MeshPhongMaterial({
       map: blueMarbleMap,
@@ -390,23 +409,20 @@ export default function HolographicGlobe3D({
       emissive: new THREE.Color(0x0b1628),
       emissiveIntensity: 0.25,
     });
-    const earthMesh = new THREE.Mesh(earthGeo, earthMat);
-    globeGroup.add(earthMesh);
+    globeGroup.add(new THREE.Mesh(earthGeo, earthMat));
     disposables.push(earthGeo, earthMat);
 
-    // 2. Silky Smooth Drifting 3D Cloud Wisps
     const cloudGeo = new THREE.SphereGeometry(R * 1.012, 88, 64);
     const cloudMat = new THREE.MeshLambertMaterial({
       map: smoothCloudMap,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.62,
       depthWrite: false,
     });
     const cloudMesh = new THREE.Mesh(cloudGeo, cloudMat);
     globeGroup.add(cloudMesh);
     disposables.push(cloudGeo, cloudMat);
 
-    // 3. Natural Sky-Blue Fresnel Atmospheric Halo (completely visible around full sphere)
     const atmoGeo = new THREE.SphereGeometry(R * 1.072, 64, 64);
     const atmoMat = new THREE.ShaderMaterial({
       vertexShader: ATMO_VERTEX_SHADER,
@@ -419,54 +435,55 @@ export default function HolographicGlobe3D({
     scene.add(new THREE.Mesh(atmoGeo, atmoMat));
     disposables.push(atmoGeo, atmoMat);
 
-    // 4. All 20 African Country Pins (live color-coded)
+    // Plot all 54 African countries cleanly; pulse rings ONLY on selected + active Warning/Advisory pins
     const pulseRings = [];
     const pinMeshes = {};
-    const sharedRingGeo = new THREE.RingGeometry(0.032, 0.048, 24);
-    disposables.push(sharedRingGeo);
+    const sharedRingGeo = new THREE.RingGeometry(0.028, 0.044, 24);
+    const sharedDotGeo = new THREE.SphereGeometry(0.022, 10, 10);
+    disposables.push(sharedRingGeo, sharedDotGeo);
 
     INITIAL_COUNTRIES.forEach((node, idx) => {
       const surface = latLonToVec3(node.lat, node.lng, R * 1.016);
       const color = pinHexForNode(node);
 
-      const dotGeo = new THREE.SphereGeometry(0.028, 12, 12);
       const dotMat = new THREE.MeshBasicMaterial({ color });
-      const dot = new THREE.Mesh(dotGeo, dotMat);
+      const dot = new THREE.Mesh(sharedDotGeo, dotMat);
       dot.position.copy(surface);
       globeGroup.add(dot);
-      disposables.push(dotGeo, dotMat);
+      disposables.push(dotMat);
 
       const ringMat = new THREE.MeshBasicMaterial({
         color,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.78,
+        opacity: 0,
       });
       const ring = new THREE.Mesh(sharedRingGeo, ringMat);
       ring.position.copy(surface.clone().multiplyScalar(1.003));
       ring.lookAt(surface.clone().multiplyScalar(2));
-      ring.userData = { code: node.code, phase: idx * 0.33 };
+      ring.userData = { code: node.code, phase: idx * 0.23, isAlert: false };
       globeGroup.add(ring);
       pulseRings.push(ring);
-      pinMeshes[node.code] = { dotMat, ringMat };
+      pinMeshes[node.code] = { dotMat, ringMat, ring };
       disposables.push(ringMat);
     });
 
-    // Dynamic group for real recent seismic epicenters
+    // Dynamic seismic epicenters — strictly matched to the same Warning (M>=6) / Advisory (M>=4) color scale
     const quakeGroup = new THREE.Group();
     globeGroup.add(quakeGroup);
     const quakeRings = [];
-    let plottedQuakeCount = -1;
+    let plottedQuakeKey = "";
     let appliedLightMode = "day";
 
     function syncLiveVisuals() {
       const { sectors: currentSectors, quakes } = liveDataRef.current;
       currentSectors.forEach((node) => {
-        const mats = pinMeshes[node.code];
-        if (!mats) return;
+        const entry = pinMeshes[node.code];
+        if (!entry) return;
         const hex = pinHexForNode(node);
-        mats.dotMat.color.setHex(hex);
-        mats.ringMat.color.setHex(hex);
+        entry.dotMat.color.setHex(hex);
+        entry.ringMat.color.setHex(hex);
+        entry.ring.userData.isAlert = isAlertCountry(node);
       });
 
       if (appliedLightMode !== lightingModeRef.current) {
@@ -486,13 +503,14 @@ export default function HolographicGlobe3D({
           earthMat.emissiveIntensity = 0.25;
           sunLight.intensity = 2.35;
           ambientLight.intensity = 0.85;
-          cloudMat.opacity = 0.65;
+          cloudMat.opacity = 0.62;
         }
         earthMat.needsUpdate = true;
       }
 
-      if (quakes.length !== plottedQuakeCount) {
-        plottedQuakeCount = quakes.length;
+      const nextQuakeKey = quakes.map((q) => q.id).join(",");
+      if (nextQuakeKey !== plottedQuakeKey) {
+        plottedQuakeKey = nextQuakeKey;
         while (quakeGroup.children.length > 0) {
           const child = quakeGroup.children.pop();
           child.geometry?.dispose?.();
@@ -500,15 +518,16 @@ export default function HolographicGlobe3D({
         }
         quakeRings.length = 0;
 
-        quakes.slice(0, 18).forEach((ev, idx) => {
+        quakes.slice(0, 14).forEach((ev, idx) => {
           const pos = latLonToVec3(ev.lat, ev.lng, R * 1.02);
-          const qColor = ev.magnitude >= 4.5 ? 0xe11d48 : 0xf59e0b;
-          const qRingGeo = new THREE.RingGeometry(0.024, 0.042, 20);
+          // Match exact legend: Warning (red) ONLY for major M>=6.0, Advisory (amber) for M<6.0
+          const qColor = ev.magnitude >= 6.0 ? 0xe11d48 : 0xf59e0b;
+          const qRingGeo = new THREE.RingGeometry(0.024, 0.04, 20);
           const qRingMat = new THREE.MeshBasicMaterial({
             color: qColor,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.88,
+            opacity: 0.85,
           });
           const qRing = new THREE.Mesh(qRingGeo, qRingMat);
           qRing.position.copy(pos);
@@ -520,7 +539,6 @@ export default function HolographicGlobe3D({
       }
     }
 
-    // Pointer drag interaction
     let isDragging = false;
     let prevX = 0;
     let prevY = 0;
@@ -575,7 +593,7 @@ export default function HolographicGlobe3D({
         pauseAutoSecRef.current = Math.max(0, pauseAutoSecRef.current - dt);
       }
       if (!reduced && !isDragging && pauseAutoSecRef.current <= 0) {
-        targetRotRef.current.y += 0.036 * dt;
+        targetRotRef.current.y += 0.034 * dt;
       }
 
       const damp = 1 - Math.exp(-4.5 * dt);
@@ -588,17 +606,22 @@ export default function HolographicGlobe3D({
 
         pulseRings.forEach((ring) => {
           const isSelected = ring.userData.code === activeCodeRef.current;
-          const cycle = (elapsed * (isSelected ? 1.15 : 0.65) + ring.userData.phase) % 1;
-          const s = isSelected ? 0.9 + cycle * 2.9 : 0.8 + cycle * 1.45;
+          const isAlert = ring.userData.isAlert;
+          if (!isSelected && !isAlert) {
+            ring.material.opacity = 0;
+            return;
+          }
+          const cycle = (elapsed * (isSelected ? 1.15 : 0.8) + ring.userData.phase) % 1;
+          const s = isSelected ? 0.9 + cycle * 2.9 : 0.85 + cycle * 2.0;
           ring.scale.set(s, s, 1);
-          ring.material.opacity = (1 - cycle) * (isSelected ? 0.95 : 0.45);
+          ring.material.opacity = (1 - cycle) * (isSelected ? 0.95 : 0.72);
         });
 
         quakeRings.forEach((qr) => {
           const cycle = (elapsed * 0.85 + qr.userData.phase) % 1;
-          const s = 0.8 + cycle * (1.8 + Math.max(0, qr.userData.mag - 2) * 0.45);
+          const s = 0.8 + cycle * (1.7 + Math.max(0, qr.userData.mag - 2) * 0.4);
           qr.scale.set(s, s, 1);
-          qr.material.opacity = (1 - cycle) * 0.88;
+          qr.material.opacity = (1 - cycle) * 0.82;
         });
       }
 
@@ -700,8 +723,8 @@ export default function HolographicGlobe3D({
 
   return (
     <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-panel shadow-sm">
-      {/* Clean Monitor Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-4 py-2.5 text-xs">
+      {/* Live Monitor Header with Manual Refresh */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel px-3.5 py-2 text-xs">
         <span className="inline-flex items-center gap-2 font-medium text-bone">
           <span
             className={`h-2 w-2 rounded-full ${
@@ -709,18 +732,29 @@ export default function HolographicGlobe3D({
             }`}
           />
           {isLive
-            ? "Live Regional Monitor · 20 African Countries"
+            ? "Live Africa Monitor · 54 Countries"
             : liveMeta.status === "syncing"
-              ? "Updating live conditions…"
+              ? "Syncing all 54 countries…"
               : "Regional Monitor · Recent Snapshot"}
         </span>
-        <span className="font-mono text-[11px] text-slate tabular-nums">
-          {utcClock} UTC · {liveMeta.quakes7d} tremors (7d)
-        </span>
+        <div className="inline-flex items-center gap-2.5">
+          <span className="font-mono text-[11px] text-slate tabular-nums">
+            {utcClock} UTC · {alertCount} active
+          </span>
+          <button
+            type="button"
+            onClick={() => void syncLiveFeeds(true)}
+            disabled={refreshing}
+            aria-label="Refresh live data"
+            className="rounded p-1 text-slate hover:bg-raised hover:text-bone disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} />
+          </button>
+        </div>
       </div>
 
       {/* Smooth Photorealistic Full-Sphere 3D Earth */}
-      <div className="relative h-[380px] sm:h-[430px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#13284f_0%,#0b1831_58%,#060d1c_100%)]">
+      <div className="relative h-[330px] sm:h-[370px] w-full overflow-hidden bg-[radial-gradient(circle_at_50%_48%,#13284f_0%,#0b1831_58%,#060d1c_100%)]">
         {webglFailed ? (
           <div className="flex h-full items-center justify-center p-6 text-xs text-slate-300">
             Regional monitoring active
@@ -729,7 +763,7 @@ export default function HolographicGlobe3D({
           <div
             ref={mountRef}
             className="relative h-full w-full overflow-hidden"
-            aria-label="Interactive 3D Earth showing live weather and seismic monitoring across 20 African countries"
+            aria-label="Interactive 3D Earth showing live weather and seismic monitoring across all 54 African countries"
           />
         )}
 
@@ -767,32 +801,32 @@ export default function HolographicGlobe3D({
           </button>
         </div>
 
-        {/* Bottom-Left Live Country Readout (Full Country Name) */}
-        <div className="pointer-events-none absolute left-3 bottom-3 max-w-[285px] rounded-lg border border-line bg-panel/95 backdrop-blur-sm px-3.5 py-2.5 shadow-sm">
+        {/* Bottom-Left Live Country Readout */}
+        <div className="pointer-events-none absolute left-3 bottom-3 max-w-[285px] rounded-lg border border-line bg-panel/95 backdrop-blur-sm px-3.5 py-2 shadow-sm">
           <p className="font-mono text-[10px] text-slate tabular-nums">
-            {activeNode.coords} · {isLive ? "Live station" : "Updating"}
+            {activeNode.coords} · {isLive ? "Live" : "Updating"}
           </p>
           <p className="mt-0.5 text-sm font-bold text-bone">
             {activeNode.name}
             <span className="font-normal text-mist"> · {activeNode.city}</span>
           </p>
-          <p className="mt-1 font-mono text-[11px] font-medium text-amber tabular-nums">
+          <p className="mt-0.5 font-mono text-[11px] font-medium text-amber tabular-nums">
             Flood {activeNode.flood_score} ({String(activeNode.flood_level).toLowerCase()}) · Seismic {activeNode.earthquake_score} ({String(activeNode.earthquake_level).toLowerCase()})
           </p>
           {activeNode.rainfall_24h_mm !== null && (
-            <p className="mt-1 font-mono text-[11px] text-mist tabular-nums">
+            <p className="mt-0.5 font-mono text-[11px] text-mist tabular-nums">
               24h rain: {activeNode.rainfall_24h_mm} mm
               {activeNode.temperature_c !== null ? ` · ${activeNode.temperature_c}°C` : ""}
               {activeNode.wind_kmh !== null ? ` · ${activeNode.wind_kmh} km/h` : ""}
             </p>
           )}
           {activeNode.nearest_quake ? (
-            <p className="mt-1 text-[11px] font-medium text-warn truncate">
+            <p className="mt-0.5 text-[11px] font-medium text-warn truncate">
               Nearby tremor: M{activeNode.nearest_quake.magnitude} · {activeNode.nearest_quake.distance_km} km away
             </p>
           ) : topQuake ? (
-            <p className="mt-1 text-[11px] text-slate truncate">
-              Regional tremor: M{topQuake.magnitude} · {topQuake.place}
+            <p className="mt-0.5 text-[11px] text-slate truncate">
+              Recent tremor: M{topQuake.magnitude} · {topQuake.place}
             </p>
           ) : null}
         </div>
@@ -811,72 +845,106 @@ export default function HolographicGlobe3D({
         </div>
       </div>
 
-      {/* Regional Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-night/60 px-3 py-2">
-        <div className="flex flex-wrap gap-1">
-          {REGION_FILTERS.map((f) => {
-            const on = regionFilter === f.id;
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => setRegionFilter(f.id)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  on
-                    ? "bg-amber text-white"
-                    : "text-slate hover:bg-raised hover:text-bone"
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
+      {/* Region Filters + Instant Search Across All 54 Countries */}
+      <div className="border-t border-line bg-night/60 px-3 py-2 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-1">
+            {REGION_FILTERS.map((f) => {
+              const on = regionFilter === f.id;
+              const label =
+                f.id === "Alerts" ? `Alerts (${alertCount})` : f.label;
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setRegionFilter(f.id)}
+                  className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+                    on
+                      ? f.id === "Alerts"
+                        ? "bg-warn text-white"
+                        : "bg-amber text-white"
+                      : "text-slate hover:bg-raised hover:text-bone"
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="relative w-full sm:w-44">
+            <Search
+              size={12}
+              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Find country…"
+              aria-label="Search African countries"
+              className="w-full rounded-md border border-line bg-panel pl-7 pr-2 py-1 text-[11px] text-bone placeholder:text-slate focus:border-amber focus:outline-none"
+            />
+          </div>
         </div>
-        <span className="text-[11px] text-slate">
-          Select a country to inspect
-        </span>
       </div>
 
-      {/* Expanded 20 High-Risk African Countries Selector (Full Names, ZERO 2-letter IDs) */}
-      <div className="max-h-[196px] overflow-y-auto border-t border-line bg-line">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-px">
-          {visibleCountries.map((node) => {
-            const active = node.code === activeNode.code;
-            return (
-              <button
-                key={node.code}
-                type="button"
-                onClick={() => focusNode(node)}
-                aria-pressed={active}
-                className={`min-w-0 px-3 py-2.5 text-left transition-colors ${
-                  active
-                    ? "bg-raised text-bone"
-                    : "bg-panel text-mist hover:bg-raised/60 hover:text-bone"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <span
-                      className="h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: pinCssForNode(node) }}
-                    />
-                    <span className="text-xs font-semibold text-bone truncate">
-                      {node.name}
+      {/* All 54 African Countries — Full Names Only */}
+      <div className="max-h-[168px] overflow-y-auto border-t border-line bg-line">
+        {visibleCountries.length === 0 ? (
+          <div className="bg-panel p-4 text-center text-xs text-slate">
+            {regionFilter === "Alerts"
+              ? "All 54 African countries are currently at normal conditions."
+              : "No matching country found."}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-px">
+            {visibleCountries.map((node) => {
+              const active = node.code === activeNode.code;
+              const badgeText = node.nearest_quake
+                ? `M${node.nearest_quake.magnitude}`
+                : node.temperature_c !== null
+                  ? `${Math.round(node.temperature_c)}°C`
+                  : "";
+              return (
+                <button
+                  key={node.code}
+                  type="button"
+                  onClick={() => focusNode(node)}
+                  aria-pressed={active}
+                  className={`min-w-0 px-2.5 py-2 text-left transition-colors ${
+                    active
+                      ? "bg-raised text-bone"
+                      : "bg-panel text-mist hover:bg-raised/60 hover:text-bone"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: pinCssForNode(node) }}
+                      />
+                      <span className="text-xs font-semibold text-bone truncate">
+                        {node.name}
+                      </span>
                     </span>
-                  </span>
-                  {node.temperature_c !== null && (
-                    <span className="shrink-0 font-mono text-[10px] text-slate tabular-nums">
-                      {Math.round(node.temperature_c)}°C
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 pl-3.5 text-[11px] text-slate truncate">
-                  {node.city}
-                </p>
-              </button>
-            );
-          })}
-        </div>
+                    {badgeText && (
+                      <span
+                        className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                          node.nearest_quake ? "text-warn font-semibold" : "text-slate"
+                        }`}
+                      >
+                        {badgeText}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 pl-3.5 text-[11px] text-slate truncate">
+                    {node.city}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

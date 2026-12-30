@@ -14,28 +14,17 @@ import "leaflet/dist/leaflet.css";
 const GEO_URL =
   "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
-/** ISO 3166-1 numeric → MONJED country code (all 20 monitored African countries) */
+/** ISO 3166-1 numeric → MONJED country code (all 54 sovereign African nations) */
 const ISO_TO_CODE = {
-  818: "EG",
-  404: "KE",
-  504: "MA",
-  706: "SO",
-  508: "MZ",
-  566: "NG",
-  231: "ET",
-  710: "ZA",
-  729: "SD",
-  434: "LY",
-  12: "DZ",
-  180: "CD",
-  834: "TZ",
-  800: "UG",
-  450: "MG",
-  454: "MW",
-  288: "GH",
-  120: "CM",
-  148: "TD",
-  728: "SS",
+  12: "DZ", 24: "AO", 204: "BJ", 72: "BW", 854: "BF", 108: "BI",
+  132: "CV", 120: "CM", 140: "CF", 148: "TD", 174: "KM", 178: "CG",
+  180: "CD", 384: "CI", 262: "DJ", 818: "EG", 226: "GQ", 232: "ER",
+  748: "SZ", 231: "ET", 266: "GA", 270: "GM", 288: "GH", 324: "GN",
+  624: "GW", 404: "KE", 426: "LS", 430: "LR", 434: "LY", 450: "MG",
+  454: "MW", 466: "ML", 478: "MR", 480: "MU", 504: "MA", 508: "MZ",
+  516: "NA", 562: "NE", 566: "NG", 646: "RW", 678: "ST", 686: "SN",
+  690: "SC", 694: "SL", 706: "SO", 710: "ZA", 728: "SS", 729: "SD",
+  834: "TZ", 768: "TG", 788: "TN", 800: "UG", 894: "ZM", 716: "ZW",
 };
 
 const RISK_COLOR = {
