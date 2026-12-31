@@ -22,8 +22,8 @@ MongoDB persistence when only memory was used.
 
 - `otp_repository.py` stores only salted OTP hashes, enforces an attempt limit,
   invalidates older challenges, and uses a TTL-compatible `expires_at` field.
-- `auth_sessions_repository.py` stores only SHA-256 token hashes. The raw bearer
-  token is returned once to the caller.
+- `session_repository.py` manages multi-device sessions, device anomaly alerts,
+  and session revocation using secure session identifiers and TTL expiry.
 
 The backend authentication routes must call these repositories; adding the
 files alone does not replace an in-process `otp_store` or protect API routes.

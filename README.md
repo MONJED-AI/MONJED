@@ -7,7 +7,7 @@
 
 <!-- Animated Typing Headline -->
 <a href="https://monjed-app.vercel.app">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3000&pause=850&color=34D399&center=true&vCenter=true&width=900&lines=Real-Time+Multi-Hazard+Early+Warning+Across+All+54+African+Nations.;The+System+Decides.+AI+Communicates.;Live+Open-Meteo+%2B+USGS+%2B+NASA+POWER+%2B+GDACS+Telemetry+(30s+Sync).;4-Language+UI+%26+20+Natural+Voice+Broadcasts+(EN+%C2%B7+AR+RTL+%C2%B7+FR+%C2%B7+SW).;AES-256-CTR+%2B+HMAC-SHA256+LoRa+IoT+%26+Multi-Device+Session+Defense." alt="MONJED Animated Tagline" />
+  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=700&size=18&duration=3000&pause=850&color=34D399&center=true&vCenter=true&width=900&lines=Real-Time+Multi-Hazard+Early+Warning+Across+All+54+African+Nations.;The+System+Decides.+AI+Communicates.;OASIS+CAP+v1.2+%2B+Multilingual+Prompt+Guard+%2B+Fail-Closed+AI+Stack.;4-Language+UI+%26+20+Natural+Voice+Broadcasts+(EN+%C2%B7+AR+RTL+%C2%B7+FR+%C2%B7+SW).;AES-256-CTR+%2B+HMAC-SHA256+LoRa+IoT+%26+Multi-Device+Session+Defense." alt="MONJED Animated Tagline" />
 </a>
 
 <br/>
@@ -15,12 +15,12 @@
 <!-- Primary Live Action & CI Badges -->
 [![Live Platform](https://img.shields.io/badge/LIVE_PLATFORM-monjed--app.vercel.app-10B981?style=for-the-badge&logo=vercel&logoColor=white)](https://monjed-app.vercel.app)
 [![Live API](https://img.shields.io/badge/LIVE_API-monjed--api.vercel.app-0284C7?style=for-the-badge&logo=fastapi&logoColor=white)](https://monjed-api.vercel.app/health)
+[![AI Intelligence](https://img.shields.io/badge/AI_STACK-OASIS_CAP_v1.2_%2B_Guard-7C3AED?style=for-the-badge&logo=openai&logoColor=white)](https://monjed-api.vercel.app/ai/status)
 [![54 Nations Live Feed](https://img.shields.io/badge/LIVE_TELEMETRY-54_African_Nations-2563EB?style=for-the-badge&logo=leaflet&logoColor=white)](https://monjed-api.vercel.app/dashboard/live-feeds)
 [![Open PowerPoint Live](https://img.shields.io/badge/PITCH_DECK-Open_PowerPoint_Live-D24726?style=for-the-badge&logo=microsoftpowerpoint&logoColor=white)](https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Fraw.githubusercontent.com%2FMONJED-AI%2FMONJED%2Fmain%2Fdocs%2FMONJED_Presentation.pptx)
 [![Release](https://img.shields.io/github/v/release/MONJED-AI/MONJED?style=for-the-badge&color=2563EB&logo=github)](https://github.com/MONJED-AI/MONJED/releases/tag/v1.0.0)
 [![MONJED CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/ci.yml?branch=main&label=CI%20SUITE&style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/ci.yml)
 [![ESP32 Firmware CI](https://img.shields.io/github/actions/workflow/status/MONJED-AI/MONJED/firmware-ci.yml?branch=main&label=ESP32%20LORA%20CI&style=for-the-badge&logo=espressif&logoColor=white)](https://github.com/MONJED-AI/MONJED/actions/workflows/firmware-ci.yml)
-[![GHCR Package](https://img.shields.io/badge/GHCR-monjed--api-0EA5E9?style=for-the-badge&logo=docker&logoColor=white)](https://github.com/MONJED-AI/MONJED/pkgs/container/monjed-api)
 [![Zero-Trust Security](https://img.shields.io/badge/SECURITY-AES--256--CTR%20%2B%20HMAC-F59E0B?style=for-the-badge&logo=letsencrypt&logoColor=white)](#-security--cyber-defense-architecture)
 
 <!-- Quick Navigation Bar -->
@@ -118,7 +118,7 @@ Artificial Intelligence is **strictly prohibited** from computing risk scores, m
 | **02 · Scientific Risk** | `AI/risk_engine/`, `backend/app/services/*_risk.py` | Independently calculates flood and earthquake risk scores (`0–100`), levels (`low` / `moderate` / `high` / `critical`), confidence, and human-readable reasons. |
 | **03 · Decision Core** | `backend/app/engines/decision.py`, `AI/decision_engine/` | Deterministic source of truth fusing scientific risk with verified ground evidence to select `current_action`, `backup_action`, and human-review escalation. |
 | **04 · Accessibility & Distress** | `backend/app/services/accessibility_*.py`, `distress_intelligence.py` | Adapts protective steps for mobility, visual, hearing, and medical needs and prioritizes urgent rescue escalation signals. |
-| **05 · Controlled AI & Gate** | `AI/ai_alert/`, `backend/app/services/ai_adapter.py` | Formats approved decisions into calm, CAP-aligned multilingual alerts via OpenAI Structured Outputs and enforces zero-hallucination field checks. |
+| **05 · Controlled AI & Gate** | `AI/ai_alert/`, `backend/app/routers/ai_intelligence.py`, `ai_adapter.py` | Enforces NFKC/BiDi prompt-injection guarding, fail-closed multi-hazard composition, OASIS CAP v1.2 JSON+XML + GSM-7/UCS-2 SMS + SSML voice formatting, and zero-hallucination field validation. |
 | **06 · Resilient Action** | `frontend/`, `backend/app/services/sms/`, `auto_dispatch.py` | Delivers alerts via the 4-language Web Platform, 20 natural voice broadcasts, Volunteer Auto-Dispatch, Africa's Talking SMS, and Ops Command Center. |
 
 <details>
@@ -186,7 +186,7 @@ sequenceDiagram
     </td>
     <td width="50%" valign="top">
       <h3>♿ Public SOS &amp; Volunteer Auto-Dispatch</h3>
-      <p>Zero-account public emergency intake (<code>/help</code>) capturing GPS coordinates plus medical/accessibility chips (<code>mobility</code>, <code>visual</code>, <code>hearing</code>, <code>pregnant</code>, <code>diabetes</code>) with atomic race-free responder claiming (<code>claim_volunteer</code>).</p>
+      <p>Zero-account 4-language emergency intake (<code>/help</code>) featuring an interactive <b>8-hazard selector</b>, all <b>6 backend request types</b> with automatic dispatch priority, searchable <b>54-country picker</b> with E.164 dial-code helper, live GPS lock, people stepper, synced 8-hazard Preparedness Drawer, and medical/accessibility matching with atomic responder claiming (<code>claim_volunteer</code>).</p>
     </td>
   </tr>
   <tr>
@@ -211,15 +211,15 @@ Live Production URL: **[https://monjed-app.vercel.app](https://monjed-app.vercel
 
 | Route | Access Role | What It Does |
 | :--- | :--- | :--- |
-| **`/`** | Public | Flagship landing experience with 54-nation live Africa monitor, 4-language switcher (`EN/AR/FR/SW`), calm live telemetry ticker, 20 natural voice alert previews, animated Before/During/After preparedness guide, coverage spread, and 8-item animated FAQ. |
+| **`/`** | Public | Flagship landing experience with 54-nation live Africa monitor, 4-language switcher (`EN/AR/FR/SW`), calm live telemetry ticker, enriched 6-hazard directory, animated 20-voice `AlertSimulator` with 5-bar audio equalizer, 5-step Before/During/After preparedness guide, coverage spread, and 8-item animated FAQ. |
 | **`/about`** | Public | Full-bleed 5-scene scroll-driven **2.5D parallax visual story** walking through Africa watch, solar LoRa stations, independent engines, voice-to-rescue response, and emergency actions. |
-| **`/help`** | Public (No Login) | 3-second clarity emergency help intake with GPS capture, medical & mobility support tags, preparedness drawer, and instant volunteer matching. |
+| **`/help`** | Public (No Login) | Full 4-language (`EN/AR/FR/SW` + RTL) emergency help intake with interactive **8-hazard card grid**, all **6 dispatch request types** + automatic priority calculation, searchable 54-country zone picker with dial-code helper, live GPS lock, people stepper, synced 8-hazard preparedness drawer, and instant volunteer matching. |
 | **`/map`** | Members (`citizen` / `volunteer` / `admin`) | Interactive Leaflet multi-hazard map synced with live 54-country feeds, independent flood/earthquake layers, and rule-based flood assessment panel. |
 | **`/report`** | Members | Community ground hazard reporting with AI-assisted severity extraction persisted directly to MongoDB. |
 | **`/trends`** | Members | Subtractive-visual flood vs. earthquake risk trend charts and multi-zone comparison panel powered by `/dashboard/risks`. |
 | **`/volunteer`** | Public Auth | Dedicated Volunteer onboarding/login (skills, vehicle type, passenger capacity) and Staff/Admin operations login. |
 | **`/volunteer/dashboard`** | Volunteer | Private responder inbox (`/assistance/volunteers/me/requests`), mission lifecycle controls (`Start` ➔ `Resolve`), and live availability toggle. |
-| **`/admin`** | Admin | Operations command center: live KPI overview, community report verification/resolution, assistance dispatch queue, user directory, flood/quake pipeline runner, and **LoRa Cyber-Defense Shield** (`Threat Level`, node provisioning, one-click quarantine, secret rotation & intrusion feed). |
+| **`/admin`** | Admin | Operations command center: live KPI overview, **AI Intelligence Center** (live prompt-guard telemetry, multilingual report analyzer, CAP v1.2 / SMS / SSML preview), community report verification/resolution, assistance dispatch queue, user directory, flood/quake pipeline runner, and **LoRa Cyber-Defense Shield** (`Threat Level`, node provisioning, one-click quarantine, secret rotation & intrusion feed). |
 | **`/admin/rescue-robot`** | Admin | Interactive Three.js Operations Simulation Sandbox for visualizing flood/earthquake scenarios, routing, and telemetry mirroring. |
 | **`/contact`** | Public | Validated institutional & municipal partnership intake persisted in MongoDB. |
 
@@ -251,7 +251,12 @@ Live Production URL: **[https://monjed-app.vercel.app](https://monjed-app.vercel
 
 ## 🤖 Controlled Multilingual AI & Zero-Hallucination Contract
 
-MONJED's AI communication layer (`AI/ai_alert/`) enforces a strict safety contract:
+MONJED's 5-pillar AI communication stack (`AI/ai_alert/` + `backend/app/routers/ai_intelligence.py`, verified by **344 passing automated & red-team tests**) enforces a strict fail-closed safety contract:
+
+- **Canonical 6-Hazard × 4-Language Engine (`constants.py`):** Single source of truth across `flood`, `earthquake`, `storm`, `heat`, `landslide`, and `coastal` in `EN`, `AR`, `FR`, and `SW`.
+- **Multilingual Prompt-Injection Guard (`prompt_guard.py`):** NFKC normalization, invisible/BiDi control-character stripping, `</untrusted_report>` tag-breakout blocking across `EN/AR/FR/SW`, and zero-PII keyed HMAC-SHA256 telemetry — always preserving genuine life-safety distress phrases.
+- **Fail-Closed Provenance-Aware Composer (`failsafe_composer.py` & `alert_service.py`):** Strictly validates backend payloads (rejecting malformed scores, NaN/Inf, booleans, and split-brain `notification_required` flags), prioritizes highest-severity multi-hazard events, and falls back deterministically whenever an upstream LLM is offline.
+- **OASIS CAP v1.2 + GSM-7/UCS-2 SMS + SSML Voice (`cap_formatter.py` & `alert_formatter.py`):** Emits XML-safe OASIS CAP v1.2 JSON and XML, true GSM-7 (`160/153` septet budget with 2-septet extension counting) and UCS-2 (`70/67` UTF-16) SMS chunking, and XML-escaped action-first SSML voice scripts.
 
 | Protected Backend Field | AI Allowed to Modify? | Validation Enforcement |
 | :--- | :---: | :--- |
@@ -259,7 +264,7 @@ MONJED's AI communication layer (`AI/ai_alert/`) enforces a strict safety contra
 | `confidence` & `hazards` | ❌ **NEVER** | Exact hazard type & score integrity check |
 | `current_action` & `backup_action` | ❌ **NEVER** | Must preserve backend-approved protective guidance |
 | `notification_required` | ❌ **NEVER** | AI cannot suppress or downgrade a required warning |
-| `alert_message` & SMS copy | ✅ **YES** | Formatted into calm, plain-language `EN / AR / FR / SW` |
+| `alert_message`, CAP & SMS copy | ✅ **YES** | Formatted into calm, plain-language `EN / AR / FR / SW` |
 
 <details>
 <summary><b>📄 View Sample Validated Alert Output & SMS Format</b></summary>
@@ -321,7 +326,8 @@ The FastAPI backend ([`backend/app/main.py`](./backend/app/main.py)) exposes mod
 | **Users & Profiles** | `GET /users`, `GET /users/{id}/profile`, `PATCH /users/{id}/profile` | JWT (`self` or `admin`) |
 | **Risk & Decision Engines** | `POST /risk/flood`, `POST /risk/earthquake`, `POST /decision/from-risk`, `POST /accessibility/adapt` | Public |
 | **Community Reports** | `POST /api/community-reports/analyze`, `POST /api/community-reports/submit`, `GET /api/community-reports`, `PATCH .../verify`, `PATCH .../resolve` | Submit: Public · Ops: `admin` |
-| **Assistance & Volunteers** | `POST /assistance/distress`, `POST /assistance/requests`, `GET /assistance/volunteers/me/requests`, `POST /assistance/requests/{id}/start`, `POST .../resolve` | Distress: Public (rate-limited) · Ops: JWT |
+| **AI Intelligence Center** | `GET /ai/status`, `POST /ai/analyze-report`, `POST /ai/compose-alert`, `POST /ai/format-alert` | `/status` & `/analyze-report`: Public · Compose/Format: `admin` |
+| **Assistance & Volunteers** | `POST /assistance/distress`, `POST /assistance/requests` (8 hazards · 6 types), `GET /assistance/volunteers/me/requests`, `POST /assistance/requests/{id}/start`, `POST .../resolve` | Distress: Public (rate-limited) · Ops: JWT |
 | **Operations Pipelines** | `POST /pipeline/flood`, `POST /pipeline/earthquake` | `admin` only |
 | **Dashboard & Analytics** | `GET /dashboard/overview`, `GET /dashboard/risks`, `GET /dashboard/decisions`, `GET /dashboard/alerts`, `GET /dashboard/zones/{zone_id}` | `/risks`: Members · Others: `admin` |
 | **LoRa IoT Gateway** | `POST /lora/ingest`, `POST /lora/ingest/encrypted`, `GET /lora/security-overview`, `POST /lora/devices`, `PATCH /lora/devices/{id}/status`, `POST .../rotate-secret` | `/ingest*`: AES-256-CTR + HMAC-SHA256 · Admin: `admin` |
@@ -382,20 +388,21 @@ MONJED/
 │   ├── public/audio/alerts/         # 20 expressive human MP3 alerts (5 hazards × EN/AR/FR/SW)
 │   ├── public/geo/                  # 50m Natural Earth GeoJSON for all 54 African nations
 │   ├── public/textures/             # 2K Africa Day & Night satellite relief imagery
-│   ├── src/pages/                   # Landing, About (2.5D Parallax), Map, Help, Report, Trends, Volunteer, Admin, RescueRobot
-│   ├── src/components/              # HolographicGlobe3D (2K SVG + HiDPI Canvas), LanguageSwitcher, AlertSimulator, CyberDefenseLab
+│   ├── src/pages/                   # Landing, About (2.5D Parallax), Map, Help (8-Hazard SOS), Report, Trends, Volunteer, Admin, RescueRobot
+│   ├── src/components/              # HolographicGlobe3D (2K SVG + HiDPI Canvas), LanguageSwitcher, AlertSimulator, AiIntelligencePanel, CyberDefenseLab
+│   ├── src/data/                    # zones (54 African nations), helpCopy (4-language SOS & checklists), mockRisk
 │   ├── src/lib/                     # i18n (EN/AR/FR/SW + RTL), liveFeeds (30s sync), auth, theme, motion, rescueRobot
 │   └── vercel.json                  # SPA rewrites + strict CSP & audio cache headers
 ├── backend/                         # FastAPI production API
-│   ├── app/routers/                 # Auth, Users, Flood, Earthquake, Pipeline, Assistance, Dashboard, SMS, LoRa, Robot
-│   ├── app/services/                # live_feed_service (54 nations), Intelligence (USGS/NASA/GDACS), LoRa Security, SMS, Email
+│   ├── app/routers/                 # Auth, Users, AI Intelligence, Flood, Earthquake, Pipeline, Assistance, Dashboard, SMS, LoRa, Robot
+│   ├── app/services/                # live_feed_service (54 nations), Intelligence (USGS/NASA/GDACS), Community Analyzer v2, LoRa Security, SMS, Email
 │   ├── app/engines/                 # Deterministic decision engine & atomic volunteer matching
 │   └── scripts/                     # Admin seeding & OTP diagnostics
 ├── AI/                              # Standalone AI & Risk Intelligence modules
-│   ├── ai_alert/                    # OpenAI Structured Outputs client, prompts, schemas & strict zero-hallucination validator
+│   ├── ai_alert/                    # constants, prompt_guard, failsafe_composer, cap_formatter, alert_formatter, alert_service, validator & OpenAI client
 │   ├── decision_engine/             # Deterministic operational decision logic
 │   └── risk_engine/                 # Independent flood & earthquake scoring engines
-├── database/                        # MongoDB repositories, deterministic indexes & connection manager
+├── database/                        # Lean MongoDB repositories (users, sessions, otp, reports, assistance, volunteers, alerts, contact) & indexes
 ├── Hardware/                        # ESP32 + SX1278 LoRa Transmitter & Receiver firmware (AES-256-CTR + HMAC-SHA256)
 ├── docs/                            # Executive PowerPoint Presentation (MONJED_Presentation.pptx)
 ├── Dockerfile                       # Production FastAPI + AI container image (published to GHCR)

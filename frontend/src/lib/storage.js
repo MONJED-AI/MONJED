@@ -1,9 +1,6 @@
-/** Session storage + local ops inbox helpers used by staff dashboards. */
+/** Client session persistence helpers used by AuthProvider. */
 
 const SESSION_KEY = "monjed_session";
-const USERS_KEY = "monjed_volunteers";
-const REPORTS_KEY = "monjed_reports";
-const HELP_KEY = "monjed_help_requests";
 const VOLUNTEER_LINK_KEY = "monjed_volunteer_links";
 
 export function readJson(key, fallback) {
@@ -102,42 +99,4 @@ export function applyProfileToSession(session, profile) {
     notification_consent: profile.notification_consent,
     accessibility_needs: profile.accessibility_needs || [],
   };
-}
-
-export function listVolunteers() {
-  return readJson(USERS_KEY, []);
-}
-
-export function listReports() {
-  return readJson(REPORTS_KEY, []);
-}
-
-export function addReport(report) {
-  const next = [{ ...report, id: `rep-${Date.now()}` }, ...listReports()];
-  writeJson(REPORTS_KEY, next);
-  return next[0];
-}
-
-export function patchReport(id, patch) {
-  const next = listReports().map((r) => (r.id === id ? { ...r, ...patch } : r));
-  writeJson(REPORTS_KEY, next);
-  return next;
-}
-
-export function listHelpRequests() {
-  return readJson(HELP_KEY, []);
-}
-
-export function addHelpRequest(request) {
-  const next = [{ ...request, id: `help-${Date.now()}` }, ...listHelpRequests()];
-  writeJson(HELP_KEY, next);
-  return next[0];
-}
-
-export function patchHelpRequest(id, patch) {
-  const next = listHelpRequests().map((r) =>
-    r.id === id ? { ...r, ...patch } : r
-  );
-  writeJson(HELP_KEY, next);
-  return next;
 }
