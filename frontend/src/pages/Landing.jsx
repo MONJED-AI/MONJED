@@ -303,51 +303,134 @@ export default function Landing() {
         className="border-b border-line bg-panel scroll-mt-20"
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8 py-16 sm:py-24 grid lg:grid-cols-[0.88fr_1.12fr] gap-10 lg:gap-16 items-start">
-          <div className="lg:sticky lg:top-24">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:sticky lg:top-24"
+          >
             <h2 className="font-display text-2xl sm:text-3xl lg:text-[2.25rem] font-bold tracking-tight leading-[1.12] text-bone">
               {t.hazards.heading}
             </h2>
             <p className="mt-4 text-base text-mist leading-relaxed">
               {t.hazards.body}
             </p>
+            {t.hazards.detail && (
+              <p className="mt-3 text-sm text-slate leading-relaxed">
+                {t.hazards.detail}
+              </p>
+            )}
+
+            {Array.isArray(t.hazards.pillars) && t.hazards.pillars.length > 0 && (
+              <dl className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 border-y border-line py-4">
+                {t.hazards.pillars.map((pillar, idx) => (
+                  <motion.div
+                    key={pillar.label}
+                    initial={reduced ? false : { opacity: 0, y: 10 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{
+                      duration: 0.36,
+                      delay: reduced ? 0 : 0.08 + idx * 0.06,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                  >
+                    <dt className="text-xs font-medium text-slate">
+                      {pillar.label}
+                    </dt>
+                    <dd className="mt-1 text-[13px] font-semibold text-bone">
+                      {pillar.value}
+                    </dd>
+                  </motion.div>
+                ))}
+              </dl>
+            )}
+
             <div className="mt-7 flex flex-wrap gap-6 text-sm font-semibold">
               <Link
                 to={mapTo}
                 state={mapState}
-                className="inline-flex items-center gap-1.5 text-amber hover:text-amber-bright transition-colors duration-150 ease-monjed"
+                className="group inline-flex items-center gap-1.5 text-amber hover:text-amber-bright transition-colors duration-150 ease-monjed"
               >
-                {t.hazards.exploreMap}{" "}
-                <ArrowRight size={15} className="rtl:rotate-180" />
+                <span>{t.hazards.exploreMap}</span>
+                <ArrowRight
+                  size={15}
+                  className="rtl:rotate-180 transition-transform duration-200 ease-monjed group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                />
               </Link>
               <Link
                 to="/trends"
-                className="inline-flex items-center gap-1.5 text-mist hover:text-bone transition-colors duration-150 ease-monjed"
+                className="group inline-flex items-center gap-1.5 text-mist hover:text-bone transition-colors duration-150 ease-monjed"
               >
-                {t.hazards.regionalHistory}{" "}
-                <ArrowRight size={15} className="rtl:rotate-180" />
+                <span>{t.hazards.regionalHistory}</span>
+                <ArrowRight
+                  size={15}
+                  className="rtl:rotate-180 transition-transform duration-200 ease-monjed group-hover:translate-x-1 rtl:group-hover:-translate-x-1"
+                />
               </Link>
             </div>
-          </div>
+          </motion.div>
 
           <ul className="divide-y divide-line border-y border-line">
-            {hazardsList.map((item) => (
-              <li
-                key={item.name}
-                className="flex items-start gap-4 py-5 first:pt-4 last:pb-4"
-              >
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-raised text-amber">
-                  <item.icon size={18} strokeWidth={1.9} />
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-display text-base font-bold text-bone">
-                    {item.name}
-                  </h3>
-                  <p className="mt-1 text-sm text-slate leading-relaxed">
-                    {item.scope}
-                  </p>
-                </div>
-              </li>
-            ))}
+            {hazardsList.map((item, idx) => {
+              const accents = [
+                { box: "bg-amber/12 text-amber", bar: "bg-amber", dot: "bg-amber" },
+                { box: "bg-crimson/12 text-crimson", bar: "bg-crimson", dot: "bg-crimson" },
+                { box: "bg-warn/12 text-warn", bar: "bg-warn", dot: "bg-warn" },
+                { box: "bg-warn/12 text-warn", bar: "bg-warn", dot: "bg-warn" },
+                { box: "bg-teal/12 text-teal", bar: "bg-teal", dot: "bg-teal" },
+                { box: "bg-amber/12 text-amber", bar: "bg-amber", dot: "bg-amber" },
+              ];
+              const tone = accents[idx % accents.length];
+              return (
+                <motion.li
+                  key={item.name}
+                  initial={reduced ? false : { opacity: 0, x: 14 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.38,
+                    delay: reduced ? 0 : Math.min(idx * 0.055, 0.3),
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="group relative flex items-start gap-4 px-3 sm:px-4 py-5 transition-colors duration-200 ease-monjed hover:bg-raised/45"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`absolute start-0 top-3 bottom-3 w-[3px] origin-center scale-y-0 rounded-full transition-transform duration-200 ease-monjed group-hover:scale-y-100 ${tone.bar}`}
+                  />
+                  <span
+                    className={`relative mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 ease-monjed group-hover:scale-105 ${tone.box}`}
+                  >
+                    {!reduced && (
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-0 rounded-xl opacity-0 group-hover:opacity-20 group-hover:animate-ping ${tone.dot}`}
+                      />
+                    )}
+                    <item.icon size={19} strokeWidth={1.9} className="relative" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display text-base font-bold text-bone group-hover:text-amber transition-colors duration-150 ease-monjed">
+                      {item.name}
+                    </h3>
+                    <p className="mt-1.5 text-sm text-mist leading-relaxed">
+                      {item.scope}
+                    </p>
+                    {item.focus && (
+                      <p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-slate">
+                        <span
+                          aria-hidden="true"
+                          className={`h-1.5 w-1.5 rounded-full ${tone.dot}`}
+                        />
+                        <span>{item.focus}</span>
+                      </p>
+                    )}
+                  </div>
+                </motion.li>
+              );
+            })}
           </ul>
         </div>
       </section>

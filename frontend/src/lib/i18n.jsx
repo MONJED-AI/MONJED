@@ -105,39 +105,52 @@ const TRANSLATIONS = {
     },
     hazards: {
       heading: "Six hazard tracks, always reported separately.",
-      body: "Weather forecasts and seismic bulletins exist everywhere, yet families, schools, and local offices still lose critical time when warnings are vague or bundled into one confusing number. MONJED tracks each hazard independently and explains conditions in plain language.",
+      body: "Weather forecasts and seismic bulletins exist everywhere, yet families, schools, hospitals, and municipal offices still lose critical minutes when warnings are vague or collapsed into one confusing number. MONJED evaluates each natural hazard on its own independent scale and translates live conditions into clear, actionable guidance.",
+      detail:
+        "A river valley can face life-threatening flash floods under calm seismic conditions, while an inland city can experience strong ground shaking on a clear, dry afternoon. Keeping every hazard isolated ensures residents and local responders always see what is happening, why the level changed, and exactly what to do next.",
+      pillars: [
+        { label: "Separate scales", value: "Never blended together" },
+        { label: "Clear guidance", value: "Actionable plain language" },
+        { label: "Ground truth", value: "Paired with local reports" },
+      ],
       exploreMap: "Explore Live Hazard Map",
       regionalHistory: "Regional history",
       items: [
         {
           name: "River and flash floods",
           scope:
-            "Tracks heavy rainfall accumulation, rising waterways, and flooded road corridors on an independent risk scale.",
+            "Tracks intense short-burst rainfall, multi-day basin accumulation, rising river corridors, and submerged urban crossings on an independent flood risk scale so families can move to higher ground before streets flood.",
+          focus: "Monitors rainfall accumulation, rising waterways, and blocked crossings",
         },
         {
           name: "Earthquakes and tremors",
           scope:
-            "Monitors regional ground motion and nearby seismic activity separately from weather so instructions stay clear.",
+            "Monitors regional seismic activity, tremor magnitude, focal depth, and distance to populated corridors completely separately from weather so drop-cover-hold and aftershock instructions remain unmistakable.",
+          focus: "Tracks magnitude, corridor proximity, and post-tremor safety watch",
         },
         {
           name: "Severe storms and high winds",
           scope:
-            "Watches sudden squalls, heavy wind gusts, and storm bands moving across inland valleys and coastal cities.",
+            "Watches fast-moving squall lines, damaging wind gusts, and heavy storm bands sweeping across inland valleys, agricultural plains, and port cities, helping households secure roofs and shelter indoors early.",
+          focus: "Flags high wind gusts, sudden storm fronts, and downed power hazards",
         },
         {
           name: "Extreme heat advisories",
           scope:
-            "Highlights dangerous midday temperatures with practical hydration and cooling guidance for vulnerable residents.",
+            "Highlights dangerous midday heat spikes and multi-day thermal stress with practical hydration, shade, and cooling check-in guidance tailored for older adults, outdoor workers, and young children.",
+          focus: "Guides hydration, cooling shelters, and vulnerable-neighbor checks",
         },
         {
           name: "Landslides and slope instability",
           scope:
-            "Flags prolonged rainfall saturation over steep hillsides and mountain transport routes.",
+            "Flags prolonged rainfall saturation over steep hillsides, highland settlements, and mountain transport routes where soil movement or rockfall can cut off roads and threaten homes below.",
+          focus: "Watches saturated hillsides, cracked ground, and mountain highways",
         },
         {
           name: "Coastal risks and storm surge",
           scope:
-            "Provides early advisories for low-lying ports, shorelines, and coastal neighborhoods facing severe weather.",
+            "Provides early advisories for low-lying ports, fishing harbors, river deltas, and coastal neighborhoods facing severe onshore winds, rough swells, and sudden shoreline flooding.",
+          focus: "Protects harbors, deltas, and low-lying shoreline communities",
         },
       ],
     },
@@ -399,39 +412,52 @@ const TRANSLATIONS = {
     },
     hazards: {
       heading: "ستة مسارات للمخاطر، يُبلّغ عن كل منها بشكل مستقل دائماً.",
-      body: "توجد توقعات الطقس ونشرات الزلازل في كل مكان، لكن الأسر والمدارس والجهات المحلية تخسر وقتاً حرجاً عندما تكون التحذيرات غامضة أو مدمجة في رقم واحد مربك. يتابع منجد كل خطر بشكل منفصل ويشرح الحالة بلغة بسيطة وواضحة.",
+      body: "توجد توقعات الطقس ونشرات الزلازل في كل مكان، لكن الأسر والمدارس والمستشفيات والبلديات ما زالت تخسر دقائق حاسمة عندما تكون التحذيرات غامضة أو مدمجة في رقم واحد مربك. يقيّم منجد كل خطر طبيعي على مقياسه المستقل ويحوّل البيانات الحية إلى إرشادات عملية واضحة.",
+      detail:
+        "قد يشهد وادٍ نهري سيولاً خطيرة في وقت تكون فيه الحالة الزلزالية هادئة تماماً، وقد تتعرض مدينة داخلية لهزة أرضية قوية في طقس جاف ومستقر. فصل كل خطر يضمن أن يعرف المواطن وفرق الإنقاذ ما يحدث بالضبط ولماذا تغيّر المستوى وما الخطوة التالية لحماية الأرواح.",
+      pillars: [
+        { label: "مقاييس مستقلة", value: "لا تُدمج معاً أبداً" },
+        { label: "توجيه مباشر", value: "لغة واضحة قابلة للتنفيذ" },
+        { label: "واقع ميداني", value: "مرتبطة ببلاغات السكان" },
+      ],
       exploreMap: "استكشف خريطة المخاطر الحية",
       regionalHistory: "السجل الإقليمي",
       items: [
         {
           name: "الفيضانات والسيول المفاجئة",
           scope:
-            "يتابع تراكم الأمطار الغزيرة وارتفاع منسوب الأنهار والطرق المغمورة على مقياس مخاطر مستقل.",
+            "يتابع الأمطار الغزيرة المفاجئة وتراكم الهطول في أحواض الأنهار وارتفاع منسوب المياه وغمر الطرق والجسور على مقياس فيضانات مستقل لتتمكن الأسر من الانتقال لمناطق مرتفعة مبكراً.",
+          focus: "يرصد تراكم الأمطار وارتفاع الأنهار وإغلاق المعابر المنخفضة",
         },
         {
           name: "الزلازل والهزات الأرضية",
           scope:
-            "يرصد حركة الأرض والنشاط الزلزالي القريب بشكل منفصل تماماً عن الطقس لتبقى التعليمات واضحة.",
+            "يرصد النشاط الزلزالي الإقليمي وقوة الهزة والعمق البؤري والمسافة من المدن بشكل منفصل تماماً عن الطقس لتبقى تعليمات الاحتماء ومتابعة الهزات الارتدادية واضحة ودقيقة.",
+          focus: "يتابع قوة الهزة وقربها الجغرافي وتنبيهات الهزات الارتدادية",
         },
         {
           name: "العواصف الشديدة والرياح العاتية",
           scope:
-            "يراقب العواصف المفاجئة وهبات الرياح القوية عبر الوديان الداخلية والمدن الساحلية.",
+            "يراقب العواصف المفاجئة وهبات الرياح القوية والأحزمة الرعدية العابرة للوديان والسهول والمدن الساحلية، مما يساعد الأسر على تأمين المنازل والاحتماء بالداخل قبل اشتداد الرياح.",
+          focus: "ينبّه لهبات الرياح القوية والجبهات العاصفة ومخاطر الأسلاك الساقطة",
         },
         {
           name: "موجات الحر الشديدة",
           scope:
-            "ينبّه إلى درجات الحرارة الخطيرة في منتصف النهار مع إرشادات عملية للترطيب وحماية الفئات الأكثر عرضة.",
+            "يرصد الارتفاعات الخطيرة في درجات الحرارة وإجهاد الحر الممتد لعدة أيام مع إرشادات عملية للترطيب والاحتماء في الظل والاطمئنان على كبار السن والأطفال والعاملين في الخارج.",
+          focus: "يرشد للترطيب وأماكن التبريد ومتابعة الفئات الأكثر عرضة للخطر",
         },
         {
           name: "الانهيارات الأرضية وعدم استقرار المنحدرات",
           scope:
-            "يرصد تشبّع التربة بالأمطار المستمرة فوق السفوح الجبلية وطرق النقل المرتفعة.",
+            "يرصد تشبّع التربة بالأمطار المتواصلة فوق السفوح الشديدة والتجمعات الجبلية وطرق النقل المرتفعة حيث قد تقطع الانزلاقات الصخرية الطرق أو تهدد المنازل أسفل المنحدر.",
+          focus: "يراقب تشبّع المنحدرات وتشقق التربة وطرق المرتفعات الجبلية",
         },
         {
           name: "المخاطر الساحلية وارتفاع الأمواج",
           scope:
-            "يقدّم إرشادات مبكرة للموانئ المنخفضة والشواطئ والأحياء الساحلية أثناء الطقس القاسي.",
+            "يقدّم إرشادات مبكرة للموانئ المنخفضة ومرافئ الصيد ودلتا الأنهار والأحياء الساحلية المعرضة للرياح البحرية القوية وارتفاع الأمواج والغمر الساحلي المفاجئ.",
+          focus: "يحمي الموانئ والدلتا والأحياء الساحلية المنخفضة",
         },
       ],
     },
@@ -693,39 +719,52 @@ const TRANSLATIONS = {
     },
     hazards: {
       heading: "Six suivis de risques, toujours signalés séparément.",
-      body: "Les bulletins météo et sismiques existent partout, mais les familles et les écoles perdent un temps précieux lorsque les alertes sont floues ou fusionnées en un seul indice. MONJED suit chaque risque indépendamment en langage clair.",
+      body: "Les bulletins météo et sismiques existent partout, mais les familles, écoles, hôpitaux et municipalités perdent des minutes précieuses lorsque les alertes sont floues ou fusionnées en un seul indice. MONJED évalue chaque risque sur sa propre échelle en langage clair.",
+      detail:
+        "Une vallée peut subir une crue éclair sans activité sismique, ou une ville ressentir une secousse par temps sec. Séparer chaque suivi garantit des consignes précises pour les habitants et les secours.",
+      pillars: [
+        { label: "Échelles dédiées", value: "Jamais fusionnées" },
+        { label: "Consignes claires", value: "Actions immédiates" },
+        { label: "Terrain vérifié", value: "Couplé aux signalements" },
+      ],
       exploreMap: "Explorer la carte en direct",
       regionalHistory: "Historique régional",
       items: [
         {
           name: "Crues fluviales et éclairs",
           scope:
-            "Suit l'accumulation des pluies intenses, la montée des cours d'eau et les routes inondées sur une échelle dédiée.",
+            "Suit les pluies intenses, le cumul sur plusieurs jours, la montée des cours d'eau et les axes submergés sur une échelle dédiée pour permettre une mise à l'abri précoce.",
+          focus: "Surveille les cumuls de pluie, rivières et routes submergées",
         },
         {
           name: "Séismes et secousses",
           scope:
-            "Surveille l'activité sismique régionale séparément de la météo pour garantir des consignes claires.",
+            "Surveille l'activité sismique régionale, la magnitude, la profondeur et la distance aux zones habitées indépendamment de la météo pour des consignes sans ambiguïté.",
+          focus: "Suit magnitude, distance aux villes et vigilance répliques",
         },
         {
           name: "Tempêtes violentes et vents forts",
           scope:
-            "Observe les grains soudains, rafales violentes et fronts orageux sur les vallées et zones côtières.",
+            "Observe les grains soudains, rafales destructrices et fronts orageux sur les vallées intérieures et ports côtiers afin d'abriter foyers et équipements à temps.",
+          focus: "Signale rafales violentes, fronts orageux et chutes de câbles",
         },
         {
           name: "Avis de chaleur extrême",
           scope:
-            "Signale les pics de température dangereux avec des conseils pratiques d'hydratation et de protection.",
+            "Signale les pics thermiques dangereux et épisodes de stress thermique prolongés avec des conseils pratiques d'hydratation et de protection des personnes fragiles.",
+          focus: "Guide l'hydratation, les zones fraîches et le suivi des aînés",
         },
         {
           name: "Glissements de terrain",
           scope:
-            "Repère la saturation prolongée des sols sur les pentes abruptes et les routes de montagne.",
+            "Repère la saturation prolongée des sols sur les pentes abruptes, villages d'altitude et routes de montagne menacés par les éboulements.",
+          focus: "Observe pentes saturées, sols fissurés et axes montagneux",
         },
         {
           name: "Risques côtiers et submersions",
           scope:
-            "Émet des avis précoces pour les ports, littoraux et quartiers côtiers exposés aux intempéries.",
+            "Émet des avis précoces pour les ports bas, deltas et quartiers littoraux exposés aux fortes houles, vents marins et montées soudaines des eaux.",
+          focus: "Protège ports, deltas et quartiers côtiers vulnérables",
         },
       ],
     },
@@ -987,39 +1026,52 @@ const TRANSLATIONS = {
     },
     hazards: {
       heading: "Njia sita za hatari, zikiripotiwa tofauti kila wakati.",
-      body: "Utabiri wa hali ya hewa na taarifa za mitetemeko zipo kila mahali, lakini familia na shule hupoteza muda muhimu maonyo yanapochanganywa katika namba moja. MONJED hufuatilia kila hatari kipekee kwa lugha rahisi.",
+      body: "Utabiri wa hali ya hewa na taarifa za mitetemeko zipo kila mahali, lakini familia, shule, hospitali, na ofisi za mitaa hupoteza dakika muhimu maonyo yanapochanganywa katika namba moja. MONJED hupima kila hatari kwenye kipimo chake kipekee kwa lugha rahisi.",
+      detail:
+        "Bonde la mto linaweza kukumbwa na mafuriko ya ghafla bila tetemeko, au mji ukahisi mtikisiko siku kavu. Kutenganisha kila hatari kunahakikisha wakazi na waokoaji wanajua hasa hatua ya kuchukua.",
+      pillars: [
+        { label: "Vipimo tofauti", value: "Havichanganywi kamwe" },
+        { label: "Maelekezo wazi", value: "Hatua za haraka" },
+        { label: "Uhalisia wa eneo", value: "Ripoti za jamii" },
+      ],
       exploreMap: "Chunguza Ramani ya Hatari",
       regionalHistory: "Historia ya kikanda",
       items: [
         {
           name: "Mafuriko ya mito na ghafla",
           scope:
-            "Hufuatilia mvua kubwa, kupanda kwa maji ya mito, na barabara zilizojaa maji kwenye kipimo chake maalum.",
+            "Hufuatilia mvua kubwa za ghafla, mkusanyiko wa mvua katika mabonde, kupanda kwa maji ya mito, na barabara zilizofurika ili familia zihamie sehemu za juu mapema.",
+          focus: "Hufuatilia mvua, kupanda kwa mito, na vivuko vilivyofungwa",
         },
         {
           name: "Matetemeko na mitikisiko",
           scope:
-            "Hufuatilia mitikisiko ya ardhi kipekee bila kuchanganya na hali ya hewa ili maelekezo yawe wazi.",
+            "Hufuatilia mitikisiko ya ardhi, ukubwa wa tetemeko, kina chake, na umbali kutoka miji kipekee bila kuchanganya na hali ya hewa ili maelekezo ya kujikinga yabaki wazi.",
+          focus: "Hupima ukubwa, umbali wa miji, na tahadhari za mitikisiko",
         },
         {
           name: "Dhoruba kali na upepo mkali",
           scope:
-            "Hufuatilia dhoruba za ghafla na upepo mkali katika mabonde ya bara na miji ya pwani.",
+            "Hufuatilia dhoruba za ghafla, upepo mkali, na mikanda ya mvua kali inayopita katika mabonde na miji ya pwani kusaidia kaya kujihifadhi ndani mapema.",
+          focus: "Huashiria upepo mkali, dhoruba za ghafla, na nyaya zilizoanguka",
         },
         {
           name: "Tahadhari za joto kali",
           scope:
-            "Huonyesha viwango hatari vya joto la mchana pamoja na ushauri wa maji na kujilinda.",
+            "Huonyesha viwango hatari vya joto la mchana na joto linalodumu siku kadhaa pamoja na ushauri wa maji, kivuli, na kuwajali wazee, watoto, na wafanyakazi wa nje.",
+          focus: "Huongoza unywaji maji, kivuli, na ufuatiliaji wa wazee",
         },
         {
           name: "Maporomoko ya ardhi",
           scope:
-            "Huashiria unyevu mwingi wa mvua kwenye miteremko mikali na barabara za milimani.",
+            "Huashiria unyevu mwingi wa mvua kwenye miteremko mikali, makazi ya milimani, na barabara za miinuko ambapo udongo unaweza kuteleza na kufunga njia.",
+          focus: "Hufuatilia miteremko yenye unyevu, nyufa, na barabara za milimani",
         },
         {
           name: "Hatari za pwani na mawimbi",
           scope:
-            "Hutoa taarifa za mapema kwa bandari, fukwe, na makazi ya pwani wakati wa hali mbaya ya hewa.",
+            "Hutoa taarifa za mapema kwa bandari za chini, fukwe za uvuvi, na makazi ya pwani yanayokabiliwa na upepo wa bahari, mawimbi makubwa, na mafuriko ya pwani.",
+          focus: "Hulinda bandari, fukwe, na makazi ya pwani ya chini",
         },
       ],
     },

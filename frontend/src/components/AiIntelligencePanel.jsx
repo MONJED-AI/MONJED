@@ -177,8 +177,16 @@ export default function AiIntelligencePanel() {
     }
   }
 
-  const guard = status?.prompt_guard_telemetry;
-  const metrics = status?.alert_metrics;
+  const guard = status?.telemetry?.prompt_guard;
+  const metrics = status?.telemetry?.alert_composition;
+  const supportedHazards = status?.capabilities?.supported_hazards || HAZARDS;
+  const supportedLanguages = status?.capabilities?.supported_languages || [
+    "en",
+    "ar",
+    "fr",
+    "sw",
+  ];
+  const openaiConfigured = Boolean(status?.provider?.openai_configured);
 
   return (
     <div className="space-y-6">
@@ -216,19 +224,19 @@ export default function AiIntelligencePanel() {
         <div className="rounded-xl border border-line bg-panel/60 p-4">
           <p className="text-xs font-medium text-slate">Active hazards</p>
           <p className="mt-1 font-display text-2xl font-bold text-bone tabular-nums">
-            {status?.supported_hazards?.length ?? 6}
+            {supportedHazards.length}
           </p>
           <p className="mt-1 text-xs text-mist truncate">
-            {(status?.supported_hazards || HAZARDS).join(" · ")}
+            {supportedHazards.join(" · ")}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/60 p-4">
           <p className="text-xs font-medium text-slate">Languages &amp; failover</p>
           <p className="mt-1 font-display text-2xl font-bold text-teal tabular-nums">
-            {(status?.supported_languages || ["en", "ar", "fr", "sw"]).length} langs
+            {supportedLanguages.length} langs
           </p>
           <p className="mt-1 text-xs text-mist">
-            {status?.openai_configured ? "OpenAI + Fail-safe" : "Deterministic fail-safe ready"}
+            {openaiConfigured ? "OpenAI + Fail-safe" : "Deterministic fail-safe ready"}
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel/60 p-4">
