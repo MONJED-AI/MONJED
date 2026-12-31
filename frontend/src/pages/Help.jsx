@@ -183,10 +183,10 @@ export default function HelpPage() {
 
   const initialHazard = HELP_HAZARD_IDS.includes(routeLocation.state?.hazard)
     ? routeLocation.state.hazard
-    : "flood";
+    : "";
 
   const [hazard, setHazard] = useState(initialHazard);
-  const [needs, setNeeds] = useState(["evacuation"]);
+  const [needs, setNeeds] = useState([]);
   const [accessibilityNeeds, setAccessibilityNeeds] = useState(
     () => session?.accessibility_needs || []
   );
@@ -245,8 +245,10 @@ export default function HelpPage() {
     })).filter((group) => group.zones.length > 0);
   }, [countryQuery]);
 
-  const activeRequestType = primaryRequestType(needs);
-  const computedPriority = REQUEST_PRIORITY_MAP[activeRequestType] || "high";
+  const activeRequestType = needs.length ? primaryRequestType(needs) : "";
+  const computedPriority = activeRequestType
+    ? REQUEST_PRIORITY_MAP[activeRequestType] || "high"
+    : null;
   const needsMedicalResponder = supportNeeds.some((id) =>
     MEDICAL_SUPPORT_IDS.has(id)
   );
@@ -256,7 +258,8 @@ export default function HelpPage() {
   const validPeople =
     Number.isInteger(numericPeople) && numericPeople >= 1 && numericPeople <= 50;
   const hasGps = latitude != null && longitude != null;
-  const prepProgress = getChecklistProgress(hazard);
+  const drawerHazard = hazard || "flood";
+  const prepProgress = getChecklistProgress(drawerHazard);
 
   const completedCoreFields = [
     Boolean(hazard),
@@ -268,7 +271,7 @@ export default function HelpPage() {
   const readinessPct = Math.round((completedCoreFields / 5) * 100);
 
   function handleSelectHazard(nextHazard) {
-    setHazard(nextHazard);
+    setHazard((prev) => (prev === nextHazard ? "" : nextHazard));
   }
 
   function handleSelectZone(code) {
@@ -352,6 +355,14 @@ export default function HelpPage() {
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
+    if (!hazard || !HELP_HAZARD_IDS.includes(hazard)) {
+      setError(copy.errors.hazardRequired);
+      return;
+    }
+    if (!needs.length) {
+      setError(copy.errors.needRequired);
+      return;
+    }
     const isGuest = !session?.access_token;
     const zone_id = String(
       guestZoneId || session?.zone_id || session?.countryCode || ""
@@ -461,7 +472,7 @@ export default function HelpPage() {
         ? "border-amber/45 bg-amber/12 text-amber"
         : "border-teal/45 bg-teal/12 text-teal";
 
-  const activeHazardLabel = copy.hazards[hazard]?.label || hazard;
+  const activeHazardLabel = hazard ? copy.hazards[hazard]?.label || hazard : "";
 
   return (
     <div dir={dir} className="mx-auto max-w-3xl px-5 sm:px-8 py-8 sm:py-10 pb-20">
@@ -566,14 +577,16 @@ export default function HelpPage() {
             </p>
             <AnimatePresence mode="wait">
               <motion.p
-                key={hazard}
+                key={hazard || "none"}
                 initial={reducedMotion ? false : { opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 transition={{ duration: 0.16 }}
                 className="text-[13px] text-mist"
               >
-                {copy.prepDesc(activeHazardLabel)}
+                {activeHazardLabel
+                  ? copy.prepDesc(activeHazardLabel)
+                  : copy.prepDescGeneric}
               </motion.p>
             </AnimatePresence>
           </div>
@@ -591,7 +604,7 @@ export default function HelpPage() {
       <PreparednessDrawer
         open={prepOpen}
         onClose={() => setPrepOpen(false)}
-        hazard={hazard}
+        hazard={drawerHazard}
         onHazardChange={(nextHazard) => {
           if (HELP_HAZARD_IDS.includes(nextHazard)) {
             setHazard(nextHazard);
@@ -854,16 +867,18 @@ export default function HelpPage() {
                   <p className="mt-1 text-[13px] text-slate">{copy.stepNeedsHint}</p>
                 </div>
                 <AnimatePresence mode="wait">
-                  <motion.span
-                    key={computedPriority}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
-                    transition={{ duration: 0.16 }}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${priorityBadgeStyle}`}
-                  >
-                    {copy.priorityBadge}: {copy.priorities[computedPriority]}
-                  </motion.span>
+                  {computedPriority && (
+                    <motion.span
+                      key={computedPriority}
+                      initial={reducedMotion ? false : { opacity: 0, scale: 0.92 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
+                      transition={{ duration: 0.16 }}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${priorityBadgeStyle}`}
+                    >
+                      {copy.priorityBadge}: {copy.priorities[computedPriority]}
+                    </motion.span>
+                  )}
                 </AnimatePresence>
               </div>
 
@@ -881,7 +896,11 @@ export default function HelpPage() {
                       aria-pressed={active}
                       whileHover={reducedMotion ? undefined : { y: -1.5 }}
                       whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-                      onClick={() => setNeeds((prev) => toggleItem(prev, nid))}
+                      onClick={() =>
+                        setNeeds((prev) =>
+                          toggleItem(prev, nid, { allowEmpty: true })
+                        )
+                      }
                       className={`flex items-start gap-3 rounded-xl border p-3.5 text-start transition-colors duration-150 ease-monjed focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber ${
                         active
                           ? isCritical
@@ -1432,12 +1451,16 @@ export default function HelpPage() {
                   {copy.summaryTitle}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2 text-xs">
-                  <span className="rounded-md border border-line bg-panel px-2.5 py-1 font-semibold text-bone">
-                    {activeHazardLabel}
-                  </span>
-                  <span className={`rounded-md border px-2.5 py-1 font-semibold ${priorityBadgeStyle}`}>
-                    {copy.priorities[computedPriority]}
-                  </span>
+                  {activeHazardLabel && (
+                    <span className="rounded-md border border-line bg-panel px-2.5 py-1 font-semibold text-bone">
+                      {activeHazardLabel}
+                    </span>
+                  )}
+                  {computedPriority && (
+                    <span className={`rounded-md border px-2.5 py-1 font-semibold ${priorityBadgeStyle}`}>
+                      {copy.priorities[computedPriority]}
+                    </span>
+                  )}
                   <span className="rounded-md border border-line bg-panel px-2.5 py-1 text-mist tabular-nums">
                     {validPeople ? numericPeople : 1}{" "}
                     {copy.peopleUnit(validPeople ? numericPeople : 1)}
