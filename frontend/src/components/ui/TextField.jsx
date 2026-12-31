@@ -5,11 +5,11 @@ export default function TextField({ label, icon: Icon, type = "text", ...props }
         {label}
       </span>
       <span className="relative flex items-center">
-        {Icon && <Icon size={15} className="absolute left-3 text-slate" />}
+        {Icon && <Icon size={15} className="pointer-events-none absolute start-3 text-slate" />}
         <input
           type={type}
-          className={`w-full rounded-md border border-line bg-panel py-2.5 text-sm text-bone placeholder:text-muted focus:outline-none focus:border-amber transition-colors ${
-            Icon ? "pl-9 pr-3" : "px-3"
+          className={`w-full rounded-lg border border-line bg-panel py-2.5 text-sm text-bone placeholder:text-muted focus:outline-none focus:border-amber transition-colors duration-150 ease-monjed ${
+            Icon ? "ps-9 pe-3" : "px-3"
           }`}
           {...props}
         />

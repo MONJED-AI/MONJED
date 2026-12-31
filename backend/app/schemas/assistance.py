@@ -9,6 +9,12 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 HazardType = Literal[
     "flood",
     "earthquake",
+    "storm",
+    "heat",
+    "landslide",
+    "coastal",
+    "fire",
+    "other",
 ]
 
 RequestPriority = Literal[
