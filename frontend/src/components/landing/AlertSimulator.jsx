@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Volume2, Square, Copy, Check, Bell, Smartphone, Globe2, Radio } from "lucide-react";
 import { useLanguage } from "../../lib/i18n.jsx";
 
@@ -115,7 +116,7 @@ const ACTION_STEPS = {
   ],
 };
 
-function SegmentedControl({ idPrefix, title, items, active, onChange }) {
+function SegmentedControl({ idPrefix, title, items, active, onChange, reduced }) {
   const activeIdx = Math.max(
     0,
     items.findIndex((item) => item.id === active)
@@ -155,13 +156,22 @@ function SegmentedControl({ idPrefix, title, items, active, onChange }) {
               aria-selected={isSelected}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onChange(item.id)}
-              className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-[background-color,color,box-shadow] duration-150 ease-monjed ${
-                isSelected
-                  ? "bg-panel text-bone font-semibold shadow-xs"
-                  : "text-slate hover:text-bone"
+              className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ease-monjed ${
+                isSelected ? "text-bone font-semibold" : "text-slate hover:text-bone"
               }`}
             >
-              {item.label}
+              {isSelected && (
+                <motion.span
+                  layoutId={`${idPrefix}-pill`}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 450, damping: 34 }
+                  }
+                  className="absolute inset-0 rounded-md bg-panel shadow-xs border border-line/60"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
             </button>
           );
         })}
@@ -172,6 +182,7 @@ function SegmentedControl({ idPrefix, title, items, active, onChange }) {
 
 export default function AlertSimulator() {
   const { lang: siteLang, t } = useLanguage();
+  const reduced = Boolean(useReducedMotion());
   const siteLangCode = siteLang.toUpperCase();
   const [hazard, setHazard] = useState("flood");
   const [overrideLanguage, setOverrideLanguage] = useState(null);
@@ -336,7 +347,13 @@ export default function AlertSimulator() {
 
   return (
     <div aria-labelledby="alert-simulator-title">
-      <div className="max-w-2xl">
+      <motion.div
+        initial={reduced ? false : { opacity: 0, y: 16 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.25 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="max-w-2xl"
+      >
         <h2
           id="alert-simulator-title"
           className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-bone"
@@ -346,17 +363,24 @@ export default function AlertSimulator() {
         <p className="mt-3 text-base text-slate leading-relaxed">
           {t.alertSim.body}
         </p>
-      </div>
+      </motion.div>
 
       <div className="mt-10 grid lg:grid-cols-[0.95fr_1.05fr] gap-10 items-start">
         {/* Controls Column */}
-        <div className="space-y-6">
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.45, delay: reduced ? 0 : 0.06, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-6"
+        >
           <SegmentedControl
             idPrefix="alert-hazard"
             title={t.alertSim.hazardType}
             items={HAZARDS}
             active={hazard}
             onChange={handleHazardChange}
+            reduced={reduced}
           />
           <SegmentedControl
             idPrefix="alert-lang"
@@ -364,6 +388,7 @@ export default function AlertSimulator() {
             items={LANGUAGES}
             active={language}
             onChange={handleLanguageChange}
+            reduced={reduced}
           />
           <SegmentedControl
             idPrefix="alert-profile"
@@ -371,6 +396,7 @@ export default function AlertSimulator() {
             items={PROFILES}
             active={profile}
             onChange={handleProfileChange}
+            reduced={reduced}
           />
 
           <div className="border-t border-line pt-5 space-y-2.5">
@@ -378,108 +404,189 @@ export default function AlertSimulator() {
               {t.alertSim.howAlertsReach}
             </p>
             <ul className="space-y-2 text-[13px] text-slate">
-              <li className="flex items-center gap-2.5">
-                <Smartphone size={15} className="shrink-0 text-amber" />
-                <span>{t.alertSim.reach1}</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Globe2 size={15} className="shrink-0 text-amber" />
-                <span>{t.alertSim.reach2}</span>
-              </li>
-              <li className="flex items-center gap-2.5">
-                <Radio size={15} className="shrink-0 text-amber" />
-                <span>{t.alertSim.reach3}</span>
-              </li>
+              {[
+                { icon: Smartphone, text: t.alertSim.reach1 },
+                { icon: Globe2, text: t.alertSim.reach2 },
+                { icon: Radio, text: t.alertSim.reach3 },
+              ].map((row, idx) => (
+                <motion.li
+                  key={row.text}
+                  initial={reduced ? false : { opacity: 0, x: -8 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{
+                    duration: 0.34,
+                    delay: reduced ? 0 : 0.12 + idx * 0.06,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="group flex items-center gap-2.5"
+                >
+                  <row.icon
+                    size={15}
+                    className="shrink-0 text-amber transition-transform duration-200 ease-monjed group-hover:scale-110"
+                  />
+                  <span>{row.text}</span>
+                </motion.li>
+              ))}
             </ul>
           </div>
-        </div>
+        </motion.div>
 
         {/* Live Bulletin Specimen */}
-        <div
+        <motion.div
+          initial={reduced ? false : { opacity: 0, y: 20, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, delay: reduced ? 0 : 0.1, ease: [0.22, 1, 0.36, 1] }}
           className="overflow-hidden rounded-xl border border-line bg-panel shadow-sm"
           aria-live="polite"
         >
           <div
-            className={`${bannerBg} px-5 py-3.5 text-white flex items-center justify-between gap-3`}
+            className={`${bannerBg} relative overflow-hidden px-5 py-3.5 text-white flex items-center justify-between gap-3 transition-colors duration-300 ease-monjed`}
           >
-            <span className="inline-flex items-center gap-2 text-sm font-semibold">
-              <Bell size={15} />
-              {selectedHazard.badge}
+            {!reduced && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent footer-horizon-sweep"
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-2.5 text-sm font-semibold">
+              <span className="relative flex h-5 w-5 items-center justify-center">
+                {!reduced && (
+                  <span className="absolute inset-0 rounded-full bg-white/35 animate-ping opacity-60" />
+                )}
+                <Bell size={15} className="relative" />
+              </span>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={selectedHazard.badge}
+                  initial={reduced ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18 }}
+                >
+                  {selectedHazard.badge}
+                </motion.span>
+              </AnimatePresence>
             </span>
-            <span className="text-[13px] font-medium opacity-95">
+            <span className="relative z-10 text-[13px] font-medium opacity-95">
               {t.alertSim.sampleBulletin} · {selectedLanguage.label}
             </span>
           </div>
 
           <div className="p-6 space-y-5">
             {/* CAP 3-second scan bar: Severity · Urgency · Certainty · Action window */}
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-line pb-4 text-[13px]">
-              <div>
-                <dt className="text-slate">{t.alertSim.severity}</dt>
-                <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.level}</dd>
-              </div>
-              <div>
-                <dt className="text-slate">{t.alertSim.urgency}</dt>
-                <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.urgency}</dd>
-              </div>
-              <div>
-                <dt className="text-slate">{t.alertSim.certainty}</dt>
-                <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.certainty}</dd>
-              </div>
-              <div>
-                <dt className="text-slate">{t.alertSim.actionWindow}</dt>
-                <dd className="mt-0.5 font-semibold text-amber">{selectedHazard.cap.window}</dd>
-              </div>
-            </dl>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.dl
+                key={`cap-${hazard}`}
+                initial={reduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-line pb-4 text-[13px]"
+              >
+                <div>
+                  <dt className="text-slate">{t.alertSim.severity}</dt>
+                  <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.level}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate">{t.alertSim.urgency}</dt>
+                  <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.urgency}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate">{t.alertSim.certainty}</dt>
+                  <dd className="mt-0.5 font-semibold text-bone">{selectedHazard.cap.certainty}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate">{t.alertSim.actionWindow}</dt>
+                  <dd className="mt-0.5 font-semibold text-amber">{selectedHazard.cap.window}</dd>
+                </div>
+              </motion.dl>
+            </AnimatePresence>
 
-            <p
-              dir={selectedLanguage.dir}
-              lang={selectedLanguage.lang}
-              className="text-lg sm:text-xl font-medium leading-relaxed text-bone"
-            >
-              {preview}
-            </p>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={`msg-${hazard}-${language}-${profile}`}
+                initial={reduced ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                dir={selectedLanguage.dir}
+                lang={selectedLanguage.lang}
+                className="text-lg sm:text-xl font-medium leading-relaxed text-bone"
+              >
+                {preview}
+              </motion.p>
+            </AnimatePresence>
 
             <div className="border-t border-line pt-5">
               <p className="text-[13px] font-semibold text-bone">
                 {t.alertSim.recommendedSteps}
               </p>
               <ul className="mt-3 space-y-2 text-sm text-mist">
-                {ACTION_STEPS[hazard].map((step) => (
-                  <li key={step} className="flex gap-2.5">
+                {ACTION_STEPS[hazard].map((step, idx) => (
+                  <motion.li
+                    key={`${hazard}-${step}`}
+                    initial={reduced ? false : { opacity: 0, x: 8 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{
+                      duration: 0.24,
+                      delay: reduced ? 0 : idx * 0.05,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="flex gap-2.5"
+                  >
                     <span className="text-amber font-bold" aria-hidden="true">
                       •
                     </span>
                     <span>{step}</span>
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
             </div>
 
             <div className="space-y-3 pt-1">
               <div className="flex flex-wrap items-center gap-3">
-                <button
+                <motion.button
                   type="button"
+                  whileTap={reduced ? undefined : { scale: 0.97 }}
                   onClick={readAlert}
                   className="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2 text-[13px] font-semibold text-white hover:bg-amber-bright transition-colors duration-150 ease-monjed"
                 >
                   {speaking ? <Square size={13} /> : <Volume2 size={14} />}
                   {speaking ? t.alertSim.stop : t.alertSim.listen}
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  whileTap={reduced ? undefined : { scale: 0.97 }}
                   onClick={copyBulletin}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-3.5 py-2 text-[13px] font-medium text-mist hover:border-amber hover:text-bone transition-colors duration-150 ease-monjed"
                 >
-                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                  {copied ? <Check size={14} className="text-teal" /> : <Copy size={14} />}
                   {copied ? t.alertSim.copied : t.alertSim.copy}
-                </button>
+                </motion.button>
                 {speaking && (
-                  <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-amber">
-                    <span className="inline-flex items-end gap-0.5 h-3.5" aria-hidden="true">
-                      <span className="w-0.5 h-2 rounded-full bg-amber animate-pulse" />
-                      <span className="w-0.5 h-3.5 rounded-full bg-amber animate-pulse [animation-delay:150ms]" />
-                      <span className="w-0.5 h-2.5 rounded-full bg-amber animate-pulse [animation-delay:300ms]" />
+                  <span className="inline-flex items-center gap-2 text-[13px] font-medium text-amber">
+                    <span className="inline-flex items-end gap-0.5 h-4" aria-hidden="true">
+                      {[0, 1, 2, 3, 4].map((bar) => (
+                        <motion.span
+                          key={bar}
+                          animate={
+                            reduced
+                              ? { scaleY: 0.7 }
+                              : {
+                                  scaleY: [0.35, 1, 0.45, 0.9, 0.35],
+                                }
+                          }
+                          transition={{
+                            duration: 0.85 + bar * 0.08,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                            delay: bar * 0.1,
+                          }}
+                          className="w-[3px] h-full origin-bottom rounded-full bg-amber"
+                        />
+                      ))}
                     </span>
                     {t.alertSim.voiceBroadcast} ({selectedLanguage.label})
                   </span>
@@ -503,7 +610,7 @@ export default function AlertSimulator() {
               )}
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );
