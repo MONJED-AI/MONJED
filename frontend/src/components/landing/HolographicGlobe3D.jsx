@@ -1073,8 +1073,8 @@ export default function HolographicGlobe3D({
       dir="ltr"
       className={
         heroLead
-          ? "relative h-[420px] sm:h-[490px] lg:h-[535px] w-full overflow-hidden rounded-2xl border border-line/80 bg-[#072642] shadow-lg [contain:layout_paint]"
-          : "relative h-[380px] sm:h-[430px] w-full overflow-hidden bg-[#072642] [contain:layout_paint]"
+          ? "relative w-full max-w-[592px] mx-auto lg:ms-auto lg:me-0 aspect-[840/770] overflow-hidden rounded-2xl border border-line/80 bg-[#072642] shadow-lg [contain:layout_paint]"
+          : "relative w-full aspect-[840/770] overflow-hidden bg-[#072642] [contain:layout_paint]"
       }
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -1351,7 +1351,7 @@ export default function HolographicGlobe3D({
       </div>
 
       {/* Bottom-Left Live Country Readout */}
-      <div className="pointer-events-none absolute left-3 bottom-3 max-w-[300px] rounded-xl border border-line bg-panel/96 px-4 py-3 shadow-md">
+      <div className="pointer-events-none absolute left-2.5 bottom-2.5 sm:left-3 sm:bottom-3 max-w-[240px] sm:max-w-[275px] rounded-xl border border-line bg-panel/96 px-3 py-2.5 sm:px-3.5 sm:py-2.5 shadow-md">
         <p className="flex items-center gap-2 text-[13px] text-slate tabular-nums">
           <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
             {isLive && !reduced && (
@@ -1546,8 +1546,8 @@ export default function HolographicGlobe3D({
     return (
       <div className="w-full">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 pt-20 pb-4 sm:pt-24 lg:pt-24 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          <div className="min-w-0 lg:col-span-5">{heroLead}</div>
-          <div className="min-w-0 lg:col-span-7">{africaViewport}</div>
+          <div className="min-w-0 lg:col-span-6">{heroLead}</div>
+          <div className="min-w-0 lg:col-span-6">{africaViewport}</div>
         </div>
         {countryDock}
       </div>
