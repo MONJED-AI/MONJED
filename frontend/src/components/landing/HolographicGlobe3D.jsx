@@ -78,10 +78,11 @@ const CUSTOM_LABEL_ANCHORS = {
   KM: [43.8, -10.0],
   MU: [53.5, -22.2],
   BW: [24.0, -22.5],
+  NA: [17.2, -19.8],
   ZW: [30.2, -19.2],
   MW: [34.4, -13.0],
   SZ: [35.4, -26.8],
-  LS: [29.8, -31.8],
+  LS: [32.6, -31.8],
   ZA: [23.2, -30.5],
   TN: [10.4, 34.4],
   MA: [-6.8, 32.0],
@@ -983,8 +984,8 @@ export default function HolographicGlobe3D({
       let x = custom ? projX(custom[0]) : polyX;
       let y = custom ? projY(custom[1]) : polyY;
 
-      if (!custom && Math.hypot(x - pinX, y - pinY) < 12 * invZoom) {
-        y = pinY - (pinY > 36 ? 10.5 : -11.5) * invZoom;
+      if (!custom && Math.hypot(x - pinX, y - pinY) < 18 * invZoom) {
+        y = pinY - (pinY > 36 ? 15.5 : -15.5) * invZoom;
       }
 
       const clampX = (val) =>
@@ -1070,18 +1071,21 @@ export default function HolographicGlobe3D({
 
   const africaViewport = (
     <div
-      dir="ltr"
       className={
         heroLead
-          ? "relative w-full max-w-[592px] mx-auto lg:ms-auto lg:me-0 aspect-[840/770] overflow-hidden rounded-2xl border border-line/80 bg-[#072642] shadow-lg [contain:layout_paint]"
-          : "relative w-full aspect-[840/770] overflow-hidden bg-[#072642] [contain:layout_paint]"
+          ? "w-full max-w-[560px] mx-auto lg:ms-auto lg:me-0 overflow-hidden rounded-2xl border border-line/80 bg-panel shadow-lg"
+          : "w-full overflow-hidden bg-panel"
       }
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerLeave={onPointerUp}
-      style={{ cursor: view.w < MAP_W - 1 ? "grab" : "default" }}
     >
+      <div
+        dir="ltr"
+        className="relative w-full aspect-[840/770] overflow-hidden bg-[#072642] [contain:layout_paint]"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerLeave={onPointerUp}
+        style={{ cursor: view.w < MAP_W - 1 ? "grab" : "default" }}
+      >
       {/* Razor-Sharp 2K Satellite Africa + Infinite-Resolution SVG 54-Country Vectors */}
       <svg
         ref={svgRef}
@@ -1349,67 +1353,73 @@ export default function HolographicGlobe3D({
           {mapLabels.reset}
         </button>
       </div>
-
-      {/* Bottom-Left Live Country Readout */}
-      <div className="pointer-events-none absolute left-2.5 bottom-2.5 sm:left-3 sm:bottom-3 max-w-[240px] sm:max-w-[275px] rounded-xl border border-line bg-panel/96 px-3 py-2.5 sm:px-3.5 sm:py-2.5 shadow-md">
-        <p className="flex items-center gap-2 text-[13px] text-slate tabular-nums">
-          <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
-            {isLive && !reduced && (
-              <span
-                className="absolute inline-flex h-full w-full rounded-full animate-ping opacity-75"
-                style={{ backgroundColor: pinCssForNode(displayNode) }}
-              />
-            )}
-            <span
-              className="relative inline-flex h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: pinCssForNode(displayNode) }}
-            />
-          </span>
-          <span>
-            {displayNode.region} ·{" "}
-            <LiveFreshnessLabel
-              status={liveMeta.status}
-              lastSyncedAt={lastSyncedAt}
-              mapLabels={mapLabels}
-            />
-          </span>
-        </p>
-        <p className="mt-0.5 text-base font-bold text-bone">
-          {displayNode.name}
-          <span className="font-normal text-mist"> · {displayNode.city}</span>
-        </p>
-        <p className="mt-1 text-[13px] font-semibold text-amber tabular-nums">
-          {mapLabels.flood} {displayNode.flood_score} ({String(displayNode.flood_level).toLowerCase()}) · {mapLabels.seismic} {displayNode.earthquake_score} ({String(displayNode.earthquake_level).toLowerCase()})
-        </p>
-        {displayNode.rainfall_24h_mm !== null && (
-          <p className="mt-0.5 text-[13px] text-mist tabular-nums">
-            {mapLabels.rain24h} {displayNode.rainfall_24h_mm} mm
-            {displayNode.temperature_c !== null ? ` · ${displayNode.temperature_c}°C` : ""}
-            {displayNode.wind_kmh !== null ? ` · ${displayNode.wind_kmh} km/h` : ""}
-          </p>
-        )}
-        {displayNode.nearest_quake ? (
-          <p className="mt-1 text-[13px] font-medium text-warn truncate tabular-nums">
-            {mapLabels.nearbyTremor}: M{displayNode.nearest_quake.magnitude} · {displayNode.nearest_quake.distance_km} {mapLabels.kmAway}
-          </p>
-        ) : topQuake ? (
-          <p className="mt-1 text-[13px] text-slate truncate tabular-nums">
-            {mapLabels.recentTremor}: M{topQuake.magnitude} · {topQuake.place}
-          </p>
-        ) : null}
       </div>
 
-      {/* Bottom-Right Legend */}
-      <div className="pointer-events-none absolute right-3 bottom-3 hidden sm:flex items-center gap-3.5 rounded-lg border border-line bg-panel/95 px-3.5 py-2 text-[13px] font-medium text-mist shadow-sm">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-[#ef4444] ring-2 ring-[#ef4444]/30" /> {mapLabels.warning}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-[#f59e0b] ring-2 ring-[#f59e0b]/30" /> {mapLabels.advisory}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-full bg-[#10b981] ring-2 ring-[#10b981]/30" /> {mapLabels.normal}
-        </span>
+      {/* Integrated Live Country Readout & Legend Footer — zero overlap on map */}
+      <div className="border-t border-line/80 bg-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-slate tabular-nums">
+            <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
+              {isLive && !reduced && (
+                <span
+                  className="absolute inline-flex h-full w-full rounded-full animate-ping opacity-75"
+                  style={{ backgroundColor: pinCssForNode(displayNode) }}
+                />
+              )}
+              <span
+                className="relative inline-flex h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: pinCssForNode(displayNode) }}
+              />
+            </span>
+            <span className="font-bold text-bone text-sm">
+              {displayNode.name}
+            </span>
+            <span className="text-mist">· {displayNode.city}</span>
+            <span className="text-slate">
+              ({displayNode.region} ·{" "}
+              <LiveFreshnessLabel
+                status={liveMeta.status}
+                lastSyncedAt={lastSyncedAt}
+                mapLabels={mapLabels}
+              />
+              )
+            </span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] tabular-nums">
+            <span className="font-semibold text-amber">
+              {mapLabels.flood} {displayNode.flood_score} ({String(displayNode.flood_level).toLowerCase()}) · {mapLabels.seismic} {displayNode.earthquake_score} ({String(displayNode.earthquake_level).toLowerCase()})
+            </span>
+            {displayNode.rainfall_24h_mm !== null && (
+              <span className="text-mist">
+                {mapLabels.rain24h} {displayNode.rainfall_24h_mm} mm
+                {displayNode.temperature_c !== null ? ` · ${displayNode.temperature_c}°C` : ""}
+                {displayNode.wind_kmh !== null ? ` · ${displayNode.wind_kmh} km/h` : ""}
+              </span>
+            )}
+          </div>
+          {displayNode.nearest_quake ? (
+            <p className="mt-0.5 text-xs font-medium text-warn truncate tabular-nums">
+              {mapLabels.nearbyTremor}: M{displayNode.nearest_quake.magnitude} · {displayNode.nearest_quake.distance_km} {mapLabels.kmAway}
+            </p>
+          ) : topQuake ? (
+            <p className="mt-0.5 text-xs text-slate truncate tabular-nums">
+              {mapLabels.recentTremor}: M{topQuake.magnitude} · {topQuake.place}
+            </p>
+          ) : null}
+        </div>
+
+        {/* Clean Status Legend */}
+        <div className="flex shrink-0 items-center gap-3 rounded-lg border border-line/80 bg-raised/60 px-3 py-1.5 text-xs font-medium text-mist">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#ef4444]" /> {mapLabels.warning}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#f59e0b]" /> {mapLabels.advisory}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#10b981]" /> {mapLabels.normal}
+          </span>
+        </div>
       </div>
     </div>
   );
