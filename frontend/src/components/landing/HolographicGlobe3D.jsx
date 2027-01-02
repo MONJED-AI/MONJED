@@ -49,11 +49,46 @@ const SHORT_LABELS = {
   CV: "Cabo Verde",
 };
 
-const LABEL_PRIORITY = new Set([
-  "EG", "DZ", "LY", "MA", "MR", "ML", "NE", "TD", "SD", "ET", "SO", "KE",
-  "TZ", "CD", "AO", "NA", "BW", "ZA", "MZ", "ZM", "ZW", "MG", "NG", "CM",
-  "CF", "SS", "GH", "SN", "GN", "CI", "UG", "GA", "CG", "TN", "BJ", "MW",
-]);
+// Explicit cartographic label anchors (lon, lat) for tight coastal, enclave,
+// and island states so all 54 African nations remain visible and readable at 1x zoom.
+const CUSTOM_LABEL_ANCHORS = {
+  CV: [-21.0, 18.2],
+  SN: [-18.8, 15.2],
+  GM: [-20.4, 13.0],
+  GW: [-20.2, 10.6],
+  GN: [-10.8, 10.8],
+  SL: [-18.2, 7.6],
+  LR: [-15.0, 4.6],
+  CI: [-6.0, 7.6],
+  BF: [-1.8, 12.6],
+  GH: [-2.4, 2.6],
+  TG: [1.2, 0.4],
+  BJ: [2.8, 9.6],
+  CM: [12.4, 5.4],
+  GQ: [4.8, 2.5],
+  ST: [3.2, -1.2],
+  GA: [7.2, -3.5],
+  CG: [15.4, -0.8],
+  ER: [42.8, 16.6],
+  DJ: [46.8, 12.8],
+  UG: [32.4, 1.5],
+  RW: [25.8, -1.8],
+  BI: [26.2, -4.6],
+  SC: [53.2, -2.8],
+  KM: [43.8, -10.0],
+  MU: [53.5, -22.2],
+  BW: [24.0, -22.5],
+  ZW: [30.2, -19.2],
+  MW: [34.4, -13.0],
+  SZ: [35.4, -26.8],
+  LS: [29.8, -31.8],
+  ZA: [23.2, -30.5],
+  TN: [10.4, 34.4],
+  MA: [-6.8, 32.0],
+};
+
+// Tiny island states that benefit from a subtle territory ring at continental scale
+const ISLAND_HALO_CODES = new Set(["CV", "ST", "KM", "SC", "MU"]);
 
 function projX(lon) {
   return (lon - LON_MIN) * 10;
@@ -889,7 +924,7 @@ export default function HolographicGlobe3D({
 
   const zoomRatio = MAP_W / view.w;
 
-  // Collision-free crisp SVG vector labels centered inside each country's polygon
+  // Collision-free crisp SVG vector labels ensuring ALL 54 African countries stay visible
   const placedLabels = useMemo(() => {
     if (!showLabels || geoPolygons.length === 0) return [];
     const centerMap = new Map(geoPolygons.map((p) => [p.code, p.center]));
@@ -901,15 +936,21 @@ export default function HolographicGlobe3D({
       const aAlert = isAlertCountry(a) ? 1 : 0;
       const bAlert = isAlertCountry(b) ? 1 : 0;
       if (aAlert !== bAlert) return bAlert - aAlert;
-      const aPrio = LABEL_PRIORITY.has(a.code) ? 1 : 0;
-      const bPrio = LABEL_PRIORITY.has(b.code) ? 1 : 0;
-      if (aPrio !== bPrio) return bPrio - aPrio;
       return (centerMap.get(b.code)?.span ?? 0) - (centerMap.get(a.code)?.span ?? 0);
     });
 
     const boxes = [];
     const result = [];
     const invZoom = 1 / zoomRatio;
+
+    const overlapsAny = (candidate) =>
+      boxes.some(
+        (p) =>
+          candidate.x1 < p.x2 &&
+          candidate.x2 > p.x1 &&
+          candidate.y1 < p.y2 &&
+          candidate.y2 > p.y1
+      );
 
     for (const node of ordered) {
       const isSelected = node.code === activeCode;
@@ -926,44 +967,80 @@ export default function HolographicGlobe3D({
       const center = centerMap.get(node.code);
       const pinX = projX(node.lng);
       const pinY = projY(node.lat);
-      const x = center ? center.x : pinX;
-      let y = center ? center.y : pinY;
-      // Keep crisp country names clear of the larger animated station beacon
-      if (Math.hypot(x - pinX, y - pinY) < 15 * invZoom) {
-        y = pinY - (pinY > 36 ? 12.5 : -13.5) * invZoom;
-      }
+      const polyX = center ? center.x : pinX;
+      const polyY = center ? center.y : pinY;
       const span = center?.span ?? 4;
 
       const text = SHORT_LABELS[node.code] || node.name;
-      const basePx = span >= 80 ? 13.5 : span >= 28 ? 11.5 : span >= 8 ? 10 : 9;
-      const fontSize = (isSelected || isHovered ? Math.max(basePx + 1.5, 13) : basePx) * invZoom;
-      const estW = text.length * fontSize * 0.56;
-      const estH = fontSize * 1.12;
+      const basePx = span >= 80 ? 11.5 : span >= 28 ? 10.0 : span >= 8 ? 8.8 : 8.0;
+      const fontSize =
+        (isSelected || isHovered ? Math.max(basePx + 1.5, 11.5) : basePx) *
+        invZoom;
+      const estW = text.length * fontSize * 0.54;
+      const estH = fontSize * 1.1;
 
-      const box = {
-        x1: x - estW / 2 - 4 * invZoom,
-        x2: x + estW / 2 + 4 * invZoom,
-        y1: y - estH / 2 - 2.5 * invZoom,
-        y2: y + estH / 2 + 2.5 * invZoom,
-      };
+      const custom = CUSTOM_LABEL_ANCHORS[node.code];
+      let x = custom ? projX(custom[0]) : polyX;
+      let y = custom ? projY(custom[1]) : polyY;
 
-      const collides =
-        !isSelected &&
-        !isHovered &&
-        boxes.some(
-          (p) =>
-            box.x1 < p.x2 &&
-            box.x2 > p.x1 &&
-            box.y1 < p.y2 &&
-            box.y2 > p.y1
-        );
-      if (collides) continue;
+      if (!custom && Math.hypot(x - pinX, y - pinY) < 12 * invZoom) {
+        y = pinY - (pinY > 36 ? 10.5 : -11.5) * invZoom;
+      }
+
+      const clampX = (val) =>
+        Math.max(estW / 2 + 6 * invZoom, Math.min(MAP_W - estW / 2 - 6 * invZoom, val));
+      const clampY = (val) =>
+        Math.max(estH / 2 + 6 * invZoom, Math.min(MAP_H - estH / 2 - 6 * invZoom, val));
+
+      x = clampX(x);
+      y = clampY(y);
+
+      const makeBox = (cx, cy) => ({
+        x1: cx - estW / 2 - 2.5 * invZoom,
+        x2: cx + estW / 2 + 2.5 * invZoom,
+        y1: cy - estH / 2 - 1.5 * invZoom,
+        y2: cy + estH / 2 + 1.5 * invZoom,
+      });
+
+      let box = makeBox(x, y);
+
+      // Spiral nudge so NO country is ever hidden due to collision
+      if (!isSelected && !isHovered && overlapsAny(box)) {
+        let resolved = false;
+        for (const dist of [8, 14, 20, 26, 32]) {
+          const r = dist * invZoom;
+          for (let deg = 0; deg < 360; deg += 30) {
+            const rad = (deg * Math.PI) / 180;
+            const nx = clampX(x + Math.cos(rad) * r);
+            const ny = clampY(y + Math.sin(rad) * r);
+            const nbox = makeBox(nx, ny);
+            if (!overlapsAny(nbox)) {
+              x = nx;
+              y = ny;
+              box = nbox;
+              resolved = true;
+              break;
+            }
+          }
+          if (resolved) break;
+        }
+      }
+
       boxes.push(box);
+
+      // Draw a subtle cartographic leader line only for offset coastal/island/enclave labels
+      const distFromPoly = Math.hypot(x - polyX, y - polyY);
+      const showLeader =
+        Boolean(custom) && span < 28 && distFromPoly > 16 * invZoom;
+
       result.push({
         code: node.code,
         text,
         x,
         y,
+        anchorX: pinX,
+        anchorY: pinY,
+        showLeader,
         fontSize,
         isSelected,
         isHovered,
@@ -1121,59 +1198,92 @@ export default function HolographicGlobe3D({
           })}
         </g>
 
-        {/* 4. Static invisible hit targets for station pins (animations run on GPU canvas overlay) */}
+        {/* 4. Static invisible hit targets + island halos for all 54 station pins */}
         <g>
           {sectors.map((node) => (
-            <circle
-              key={`hit-${node.code}`}
-              cx={projX(node.lng)}
-              cy={projY(node.lat)}
-              r={8.5 / zoomRatio}
-              fill="transparent"
-              className="cursor-pointer"
-              onMouseEnter={() => setHoveredCode(node.code)}
-              onMouseLeave={() =>
-                setHoveredCode((prev) => (prev === node.code ? null : prev))
-              }
-              onClick={(e) => {
-                e.stopPropagation();
-                if (dragRef.current.moved > 6) return;
-                focusNode(node);
-              }}
-            >
-              <title>{`${node.name} (${node.city}) · Flood ${node.flood_score} · Seismic ${node.earthquake_score}`}</title>
-            </circle>
+            <g key={`hit-${node.code}`}>
+              {ISLAND_HALO_CODES.has(node.code) && (
+                <circle
+                  cx={projX(node.lng)}
+                  cy={projY(node.lat)}
+                  r={11 / zoomRatio}
+                  fill="rgba(255, 255, 255, 0.06)"
+                  stroke={
+                    node.code === activeCode
+                      ? "#ffffff"
+                      : "rgba(255, 255, 255, 0.45)"
+                  }
+                  strokeWidth={1.1 / zoomRatio}
+                  strokeDasharray={`${2.5 / zoomRatio} ${2 / zoomRatio}`}
+                  pointerEvents="none"
+                />
+              )}
+              <circle
+                cx={projX(node.lng)}
+                cy={projY(node.lat)}
+                r={(ISLAND_HALO_CODES.has(node.code) ? 12 : 9.5) / zoomRatio}
+                fill="transparent"
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredCode(node.code)}
+                onMouseLeave={() =>
+                  setHoveredCode((prev) => (prev === node.code ? null : prev))
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (dragRef.current.moved > 6) return;
+                  focusNode(node);
+                }}
+              >
+                <title>{`${node.name} (${node.city}) · Flood ${node.flood_score} · Seismic ${node.earthquake_score}`}</title>
+              </circle>
+            </g>
           ))}
         </g>
 
-        {/* 5. Razor-Sharp Native SVG Vector Country Labels */}
+        {/* 5. Razor-Sharp Native SVG Vector Country Labels (all 54 African countries) */}
         <g pointerEvents="none">
           {placedLabels.map((lbl) => (
-            <text
-              key={`lbl-${lbl.code}`}
-              x={lbl.x}
-              y={lbl.y}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={lbl.fontSize}
-              fontWeight={lbl.isSelected || lbl.isHovered ? 700 : 600}
-              fontFamily="var(--font-sans)"
-              fill={
-                lbl.isSelected || lbl.isHovered
-                  ? "#ffffff"
-                  : lbl.lvl === "high"
-                    ? "#fecdd3"
-                    : lbl.lvl === "medium" || lbl.lvl === "watch"
-                      ? "#fde68a"
-                      : "rgba(248, 251, 255, 0.96)"
-              }
-              stroke="rgba(5, 14, 28, 0.92)"
-              strokeWidth={3.2 / zoomRatio}
-              strokeLinejoin="round"
-              style={{ paintOrder: "stroke fill" }}
-            >
-              {lbl.text}
-            </text>
+            <g key={`lbl-${lbl.code}`}>
+              {lbl.showLeader && (
+                <line
+                  x1={lbl.anchorX}
+                  y1={lbl.anchorY}
+                  x2={lbl.x}
+                  y2={lbl.y}
+                  stroke={
+                    lbl.isSelected || lbl.isHovered
+                      ? "rgba(255, 255, 255, 0.92)"
+                      : "rgba(226, 238, 255, 0.55)"
+                  }
+                  strokeWidth={(lbl.isSelected || lbl.isHovered ? 1.25 : 0.85) / zoomRatio}
+                  strokeLinecap="round"
+                />
+              )}
+              <text
+                x={lbl.x}
+                y={lbl.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={lbl.fontSize}
+                fontWeight={lbl.isSelected || lbl.isHovered ? 700 : 600}
+                fontFamily="var(--font-sans)"
+                fill={
+                  lbl.isSelected || lbl.isHovered
+                    ? "#ffffff"
+                    : lbl.lvl === "high"
+                      ? "#fecdd3"
+                      : lbl.lvl === "medium" || lbl.lvl === "watch"
+                        ? "#fde68a"
+                        : "rgba(248, 251, 255, 0.96)"
+                }
+                stroke="rgba(5, 14, 28, 0.92)"
+                strokeWidth={3.0 / zoomRatio}
+                strokeLinejoin="round"
+                style={{ paintOrder: "stroke fill" }}
+              >
+                {lbl.text}
+              </text>
+            </g>
           ))}
         </g>
 
